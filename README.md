@@ -33,7 +33,7 @@ uv sync                                           # create .venv and install loc
 ## Run
 
 ```bash
-uv run Programme_final_essai.py
+uv run crowdmovement
 ```
 
 ## Test
