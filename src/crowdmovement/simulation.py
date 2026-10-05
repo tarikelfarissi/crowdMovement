@@ -3,6 +3,11 @@ from math import sqrt, cos, sin
 from cmath import phase
 import pygame
 
+type Point = tuple[float, float] | list[float]  # positions are tuples, segment endpoints are lists
+type Segment = list[list[float]]  # [[xA, yA], [xB, yB]]
+type Polygon = list[Segment]
+type Vec = tuple[float, float]  # what the helpers return
+
 Res_X, Res_Y = 1920, 1080  # Resolution de l'écran (à régler pour le plein écran)
 
 # Définition des paramètres :
@@ -35,7 +40,7 @@ dim = 0.01 * nb_pers  # Diminution de l'énervement par dt
 Personne_restante = True  # Il reste des personnes ?
 force = 8
 pas = l / 30  # Le pas pour inside_cercle
-list_polyg = [
+list_polyg: list[Polygon] = [
     [
         [[400, 140], [600, 140]],
         [[400, 140], [400, 280]],
@@ -58,11 +63,11 @@ maillage = 5  # longueur du carré de maillage (en cm)
 tab_choc = [
     [0 for i in range((l + 2 * largeur) // maillage)] for j in range(L // maillage)
 ]  # compteur de choc par maille
-tps_fin = 0
+tps_fin: float = 0
 
 
 class pers:  # Definition de la classe "personne"
-    def __init__(self, vit, pos, cpt, ray):
+    def __init__(self, vit: Vec, pos: Point, cpt: float, ray: float) -> None:
         self.vit = vit  # vitesse
         self.pos = pos  # position
         self.cpt = cpt  # compteur de choc
@@ -74,87 +79,91 @@ class pers:  # Definition de la classe "personne"
 """Mini-programmes permettant d'aller plus vite pour le reste de nos travaux"""
 
 
-def masse(ray):  # Masse d'une personne
+def masse(ray: float) -> float:  # Masse d'une personne
     return ((ray / r) ** 2) * mass
 
 
-def norme_vit(i):  # Norme de la vitesse d'une personne(euclidienne)
+def norme_vit(i: pers) -> float:  # Norme de la vitesse d'une personne(euclidienne)
     Vx, Vy = i.vit
     return sqrt(Vx**2 + Vy**2)
 
 
-def distance(Q, P):  # Distance d'un point à un autre point
+def distance(Q: Point, P: Point) -> float:  # Distance d'un point à un autre point
     X, Y = Q
     a, b = P
     return sqrt((X - a) ** 2 + (Y - b) ** 2)
 
 
-def ps(A, B):  # produit scalaire (2D)
+def ps(A: Point, B: Point) -> float:  # produit scalaire (2D)
     xA, yA = A
     xB, yB = B
     return xB * xA + yA * yB
 
 
-def pv(A, B):  # Produit vectoriel (En entrée 3D et en sortie 2D)
+def pv(
+    A: tuple[float, float, float], B: tuple[float, float, float]
+) -> Vec:  # Produit vectoriel (En entrée 3D et en sortie 2D)
     xA, yA, zA = A
     xB, yB, zB = B
     return (yA * zB - yB * zA, zA * xB - zB * xA)
 
 
-def som(A, B):  # Somme de points
+def som(A: Point, B: Point) -> Vec:  # Somme de points
     xA, yA = A
     xB, yB = B
     return (xA + xB, yA + yB)
 
 
-def angle(seg):  # Angle formée entre l'horizontale et la droite AB
+def angle(seg: Segment) -> float:  # Angle formée entre l'horizontale et la droite AB
     [[xA, yA], [xB, yB]] = seg
     return phase(complex(xB - xA, yB - yA))
 
 
-def soustrac(A, B):  # Soustrait B à A
+def soustrac(A: Point, B: Point) -> Vec:  # Soustrait B à A
     return som(A, multi(-1, B))
 
 
-def multi(k, A):  # Multiplication scalaire/vecteur
+def multi(k: float, A: Point) -> Vec:  # Multiplication scalaire/vecteur
     x, y = A
     return (k * x, k * y)
 
 
-def longueur(seg):
+def longueur(seg: Segment) -> float:
     [[xA, yA], [xB, yB]] = seg
     return distance((xA, yA), (xB, yB))
 
 
 def projection_scal(
-    A, seg
-):  # Renvoie la distance entre le premier point de seg et le projeté de A sur seg
+    A: Point, seg: Segment
+) -> float:  # Renvoie la distance entre le premier point de seg et le projeté de A sur seg
     teta = angle(seg)
     dir = (cos(teta), sin(teta))
     vect = soustrac(A, seg[0])  # pour travailler sur des vecteursa ayant pr origine seg[0]
     return ps(dir, vect)
 
 
-def projection_vect(A, seg):  # Projection du point A sur la droite dirigé par seg
+def projection_vect(
+    A: Point, seg: Segment
+) -> Vec:  # Projection du point A sur la droite dirigé par seg
     teta = angle(seg)
     dir = (cos(teta), sin(teta))
     vect = soustrac(A, seg[0])  # pour travailler sur des vecteurs
     return som(seg[0], multi(ps(dir, vect), dir))
 
 
-def dist(A, seg):  # Distance entre A et son projeté orthogonal
+def dist(A: Point, seg: Segment) -> float:  # Distance entre A et son projeté orthogonal
     projec = projection_vect(A, seg)
     reste = soustrac(A, projec)
     return sqrt(ps(reste, reste))
 
 
-def sym(A, seg):  # Symetrie de A par rapport à seg
+def sym(A: Point, seg: Segment) -> Vec:  # Symetrie de A par rapport à seg
     projec = projection_vect(A, seg)
     reste = soustrac(A, projec)
     return som(multi(-1, reste), projec)
 
 
-def normale_seg(A, seg):  # Normale du segment sur le plan
+def normale_seg(A: Point, seg: Segment) -> list[list[float]]:  # Normale du segment sur le plan
     teta = angle(seg)
     x, y = projection_vect(A, seg)  # Coordonnées point départ de normale du segment
     z, t = pv((0, 0, 1), (cos(teta), sin(teta), 0))  # Direction normale du segment
@@ -162,8 +171,8 @@ def normale_seg(A, seg):  # Normale du segment sur le plan
 
 
 def normale_pt(
-    seg,
-):  # Comme normale_seg mais renvoie simplement un vecteur au lieu d'un segment(pour pv)
+    seg: Segment,
+) -> Vec:  # Comme normale_seg mais renvoie simplement un vecteur au lieu d'un segment(pour pv)
     teta = angle(seg)
     return pv((0, 0, 1), (cos(teta), sin(teta), 0))  # Direction normale du segment
 
@@ -171,7 +180,7 @@ def normale_pt(
 """Fonctionne avec tout polygone : """
 
 
-def inside_point(A, polyg):
+def inside_point(A: Point, polyg: Polygon) -> bool:
     global pas  # Le pas
     x, y = A
     n = len(polyg)
@@ -197,7 +206,7 @@ def inside_point(A, polyg):
     return compteur1 % 2 == 1 and compteur2 % 2 == 1
 
 
-def inside_cercle(cercle, polyg):
+def inside_cercle(cercle: tuple[Point, float], polyg: Polygon) -> bool:
     C, R = cercle  # Le centre et le rayon
     (x, y) = C
     return (
@@ -212,10 +221,10 @@ def inside_cercle(cercle, polyg):
 """Initialisation du tableau de personnes (type pers)(vitesse,position,rayon,compteur de choc)"""
 
 
-def Plac():
+def Plac() -> None:
     global list_pers, nb_pers
     list_pers = []
-    temp = []
+    temp: list[pers] = []
     n = 0  # Nb particules créées
     cpt = 0  # Compteur d'erreurs
     reini = 0
@@ -235,7 +244,7 @@ def Plac():
             for polyg in list_polyg:
                 if inside_cercle(((xA, yA), rp), polyg):
                     bool = False
-                if bool != False:
+                if bool:
                     for seg in polyg:
                         proj = projection_scal(A.pos, seg)
                         if (
@@ -244,7 +253,7 @@ def Plac():
                             and proj <= 1.5 * A.ray + longueur(seg)
                         ):
                             bool = False
-            if bool == True:
+            if bool:
                 A.vit = (
                     (2 * rd.random() - 1) * (lim_vit1**0.5),
                     (2 * rd.random() - 1) * (lim_vit1**0.5),
@@ -272,8 +281,8 @@ def Plac():
 
 
 def choc(
-    A, B
-):  # Changemt de vit de B créé par le choc de 2 personnes si B est dans la Zone interdite créée par A
+    A: pers, B: pers
+) -> None:  # Changemt de vit de B créé par le choc de 2 personnes si B est dans la Zone interdite créée par A
     (xA, yA) = A.pos
     (xB, yB) = B.pos
     Ra = A.ray
@@ -298,7 +307,7 @@ def choc(
         )
 
 
-def ZoneDel(A):  # Repoussement des personnes par les murs
+def ZoneDel(A: pers) -> None:  # Repoussement des personnes par les murs
     (x, y) = A.pos
     (Vx, Vy) = A.vit
     Ra = A.ray
@@ -326,7 +335,7 @@ def ZoneDel(A):  # Repoussement des personnes par les murs
     A.pos = (x, y)
 
 
-def intersection(A, seg):  # La personne va t-elle vers l'obstacle ?
+def intersection(A: pers, seg: Segment) -> bool:  # La personne va t-elle vers l'obstacle ?
     tps = dt
     bool = False
     norm = normale_pt(seg)
@@ -342,13 +351,13 @@ def intersection(A, seg):  # La personne va t-elle vers l'obstacle ?
     return bool
 
 
-def ObsDel(A):  # Repoussement des personnes par les obstacles
+def ObsDel(A: pers) -> None:  # Repoussement des personnes par les obstacles
     global list_polyg
     xA, yA = A.pos
     for polyg in list_polyg:
         for seg in polyg:
             teta = angle(seg)
-            dir = [[0, 0], [cos(teta), sin(teta)]]
+            dir: Segment = [[0, 0], [cos(teta), sin(teta)]]
             proj = projection_scal(A.pos, seg)
             proj_vect = projection_vect(A.pos, seg)
             norm = normale_pt(seg)
@@ -363,7 +372,7 @@ def ObsDel(A):  # Repoussement des personnes par les obstacles
                 pt = som(proj_vect, multi(A.ray, norm))
 
 
-Zone_G = [
+Zone_G: list[Polygon] = [
     [
         [[400 - diametre, 140 - 2 * diametre], [400 - diametre, 140]],
         [[500, 140 - 2 * diametre], [500, 140]],
@@ -371,7 +380,7 @@ Zone_G = [
         [[400, 140], [500, 140]],
     ]
 ]  # les personnes seront déviées à gauche pr eviter obstacle
-Zone_D = [
+Zone_D: list[Polygon] = [
     [
         [[500, 140 - 2 * diametre], [500, 140]],
         [[600 + diametre, 140 - 2 * diametre], [600 + diametre, 140]],
@@ -382,7 +391,7 @@ Zone_D = [
 acc = faa
 
 
-def evitement_obs(A):
+def evitement_obs(A: pers) -> None:
     global Zone_G, Zone_D, acc
     xA, yA = A.pos
     Vx, Vy = A.vit
@@ -394,7 +403,7 @@ def evitement_obs(A):
             A.vit = (Vx + acc, Vy)
 
 
-def depl(t):  # Deplacement des personnes pendant un temps dt
+def depl(t: int) -> None:  # Deplacement des personnes pendant un temps dt
     Liste = []
     global Personne_restante
     Personne_restante = False
@@ -418,7 +427,7 @@ def depl(t):  # Deplacement des personnes pendant un temps dt
     list_pers.append(Liste)
 
 
-def red_vit(t):  # Limitation Vitesse
+def red_vit(t: int) -> None:  # Limitation Vitesse
     for i in list_pers[t]:
         (Vx, Vy) = i.vit
         cpt = i.cpt
@@ -429,7 +438,7 @@ def red_vit(t):  # Limitation Vitesse
             i.vit = (Vx * rat_vit1, Vy * rat_vit1)
 
 
-def attrac(t):  # Attraction vers sortie
+def attrac(t: int) -> None:  # Attraction vers sortie
     global fuite
     for Xb, Yb, power in fuite:
         for A in list_pers[t]:
@@ -440,7 +449,7 @@ def attrac(t):  # Attraction vers sortie
 
 
 # Affichage des Résultats par graphique
-def cal_list(t):  # Liste des positions,des couleurs et des rayons au temps t
+def cal_list(t: int) -> None:  # Liste des positions,des couleurs et des rayons au temps t
     global list_x
     global list_y
     global list_col
@@ -454,7 +463,7 @@ def cal_list(t):  # Liste des positions,des couleurs et des rayons au temps t
         list_col.append((list_pers[t][i].cpt * 255) // lim_cpt)
 
 
-def game_loop():  # Programme à lancer pour la simulation
+def game_loop() -> None:  # Programme à lancer pour la simulation
     pygame.init()
     fenetre = pygame.display.set_mode((Res_X, Res_Y))
     pygame.display.set_caption("Simulation")
@@ -517,7 +526,7 @@ def game_loop():  # Programme à lancer pour la simulation
                     5,
                 )
         for i in range(len(list_pers[t])):
-            if list_pers[t][i].exi == False:
+            if not list_pers[t][i].exi:
                 pygame.draw.circle(
                     fenetre,
                     (list_col[i] // 2, list_col[i], list_col[i] // 5),
@@ -530,9 +539,9 @@ def game_loop():  # Programme à lancer pour la simulation
         attrac(t)
         red_vit(t)
         for j in list_pers[t]:
-            if j.exi == False:
+            if not j.exi:
                 for i in list_pers[t]:
-                    if j != i and i.exi == False:
+                    if j != i and not i.exi:
                         choc(j, i)
                 ZoneDel(j)
                 ObsDel(j)
