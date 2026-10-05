@@ -21,4 +21,25 @@ build-backend = "uv_build"
 [dependency-groups]
 dev = [
     "pytest>=9.1.1",
+    "ruff>=0.16.10",
 ]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+
+[tool.ruff.lint]
+select = [
+    "E", "W",   # pycodestyle: style errors and warnings
+    "F",        # pyflakes: real bugs (undefined or unused names)
+    "I",        # import sorting
+    "UP",       # modern syntax for py312
+    "B",        # likely bugs
+    "SIM",      # simplifications
+    "RUF",      # ruff's own checks
+    "N",        # pep8-naming
+    "PERF",     # performance anti-patterns
+    "NPY",      # numpy best practices
+    "PLW",      # pylint warnings (globals, ...)
+]
+ignore = ["E501"]  # the formatter handles line length
