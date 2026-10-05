@@ -382,5 +382,7 @@ def game_loop():#Programme à lancer pour la simulation
         clock.tick(FPS)
     tps_fin=(t*dt)#Temps pour évacuer la salle
     pygame.quit()
-def g():
-    game_loop()#Pour gagner du temps :)
+
+
+if __name__ == "__main__":
+    game_loop()
