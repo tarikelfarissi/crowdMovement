@@ -43,3 +43,6 @@ select = [
     "PLW",      # pylint warnings (globals, ...)
 ]
 ignore = ["E501"]  # the formatter handles line length
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
