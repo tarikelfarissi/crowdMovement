@@ -1,6 +1,5 @@
 """Invariants of the initial placement, checked independently of the simulation's own geometry."""
 
-import importlib
 import random
 from math import hypot
 from types import ModuleType
@@ -18,13 +17,12 @@ OVERLAP_TOLERANCE = 1e-9  # cm
 def simulation() -> ModuleType:
     import crowdmovement.simulation as sim
 
-    return importlib.reload(sim)  # place_people mutates module globals
+    return sim
 
 
 def placed(sim: ModuleType, seed: int) -> list[Person]:
     random.seed(seed)
-    sim.place_people()
-    return sim.people_history[0]
+    return sim.place_people()
 
 
 def segment_distance(p: Point, a: list[float], b: list[float]) -> float:
