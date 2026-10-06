@@ -1,5 +1,6 @@
 import random as rd
 from cmath import phase
+from dataclasses import dataclass
 from math import cos, sin, sqrt
 
 import pygame
@@ -258,8 +259,13 @@ def new_collision_grid() -> list[list[int]]:
     ]
 
 
-def bounce_off_people(a: Person, b: Person, collision_grid: list[list[int]]) -> None:
-    # Changes b's velocity when b enters a's personal space
+def record_collisions(collision_grid: list[list[int]], contacts: list[Vec]) -> None:
+    for x, y in contacts:
+        collision_grid[int(x / cell_size)][int(y / cell_size)] += 1
+
+
+def bounce_off_people(a: Person, b: Person) -> Vec | None:
+    # Changes b's velocity when b enters a's personal space, and returns the contact point
     (a_x, a_y) = a.position
     (b_x, b_y) = b.position
     r_a = a.radius
@@ -288,8 +294,8 @@ def bounce_off_people(a: Person, b: Person, collision_grid: list[list[int]]) -> 
         )
         # The angle gives the push its direction and magnitude
         b.stress = b.stress + people_stress * (100 + speed(b))
-        collision_grid[int((a_x + b_x) / 2 / cell_size)][int((a_y + b_y) / 2 / cell_size)] += 1
-        # Count the collision in the grid cell at the contact point
+        return ((a_x + b_x) / 2, (a_y + b_y) / 2)
+    return None
 
 
 def bounce_off_walls(person: Person) -> None:
@@ -434,6 +440,32 @@ def attract_to_exits(people: list[Person]) -> None:
             )
 
 
+@dataclass
+class Simulation:
+    people: list[Person]
+    anyone_remaining: bool = True
+    steps: int = 0
+
+    def step(self) -> list[Vec]:
+        """Advance one time step and return the contact points of the collisions."""
+        contacts: list[Vec] = []
+        attract_to_exits(self.people)
+        limit_speed(self.people)
+        for person in self.people:
+            if not person.is_outside:
+                for other in self.people:
+                    if person != other and not other.is_outside:
+                        contact = bounce_off_people(person, other)
+                        if contact is not None:
+                            contacts.append(contact)
+                bounce_off_walls(person)
+                bounce_off_obstacles(person)
+                avoid_obstacles(person)
+        (self.people, self.anyone_remaining) = move_people(self.people)
+        self.steps += 1
+        return contacts
+
+
 def stress_color(stress: float) -> tuple[int, int, int]:
     level = min(int(stress * 255 // max_stress), 255)
     return (level // 2, level, level // 5)
@@ -515,39 +547,25 @@ def draw_people(surface: pygame.Surface, people: list[Person]) -> None:
             )
 
 
-def game_loop() -> tuple[list[list[Person]], list[list[int]]]:
+def game_loop() -> tuple[Simulation, list[list[int]]]:
     pygame.init()
     window = pygame.display.set_mode((screen_width, screen_height))
     pygame.display.set_caption("Simulation")
     clock = pygame.time.Clock()
-    t = 0
-    anyone_remaining = True
-    people_history = [place_people()]
+    simulation = Simulation(place_people())
     collision_grid = new_collision_grid()
-    while anyone_remaining:
+    while simulation.anyone_remaining:
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
                 pygame.quit()
                 quit()
         draw_room(window)
-        draw_people(window, people_history[t])
-        attract_to_exits(people_history[t])
-        limit_speed(people_history[t])
-        for person in people_history[t]:
-            if not person.is_outside:
-                for other in people_history[t]:
-                    if person != other and not other.is_outside:
-                        bounce_off_people(person, other, collision_grid)
-                bounce_off_walls(person)
-                bounce_off_obstacles(person)
-                avoid_obstacles(person)
-        (people, anyone_remaining) = move_people(people_history[t])
-        people_history.append(people)
-        t += 1
+        draw_people(window, simulation.people)
+        record_collisions(collision_grid, simulation.step())
         pygame.display.update()
         clock.tick(fps)
     pygame.quit()
-    return people_history, collision_grid
+    return simulation, collision_grid
 
 
 # Console-script entry point: its return value goes to sys.exit, so it must return None
