@@ -37,7 +37,6 @@ rat_vit2 = 0.1  # Ratio reduction vitesse par dt si depassement de vitesse de "c
 NRV_mur = 0.01  # Enervement créé par le choc avec un mur(influencé de la vitesse)
 NRV_pers = 0.006  # Enervement créé par choc avec un personnage (influencé par la vitesse)
 dim = 0.01 * nb_pers  # Diminution de l'énervement par dt
-Personne_restante = True  # Il reste des personnes ?
 force = 8
 pas = l / 30  # Le pas pour inside_cercle
 list_polyg: list[Polygon] = [
@@ -403,10 +402,9 @@ def evitement_obs(A: pers) -> None:
             A.vit = (Vx + acc, Vy)
 
 
-def depl(t: int) -> None:  # Deplacement des personnes pendant un temps dt
+def depl(t: int) -> bool:  # Deplacement des personnes pendant un temps dt
     Liste = []
-    global Personne_restante
-    Personne_restante = False
+    anyone_remaining = False
     for i in list_pers[t]:
         (X, Y) = i.pos
         ray = i.ray
@@ -420,11 +418,12 @@ def depl(t: int) -> None:  # Deplacement des personnes pendant un temps dt
             if cpt >= dim:
                 cpt -= dim
             Liste.append(pers(i.vit, (X + Vx * dt, Y + Vy * dt), cpt, ray))
-            Personne_restante = True  # Une personne reste dans l'enceinte !
+            anyone_remaining = True
         else:
             Liste.append(pers((0, 0), (X, Y), 0, ray))
             Liste[-1].exi = True  # La personne est sorti de la zone d'évolution
     list_pers.append(Liste)
+    return anyone_remaining
 
 
 def red_vit(t: int) -> None:  # Limitation Vitesse
@@ -464,8 +463,9 @@ def game_loop() -> None:  # Programme à lancer pour la simulation
     white = (255, 255, 255)
     black = (0, 0, 0)
     bleu = (0, 0, 200)
+    anyone_remaining = True
     Plac()
-    while Personne_restante:
+    while anyone_remaining:
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
                 pygame.quit()
@@ -537,7 +537,7 @@ def game_loop() -> None:  # Programme à lancer pour la simulation
                 ZoneDel(j)
                 ObsDel(j)
                 evitement_obs(j)
-        depl(t)
+        anyone_remaining = depl(t)
         t += 1
         pygame.display.update()
         clock.tick(FPS)
