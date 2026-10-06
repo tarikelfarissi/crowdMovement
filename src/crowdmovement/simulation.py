@@ -210,14 +210,14 @@ def place_people() -> None:
             # random radius in [mean_radius - radius_spread, mean_radius + radius_spread]
             radius = mean_radius + (2 * rd.random() - 1) * radius_spread
             (a_x, a_y) = (
-                rd.random() * (room_width - 2 * radius) + mean_radius,
+                rd.random() * (room_width - 2 * radius) + radius,
                 rd.random() * (room_height - 2 * radius) + radius,
             )
             person = Person((0, 0), (a_x, a_y), 0, radius)
             valid_position = True
             for other in initial_placement:
                 (b_x, b_y) = other.position
-                if (b_x - a_x) ** 2 + (b_y - a_y) ** 2 <= (radius + mean_radius) ** 2:
+                if (b_x - a_x) ** 2 + (b_y - a_y) ** 2 <= (radius + other.radius) ** 2:
                     valid_position = False
             for polygon in obstacles:
                 if is_circle_in_polygon(((a_x, a_y), radius), polygon):
