@@ -4,7 +4,6 @@ Regenerate the baseline (only on purpose): UPDATE_GOLDEN=1 uv run pytest
 """
 
 import hashlib
-import importlib
 import json
 import os
 import random
@@ -29,22 +28,30 @@ def simulation(monkeypatch: pytest.MonkeyPatch) -> ModuleType:
     monkeypatch.setattr(pygame.time, "Clock", _NoWaitClock)
     import crowdmovement.simulation as sim
 
-    return importlib.reload(sim)  # fresh module globals
+    return sim
 
 
 def run(sim: ModuleType) -> dict[str, object]:
     random.seed(SEED)
-    history = sim.game_loop()
+    history, collision_grid = sim.game_loop()
     steps = len(history) - 1
-    grid = json.dumps(sim.collision_grid).encode()
+    grid = json.dumps(collision_grid).encode()
     return {
         "seed": SEED,
         "people": len(history[0]),
         "steps": steps,
         "evacuation_time": steps * sim.dt,
-        "collisions": sum(map(sum, sim.collision_grid)),
+        "collisions": sum(map(sum, collision_grid)),
         "collision_grid_sha256": hashlib.sha256(grid).hexdigest(),
     }
+
+
+def test_runs_do_not_share_collision_grid(simulation: ModuleType) -> None:
+    random.seed(SEED)
+    _, first = simulation.game_loop()
+    random.seed(SEED)
+    _, second = simulation.game_loop()
+    assert first == second
 
 
 def test_matches_golden(simulation: ModuleType) -> None:

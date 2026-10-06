@@ -50,10 +50,6 @@ exit_attraction = 1
 # Display and results
 fps = int(1 / dt)
 cell_size = 5  # collision grid cell side (cm)
-collision_grid = [
-    [0 for _ in range((room_height + 2 * exit_width) // cell_size)]
-    for _ in range(room_width // cell_size)
-]
 
 
 class Person:
@@ -252,7 +248,14 @@ def place_people() -> list[Person]:
     return initial_placement
 
 
-def bounce_off_people(a: Person, b: Person) -> None:
+def new_collision_grid() -> list[list[int]]:
+    return [
+        [0 for _ in range((room_height + 2 * exit_width) // cell_size)]
+        for _ in range(room_width // cell_size)
+    ]
+
+
+def bounce_off_people(a: Person, b: Person, collision_grid: list[list[int]]) -> None:
     # Changes b's velocity when b enters a's personal space
     (a_x, a_y) = a.position
     (b_x, b_y) = b.position
@@ -433,7 +436,7 @@ def stress_color(stress: float) -> tuple[int, int, int]:
     return (level // 2, level, level // 5)
 
 
-def game_loop() -> list[list[Person]]:
+def game_loop() -> tuple[list[list[Person]], list[list[int]]]:
     pygame.init()
     window = pygame.display.set_mode((screen_width, screen_height))
     pygame.display.set_caption("Simulation")
@@ -444,6 +447,7 @@ def game_loop() -> list[list[Person]]:
     blue = (0, 0, 200)
     anyone_remaining = True
     people_history = [place_people()]
+    collision_grid = new_collision_grid()
     while anyone_remaining:
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
@@ -525,7 +529,7 @@ def game_loop() -> list[list[Person]]:
             if not person.is_outside:
                 for other in people_history[t]:
                     if person != other and not other.is_outside:
-                        bounce_off_people(person, other)
+                        bounce_off_people(person, other, collision_grid)
                 bounce_off_walls(person)
                 bounce_off_obstacles(person)
                 avoid_obstacles(person)
@@ -535,7 +539,7 @@ def game_loop() -> list[list[Person]]:
         pygame.display.update()
         clock.tick(fps)
     pygame.quit()
-    return people_history
+    return people_history, collision_grid
 
 
 # Console-script entry point: its return value goes to sys.exit, so it must return None
