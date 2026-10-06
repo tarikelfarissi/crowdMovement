@@ -1,5 +1,7 @@
 # crowdMovement
 
+![Seeded evacuation run: 100 people leaving a room around a central obstacle](docs/social-preview.gif)
+
 A force-based (Lagrangian) model of pedestrians evacuating a room, written in Python.
 
 This project reworks and optimizes an old computer science school project.
