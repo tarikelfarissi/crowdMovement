@@ -6,11 +6,11 @@ from crowdmovement.simulation import (
     Simulation,
     dt,
     exit_width,
+    max_stress,
     obstacles,
     place_people,
     room_height,
     room_width,
-    stress_color,
 )
 
 screen_width, screen_height = 1920, 1080
@@ -18,6 +18,11 @@ fps = int(1 / dt)
 white = (255, 255, 255)
 black = (0, 0, 0)
 blue = (0, 0, 200)
+
+
+def stress_color(stress: float) -> tuple[int, int, int]:
+    level = min(int(stress * 255 // max_stress), 255)
+    return (level // 2, level, level // 5)
 
 
 def draw_room(surface: pygame.Surface) -> None:

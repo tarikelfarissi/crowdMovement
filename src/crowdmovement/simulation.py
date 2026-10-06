@@ -441,8 +441,3 @@ class Simulation:
         (self.people, self.anyone_remaining) = move_people(self.people)
         self.steps += 1
         return contacts
-
-
-def stress_color(stress: float) -> tuple[int, int, int]:
-    level = min(int(stress * 255 // max_stress), 255)
-    return (level // 2, level, level // 5)
