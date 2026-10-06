@@ -44,9 +44,6 @@ exit_width = room_height // 2
 exits = [(room_width / 2, room_height + exit_width, 1)]
 exit_attraction = 1
 
-# Results
-cell_size = 5  # collision grid cell side (cm)
-
 
 class Person:
     def __init__(self, velocity: Vec, position: Point, stress: float, radius: float) -> None:
@@ -242,18 +239,6 @@ def place_people() -> list[Person]:
     else:
         print("Initialization succeeded")
     return initial_placement
-
-
-def new_collision_grid() -> list[list[int]]:
-    return [
-        [0 for _ in range((room_height + 2 * exit_width) // cell_size)]
-        for _ in range(room_width // cell_size)
-    ]
-
-
-def record_collisions(collision_grid: list[list[int]], contacts: list[Vec]) -> None:
-    for x, y in contacts:
-        collision_grid[int(x / cell_size)][int(y / cell_size)] += 1
 
 
 def bounce_off_people(a: Person, b: Person) -> Vec | None:

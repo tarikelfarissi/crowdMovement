@@ -1,14 +1,13 @@
 import pygame
 
+from crowdmovement.collisions import new_collision_grid, record_collisions
 from crowdmovement.simulation import (
     Person,
     Simulation,
     dt,
     exit_width,
-    new_collision_grid,
     obstacles,
     place_people,
-    record_collisions,
     room_height,
     room_width,
     stress_color,

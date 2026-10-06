@@ -9,13 +9,8 @@ import os
 import random
 from pathlib import Path
 
-from crowdmovement.simulation import (
-    Simulation,
-    dt,
-    new_collision_grid,
-    place_people,
-    record_collisions,
-)
+from crowdmovement.collisions import new_collision_grid, record_collisions
+from crowdmovement.simulation import Simulation, dt, place_people
 
 GOLDEN = Path(__file__).parent / "golden.json"
 SEED = 42
