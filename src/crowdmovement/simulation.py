@@ -449,18 +449,9 @@ def attrac(t: int) -> None:  # Attraction vers sortie
 
 
 # Affichage des Résultats par graphique
-def cal_list(t: int) -> None:  # Liste des positions,des couleurs et des rayons au temps t
-    global list_x
-    global list_y
-    global list_col
-    global list_ray
-    list_x, list_y, list_col, list_ray = [], [], [], []
-    n = len(list_pers[t])
-    for i in range(n):
-        list_x.append(list_pers[t][i].pos[0])
-        list_y.append(list_pers[t][i].pos[1])
-        list_ray.append(list_pers[t][i].ray)
-        list_col.append((list_pers[t][i].cpt * 255) // lim_cpt)
+def stress_color(stress: float) -> tuple[int, int, int]:
+    level = min(int(stress * 255 // lim_cpt), 255)
+    return (level // 2, level, level // 5)
 
 
 def game_loop() -> None:  # Programme à lancer pour la simulation
@@ -474,7 +465,6 @@ def game_loop() -> None:  # Programme à lancer pour la simulation
     black = (0, 0, 0)
     bleu = (0, 0, 200)
     Plac()
-    cal_list(t)
     while Personne_restante:
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
@@ -525,17 +515,18 @@ def game_loop() -> None:  # Programme à lancer pour la simulation
                     ),
                     5,
                 )
-        for i in range(len(list_pers[t])):
-            if not list_pers[t][i].exi:
+        for person in list_pers[t]:
+            if not person.exi:
+                x, y = person.pos
                 pygame.draw.circle(
                     fenetre,
-                    (list_col[i] // 2, list_col[i], list_col[i] // 5),
+                    stress_color(person.cpt),
                     (
-                        (int(list_x[i] * Res_X * 6 / 8 / L + Res_X / 8)),
-                        int(list_y[i] * (Res_Y * 6 / 8) / l + Res_Y / 8),
+                        int(x * Res_X * 6 / 8 / L + Res_X / 8),
+                        int(y * (Res_Y * 6 / 8) / l + Res_Y / 8),
                     ),
-                    int(list_ray[i]) * (Res_X) / (L) * 6 / 8,
-                )  # Modelisation les personnes sous forme de disque
+                    int(person.ray) * Res_X / L * 6 / 8,
+                )
         attrac(t)
         red_vit(t)
         for j in list_pers[t]:
@@ -548,7 +539,6 @@ def game_loop() -> None:  # Programme à lancer pour la simulation
                 evitement_obs(j)
         depl(t)
         t += 1
-        cal_list(t)
         pygame.display.update()
         clock.tick(FPS)
     tps_fin = t * dt  # Temps pour évacuer la salle
