@@ -1,6 +1,7 @@
 import random as rd
-from math import sqrt, cos, sin
 from cmath import phase
+from math import cos, sin, sqrt
+
 import pygame
 
 type Point = tuple[float, float] | list[float]  # positions are tuples, segment endpoints are lists
@@ -185,7 +186,6 @@ def normal_vector(
 
 
 def is_point_in_polygon(pt: Point, polygon: Polygon) -> bool:
-    global ray_offset  # Le pas
     x, y = pt
     n = len(polygon)
     crossings_v = 0
@@ -373,15 +373,11 @@ def will_hit(person: Person, seg: Segment) -> bool:  # La personne va t-elle ver
 
 
 def bounce_off_obstacles(person: Person) -> None:  # Repoussement des personnes par les obstacles
-    global obstacles
-    x, y = person.position
     for polygon in obstacles:
         for seg in polygon:
             theta = angle(seg)
             direction: Segment = [[0, 0], [cos(theta), sin(theta)]]
             along = project_scalar(person.position, seg)
-            projection = project_point(person.position, seg)
-            normal = normal_vector(seg)
             if (
                 distance_to_line(person.position, seg) <= person.radius
                 and along >= -person.radius / 1.3
@@ -390,7 +386,6 @@ def bounce_off_obstacles(person: Person) -> None:  # Repoussement des personnes 
             ):
                 (v_x, v_y) = reflect(person.velocity, direction)
                 person.velocity = (v_x, v_y)
-                point = add(projection, scale(person.radius, normal))
 
 
 left_zones: list[Polygon] = [
@@ -413,8 +408,6 @@ dodge_force = exit_attraction
 
 
 def avoid_obstacles(person: Person) -> None:
-    global left_zones, right_zones, dodge_force
-    x, y = person.position
     v_x, v_y = person.velocity
     for zone in left_zones:
         if is_point_in_polygon(person.position, zone):
@@ -425,7 +418,7 @@ def avoid_obstacles(person: Person) -> None:
 
 
 def move_people(t: int) -> bool:  # Deplacement des personnes pendant un temps dt
-    next_people = []
+    next_people: list[Person] = []
     anyone_remaining = False
     for person in people_history[t]:
         (x, y) = person.position
@@ -453,7 +446,6 @@ def move_people(t: int) -> bool:  # Deplacement des personnes pendant un temps d
 def limit_speed(t: int) -> None:  # Limitation Vitesse
     for person in people_history[t]:
         (v_x, v_y) = person.velocity
-        stress = person.stress
         current_speed = speed(person)
         if (current_speed) > max_speed:
             if current_speed > fall_speed:
@@ -462,7 +454,6 @@ def limit_speed(t: int) -> None:  # Limitation Vitesse
 
 
 def attract_to_exits(t: int) -> None:  # Attraction vers sortie
-    global exits
     for exit_x, exit_y, power in exits:
         for person in people_history[t]:
             (x, y) = person.position
@@ -485,7 +476,7 @@ def game_loop() -> None:  # Programme à lancer pour la simulation
     window = pygame.display.set_mode((screen_width, screen_height))
     pygame.display.set_caption("Simulation")
     clock = pygame.time.Clock()
-    global evacuation_time, obstacles
+    global evacuation_time
     t = 0
     white = (255, 255, 255)
     black = (0, 0, 0)
