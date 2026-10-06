@@ -36,8 +36,23 @@ uv sync                                           # create .venv and install loc
 uv run crowdmovement
 ```
 
-## Test
+## Checks
 
 ```bash
-uv run pytest
+uv run pytest               # tests
+uv run ruff format --check  # formatting (drop --check to apply)
+uv run ruff check           # lint (add --fix for safe autofixes)
+uv run mypy                 # type check
+```
+
+All at once:
+
+```bash
+uv run ruff format --check && uv run ruff check && uv run mypy && uv run pytest
+```
+
+Regenerate the golden baseline (only when a physics change is intended):
+
+```bash
+UPDATE_GOLDEN=1 uv run pytest
 ```
