@@ -210,7 +210,7 @@ def is_point_in_polygon(pt: Point, polygon: Polygon) -> bool:
     return crossings_v % 2 == 1 and crossings_h % 2 == 1
 
 
-def circle_overlaps_polygon(circle: tuple[Point, float], polygon: Polygon) -> bool:
+def is_circle_in_polygon(circle: tuple[Point, float], polygon: Polygon) -> bool:
     center, radius = circle  # Le centre et le rayon
     (x, y) = center
     return (
@@ -229,10 +229,10 @@ def place_people() -> None:
     global people_history, people_count
     people_history = []
     initial_placement: list[Person] = []
-    n = 0  # Nb particules créées
+    created_people_count = 0  # Nb particules créées
     error_count = 0  # Compteur d'erreurs
     reset_count = 0
-    while reset_count <= 5 and n < people_count:
+    while reset_count <= 5 and created_people_count < people_count:
         if error_count <= 50:
             radius = (
                 mean_radius + (2 * rd.random() - 1) * radius_spread
@@ -248,7 +248,7 @@ def place_people() -> None:
                 if (b_x - a_x) ** 2 + (b_y - a_y) ** 2 <= (radius + mean_radius) ** 2:
                     valid_position = False
             for polygon in obstacles:
-                if circle_overlaps_polygon(((a_x, a_y), radius), polygon):
+                if is_circle_in_polygon(((a_x, a_y), radius), polygon):
                     valid_position = False
                 if valid_position:
                     for seg in polygon:
@@ -265,22 +265,20 @@ def place_people() -> None:
                     (2 * rd.random() - 1) * (max_speed**0.5),
                 )
                 initial_placement.append(person)
-                n += 1
+                created_people_count += 1
                 error_count = 0
             else:
                 error_count += 1
         elif reset_count < 5:  # Si trop d'erreurs -> on reinitialise le tableau de personnes
             reset_count += 1
-            n = 0
+            created_people_count = 0
             error_count = 0
             initial_placement = []
         else:
             reset_count += 1
     if reset_count >= 5:  # trop de reinitialisations ->Si trop de personnes par rapport à l'espace
-        people_count = (
-            n  # -> on réduit le nb de personnes à la derniere initialisation et on garde le tableau
-        )
-        print("Nombre de personnes réduit à", n)
+        people_count = created_people_count  # -> on réduit le nb de personnes à la derniere initialisation et on garde le tableau
+        print("Nombre de personnes réduit à", created_people_count)
     else:
         print("Initialisation effectuée avec succès")
     people_history = [initial_placement]
