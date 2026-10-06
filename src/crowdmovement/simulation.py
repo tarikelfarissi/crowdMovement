@@ -62,7 +62,7 @@ maillage = 5  # longueur du carré de maillage (en cm)
 tab_choc = [
     [0 for i in range((l + 2 * largeur) // maillage)] for j in range(L // maillage)
 ]  # compteur de choc par maille
-tps_fin: float = 0
+time_exit: float = 0
 
 
 class pers:  # Definition de la classe "personne"
@@ -458,7 +458,7 @@ def game_loop() -> None:  # Programme à lancer pour la simulation
     fenetre = pygame.display.set_mode((Res_X, Res_Y))
     pygame.display.set_caption("Simulation")
     clock = pygame.time.Clock()
-    global tps_fin, list_polyg
+    global time_exit, list_polyg
     t = 0
     white = (255, 255, 255)
     black = (0, 0, 0)
@@ -541,7 +541,7 @@ def game_loop() -> None:  # Programme à lancer pour la simulation
         t += 1
         pygame.display.update()
         clock.tick(FPS)
-    tps_fin = t * dt  # Temps pour évacuer la salle
+    time_exit = t * dt
     pygame.quit()
 
 
