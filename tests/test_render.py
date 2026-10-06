@@ -22,4 +22,4 @@ def test_draws_room_and_people_on_an_offscreen_surface() -> None:
         int(y * (app.screen_height * 6 / 8) / sim.room_height + app.screen_height / 8),
     )
     assert surface.get_at((0, 0))[:3] == app.white
-    assert surface.get_at(center)[:3] == sim.stress_color(person.stress)
+    assert surface.get_at(center)[:3] == app.stress_color(person.stress)
