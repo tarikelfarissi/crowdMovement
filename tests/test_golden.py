@@ -35,13 +35,13 @@ def simulation(monkeypatch: pytest.MonkeyPatch) -> ModuleType:
 def run(sim: ModuleType) -> dict[str, object]:
     random.seed(SEED)
     sim.game_loop()
-    grid = json.dumps(sim.tab_choc).encode()
+    grid = json.dumps(sim.collision_grid).encode()
     return {
         "seed": SEED,
-        "people": len(sim.list_pers[0]),
-        "steps": len(sim.list_pers) - 1,
-        "evacuation_time": sim.time_exit,
-        "collisions": sum(map(sum, sim.tab_choc)),
+        "people": len(sim.people_history[0]),
+        "steps": len(sim.people_history) - 1,
+        "evacuation_time": sim.evacuation_time,
+        "collisions": sum(map(sum, sim.collision_grid)),
         "collision_grid_sha256": hashlib.sha256(grid).hexdigest(),
     }
 

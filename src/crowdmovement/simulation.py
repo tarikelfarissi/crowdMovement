@@ -8,38 +8,40 @@ type Segment = list[list[float]]  # [[xA, yA], [xB, yB]]
 type Polygon = list[Segment]
 type Vec = tuple[float, float]  # what the helpers return
 
-Res_X, Res_Y = 1920, 1080  # Resolution de l'écran (à régler pour le plein écran)
+screen_width, screen_height = 1920, 1080  # Resolution de l'écran (à régler pour le plein écran)
 
 # Définition des paramètres :
 """Paramètres sur lesquels il est intéréssant de "jouer" """
-nb_pers = 100  # Nombre de personnes
-L = 1000  # Longueur Rectangle Espace(cm)
-l = int(L / 1920 * 1080)  # Largeur Rectangle Espace(cm)  562 ici
-mass = 70  # Masse moyenne(kg)
-diametre = 50  # Diamètre moyen d'une personne (cm)
+people_count = 100  # Nombre de personnes
+room_width = 1000  # Longueur Rectangle Espace(cm)
+room_height = int(room_width / 1920 * 1080)  # Largeur Rectangle Espace(cm)  562 ici
+mean_mass = 70  # Masse moyenne(kg)
+mean_diameter = 50  # Diamètre moyen d'une personne (cm)
 
 """Paramètres liées à la simulation (Eviter de toucher sauf reglage)"""
 dt = 0.01  # Variation de temps entre 2 calculs(s)
-r = diametre / 2  # Rayon moyen d'une personne(cm)
-ecart = r / 10  # Ecart entre diametre moyen et rayon max/min(cm)
-lim_vit1 = (
-    diametre * 5
+mean_radius = mean_diameter / 2  # Rayon moyen d'une personne(cm)
+radius_spread = mean_radius / 10  # Ecart entre diametre moyen et rayon max/min(cm)
+max_speed = (
+    mean_diameter * 5
 )  # Vitesse Maximal (en estimant qu'un individi peut aller jusqu'à 2m/s=9km/h)
-lim_vit2 = (
-    lim_vit1 * 1.3
+fall_speed = (
+    max_speed * 1.3
 )  # Vitesse de course maximal avant de tomber (vitesse va diminuer fortement)
-lim_cpt = 100
-abs_vit = 0.5  # Ratio Réduction Vitesse par choc avec mur (Pour réduire la puissance des chocs)
-abs_vit_obst = abs_vit * 1.5
-abs_vit_pers = 0.98  # Ratio reduction vitesse choc entre les personnes(reduire puissance choc)
-rat_vit1 = 0.7  # Ratio Réduction Vitesse par dt si dépassement vitesse max
-rat_vit2 = 0.1  # Ratio reduction vitesse par dt si depassement de vitesse de "chute"
-NRV_mur = 0.01  # Enervement créé par le choc avec un mur(influencé de la vitesse)
-NRV_pers = 0.006  # Enervement créé par choc avec un personnage (influencé par la vitesse)
-dim = 0.01 * nb_pers  # Diminution de l'énervement par dt
-force = 8
-pas = l / 30  # Le pas pour inside_cercle
-list_polyg: list[Polygon] = [
+max_stress = 100
+wall_damping = (
+    0.5  # Ratio Réduction Vitesse par choc avec mur (Pour réduire la puissance des chocs)
+)
+obstacle_damping = wall_damping * 1.5
+people_damping = 0.98  # Ratio reduction vitesse choc entre les personnes(reduire puissance choc)
+overspeed_factor = 0.7  # Ratio Réduction Vitesse par dt si dépassement vitesse max
+fall_factor = 0.1  # Ratio reduction vitesse par dt si depassement de vitesse de "chute"
+wall_stress = 0.01  # Enervement créé par le choc avec un mur(influencé de la vitesse)
+people_stress = 0.006  # Enervement créé par choc avec un personnage (influencé par la vitesse)
+stress_decay = 0.01 * people_count  # Diminution de l'énervement par dt
+push_force = 8
+ray_offset = room_height / 30  # Le pas pour inside_cercle
+obstacles: list[Polygon] = [
     [
         [[400, 140], [600, 140]],
         [[400, 140], [400, 280]],
@@ -50,498 +52,537 @@ list_polyg: list[Polygon] = [
 
 
 """Paramètres liées aux endroits de fuite des individus"""
-largeur = l // 2  # largeur sortie
-fuite = [
-    (L / 2, l + largeur, 1)
+exit_width = room_height // 2  # largeur sortie
+exits = [
+    (room_width / 2, room_height + exit_width, 1)
 ]  # Endroits de fuite +débuggage (x,y,puissance d'attraction)  force =1 => fuite,     force=0.01=> debuggage
-faa = 1  # Force d'attraction vers sortie
+exit_attraction = 1  # Force d'attraction vers sortie
 
 """Paramètres liées à l'affichage des résultats"""
-FPS = int(1 / dt)  # fréquence d'affichage(fps)
-maillage = 5  # longueur du carré de maillage (en cm)
-tab_choc = [
-    [0 for i in range((l + 2 * largeur) // maillage)] for j in range(L // maillage)
+fps = int(1 / dt)  # fréquence d'affichage(fps)
+cell_size = 5  # longueur du carré de maillage (en cm)
+collision_grid = [
+    [0 for _ in range((room_height + 2 * exit_width) // cell_size)]
+    for _ in range(room_width // cell_size)
 ]  # compteur de choc par maille
-time_exit: float = 0
+evacuation_time: float = 0
 
 
-class pers:  # Definition de la classe "personne"
-    def __init__(self, vit: Vec, pos: Point, cpt: float, ray: float) -> None:
-        self.vit = vit  # vitesse
-        self.pos = pos  # position
-        self.cpt = cpt  # compteur de choc
-        self.ray = ray  # rayon
-        self.mas = masse(ray)  # masse
-        self.exi = False  # sortie de la personne ? (exit)
+class Person:  # Definition de la classe "personne"
+    def __init__(self, velocity: Vec, position: Point, stress: float, radius: float) -> None:
+        self.velocity = velocity  # vitesse
+        self.position = position  # position
+        self.stress = stress  # compteur de choc
+        self.radius = radius  # rayon
+        self.mass = mass_from_radius(radius)  # masse
+        self.is_outside = False  # sortie de la personne ? (exit)
 
 
 """Mini-programmes permettant d'aller plus vite pour le reste de nos travaux"""
 
 
-def masse(ray: float) -> float:  # Masse d'une personne
-    return ((ray / r) ** 2) * mass
+def mass_from_radius(radius: float) -> float:  # Masse d'une personne
+    return ((radius / mean_radius) ** 2) * mean_mass
 
 
-def norme_vit(i: pers) -> float:  # Norme de la vitesse d'une personne(euclidienne)
-    Vx, Vy = i.vit
-    return sqrt(Vx**2 + Vy**2)
+def speed(person: Person) -> float:  # Norme de la vitesse d'une personne(euclidienne)
+    v_x, v_y = person.velocity
+    return sqrt(v_x**2 + v_y**2)
 
 
-def distance(Q: Point, P: Point) -> float:  # Distance d'un point à un autre point
-    X, Y = Q
-    a, b = P
-    return sqrt((X - a) ** 2 + (Y - b) ** 2)
+def distance(a: Point, b: Point) -> float:  # Distance d'un point à un autre point
+    a_x, a_y = a
+    b_x, b_y = b
+    return sqrt((a_x - b_x) ** 2 + (a_y - b_y) ** 2)
 
 
-def ps(A: Point, B: Point) -> float:  # produit scalaire (2D)
-    xA, yA = A
-    xB, yB = B
-    return xB * xA + yA * yB
+def dot(a: Point, b: Point) -> float:  # produit scalaire (2D)
+    a_x, a_y = a
+    b_x, b_y = b
+    return b_x * a_x + a_y * b_y
 
 
-def pv(
-    A: tuple[float, float, float], B: tuple[float, float, float]
+def cross_xy(
+    a_3d: tuple[float, float, float], b_3d: tuple[float, float, float]
 ) -> Vec:  # Produit vectoriel (En entrée 3D et en sortie 2D)
-    xA, yA, zA = A
-    xB, yB, zB = B
-    return (yA * zB - yB * zA, zA * xB - zB * xA)
+    a_x, a_y, a_z = a_3d
+    b_x, b_y, b_z = b_3d
+    return (a_y * b_z - b_y * a_z, a_z * b_x - b_z * a_x)
 
 
-def som(A: Point, B: Point) -> Vec:  # Somme de points
-    xA, yA = A
-    xB, yB = B
-    return (xA + xB, yA + yB)
+def add(a: Point, b: Point) -> Vec:  # Somme de points
+    a_x, a_y = a
+    b_x, b_y = b
+    return (a_x + b_x, a_y + b_y)
 
 
 def angle(seg: Segment) -> float:  # Angle formée entre l'horizontale et la droite AB
-    [[xA, yA], [xB, yB]] = seg
-    return phase(complex(xB - xA, yB - yA))
+    [[a_x, a_y], [b_x, b_y]] = seg
+    return phase(complex(b_x - a_x, b_y - a_y))
 
 
-def soustrac(A: Point, B: Point) -> Vec:  # Soustrait B à A
-    return som(A, multi(-1, B))
+def sub(a: Point, b: Point) -> Vec:  # Soustrait B à A
+    return add(a, scale(-1, b))
 
 
-def multi(k: float, A: Point) -> Vec:  # Multiplication scalaire/vecteur
-    x, y = A
+def scale(k: float, a: Point) -> Vec:  # Multiplication scalaire/vecteur
+    x, y = a
     return (k * x, k * y)
 
 
-def longueur(seg: Segment) -> float:
-    [[xA, yA], [xB, yB]] = seg
-    return distance((xA, yA), (xB, yB))
+def segment_length(seg: Segment) -> float:
+    [[a_x, a_y], [b_x, b_y]] = seg
+    return distance((a_x, a_y), (b_x, b_y))
 
 
-def projection_scal(
-    A: Point, seg: Segment
+def project_scalar(
+    pt: Point, seg: Segment
 ) -> float:  # Renvoie la distance entre le premier point de seg et le projeté de A sur seg
-    teta = angle(seg)
-    dir = (cos(teta), sin(teta))
-    vect = soustrac(A, seg[0])  # pour travailler sur des vecteursa ayant pr origine seg[0]
-    return ps(dir, vect)
+    theta = angle(seg)
+    direction = (cos(theta), sin(theta))
+    offset = sub(pt, seg[0])  # pour travailler sur des vecteursa ayant pr origine seg[0]
+    return dot(direction, offset)
 
 
-def projection_vect(
-    A: Point, seg: Segment
+def project_point(
+    pt: Point, seg: Segment
 ) -> Vec:  # Projection du point A sur la droite dirigé par seg
-    teta = angle(seg)
-    dir = (cos(teta), sin(teta))
-    vect = soustrac(A, seg[0])  # pour travailler sur des vecteurs
-    return som(seg[0], multi(ps(dir, vect), dir))
+    theta = angle(seg)
+    direction = (cos(theta), sin(theta))
+    offset = sub(pt, seg[0])  # pour travailler sur des vecteurs
+    return add(seg[0], scale(dot(direction, offset), direction))
 
 
-def dist(A: Point, seg: Segment) -> float:  # Distance entre A et son projeté orthogonal
-    projec = projection_vect(A, seg)
-    reste = soustrac(A, projec)
-    return sqrt(ps(reste, reste))
+def distance_to_line(
+    pt: Point, seg: Segment
+) -> float:  # Distance entre A et son projeté orthogonal
+    projection = project_point(pt, seg)
+    residual = sub(pt, projection)
+    return sqrt(dot(residual, residual))
 
 
-def sym(A: Point, seg: Segment) -> Vec:  # Symetrie de A par rapport à seg
-    projec = projection_vect(A, seg)
-    reste = soustrac(A, projec)
-    return som(multi(-1, reste), projec)
+def reflect(pt: Point, seg: Segment) -> Vec:  # Symetrie de A par rapport à seg
+    projection = project_point(pt, seg)
+    residual = sub(pt, projection)
+    return add(scale(-1, residual), projection)
 
 
-def normale_seg(A: Point, seg: Segment) -> list[list[float]]:  # Normale du segment sur le plan
-    teta = angle(seg)
-    x, y = projection_vect(A, seg)  # Coordonnées point départ de normale du segment
-    z, t = pv((0, 0, 1), (cos(teta), sin(teta), 0))  # Direction normale du segment
-    return [[x, y], [x + z, y + t]]
+def normal_segment(pt: Point, seg: Segment) -> list[list[float]]:  # Normale du segment sur le plan
+    theta = angle(seg)
+    x, y = project_point(pt, seg)  # Coordonnées point départ de normale du segment
+    n_x, n_y = cross_xy((0, 0, 1), (cos(theta), sin(theta), 0))  # Direction normale du segment
+    return [[x, y], [x + n_x, y + n_y]]
 
 
-def normale_pt(
+def normal_vector(
     seg: Segment,
 ) -> Vec:  # Comme normale_seg mais renvoie simplement un vecteur au lieu d'un segment(pour pv)
-    teta = angle(seg)
-    return pv((0, 0, 1), (cos(teta), sin(teta), 0))  # Direction normale du segment
+    theta = angle(seg)
+    return cross_xy((0, 0, 1), (cos(theta), sin(theta), 0))  # Direction normale du segment
 
 
 """Fonctionne avec tout polygone : """
 
 
-def inside_point(A: Point, polyg: Polygon) -> bool:
-    global pas  # Le pas
-    x, y = A
-    n = len(polyg)
-    compteur1 = 0
-    compteur2 = 0
-    normale = [normale_pt(polyg[i]) for i in range(n)]
+def is_point_in_polygon(pt: Point, polygon: Polygon) -> bool:
+    global ray_offset  # Le pas
+    x, y = pt
+    n = len(polygon)
+    crossings_v = 0
+    crossings_h = 0
+    normals = [normal_vector(polygon[i]) for i in range(n)]
     for i in range(n):
-        pt0 = (x, -pas)
+        pt0 = (x, -ray_offset)
         pt1 = (x, y)
         if (
-            ps(soustrac(pt0, projection_vect(pt0, polyg[i])), normale[i])
-            * ps(soustrac(pt1, projection_vect(pt1, polyg[i])), normale[i])
+            dot(sub(pt0, project_point(pt0, polygon[i])), normals[i])
+            * dot(sub(pt1, project_point(pt1, polygon[i])), normals[i])
             < 0
         ):  # de signe inverse
-            compteur1 += 1
-        pt0 = (-pas, y)
+            crossings_v += 1
+        pt0 = (-ray_offset, y)
         if (
-            ps(soustrac(pt0, projection_vect(pt0, polyg[i])), normale[i])
-            * ps(soustrac(pt1, projection_vect(pt1, polyg[i])), normale[i])
+            dot(sub(pt0, project_point(pt0, polygon[i])), normals[i])
+            * dot(sub(pt1, project_point(pt1, polygon[i])), normals[i])
             < 0
         ):  # de signe inverse
-            compteur2 += 1
-    return compteur1 % 2 == 1 and compteur2 % 2 == 1
+            crossings_h += 1
+    return crossings_v % 2 == 1 and crossings_h % 2 == 1
 
 
-def inside_cercle(cercle: tuple[Point, float], polyg: Polygon) -> bool:
-    C, R = cercle  # Le centre et le rayon
-    (x, y) = C
+def circle_overlaps_polygon(circle: tuple[Point, float], polygon: Polygon) -> bool:
+    center, radius = circle  # Le centre et le rayon
+    (x, y) = center
     return (
-        inside_point((x + R, y), polyg)
-        or inside_point((x - R, y), polyg)
-        or inside_point((x, y + R), polyg)
-        or inside_point((x, y - R), polyg)
-        or inside_point((x, y), polyg)
+        is_point_in_polygon((x + radius, y), polygon)
+        or is_point_in_polygon((x - radius, y), polygon)
+        or is_point_in_polygon((x, y + radius), polygon)
+        or is_point_in_polygon((x, y - radius), polygon)
+        or is_point_in_polygon((x, y), polygon)
     )
 
 
 """Initialisation du tableau de personnes (type pers)(vitesse,position,rayon,compteur de choc)"""
 
 
-def Plac() -> None:
-    global list_pers, nb_pers
-    list_pers = []
-    temp: list[pers] = []
+def place_people() -> None:
+    global people_history, people_count
+    people_history = []
+    initial_placement: list[Person] = []
     n = 0  # Nb particules créées
-    cpt = 0  # Compteur d'erreurs
-    reini = 0
-    while reini <= 5 and n < nb_pers:
-        if cpt <= 50:
-            rp = r + (2 * rd.random() - 1) * ecart  # Rayon aléatoire dans [r-ecart;r+ecart]
-            (xA, yA) = (
-                rd.random() * (L - 2 * rp) + r,
-                rd.random() * (l - 2 * rp) + rp,
+    error_count = 0  # Compteur d'erreurs
+    reset_count = 0
+    while reset_count <= 5 and n < people_count:
+        if error_count <= 50:
+            radius = (
+                mean_radius + (2 * rd.random() - 1) * radius_spread
+            )  # Rayon aléatoire dans [r-ecart;r+ecart]
+            (a_x, a_y) = (
+                rd.random() * (room_width - 2 * radius) + mean_radius,
+                rd.random() * (room_height - 2 * radius) + radius,
             )  # Placement aléatoire
-            A = pers((0, 0), (xA, yA), 0, rp)
-            bool = True
-            for i in temp:
-                (Xi, Yi) = i.pos
-                if (Xi - xA) ** 2 + (Yi - yA) ** 2 <= (rp + r) ** 2:
-                    bool = False
-            for polyg in list_polyg:
-                if inside_cercle(((xA, yA), rp), polyg):
-                    bool = False
-                if bool:
-                    for seg in polyg:
-                        proj = projection_scal(A.pos, seg)
+            person = Person((0, 0), (a_x, a_y), 0, radius)
+            valid_position = True
+            for other in initial_placement:
+                (b_x, b_y) = other.position
+                if (b_x - a_x) ** 2 + (b_y - a_y) ** 2 <= (radius + mean_radius) ** 2:
+                    valid_position = False
+            for polygon in obstacles:
+                if circle_overlaps_polygon(((a_x, a_y), radius), polygon):
+                    valid_position = False
+                if valid_position:
+                    for seg in polygon:
+                        along = project_scalar(person.position, seg)
                         if (
-                            dist(A.pos, seg) <= A.ray
-                            and proj >= -1.5 * A.ray
-                            and proj <= 1.5 * A.ray + longueur(seg)
+                            distance_to_line(person.position, seg) <= person.radius
+                            and along >= -1.5 * person.radius
+                            and along <= 1.5 * person.radius + segment_length(seg)
                         ):
-                            bool = False
-            if bool:
-                A.vit = (
-                    (2 * rd.random() - 1) * (lim_vit1**0.5),
-                    (2 * rd.random() - 1) * (lim_vit1**0.5),
+                            valid_position = False
+            if valid_position:
+                person.velocity = (
+                    (2 * rd.random() - 1) * (max_speed**0.5),
+                    (2 * rd.random() - 1) * (max_speed**0.5),
                 )
-                temp.append(A)
+                initial_placement.append(person)
                 n += 1
-                cpt = 0
+                error_count = 0
             else:
-                cpt += 1
-        elif reini < 5:  # Si trop d'erreurs -> on reinitialise le tableau de personnes
-            reini += 1
+                error_count += 1
+        elif reset_count < 5:  # Si trop d'erreurs -> on reinitialise le tableau de personnes
+            reset_count += 1
             n = 0
-            cpt = 0
-            temp = []
+            error_count = 0
+            initial_placement = []
         else:
-            reini += 1
-    if reini >= 5:  # trop de reinitialisations ->Si trop de personnes par rapport à l'espace
-        nb_pers = (
+            reset_count += 1
+    if reset_count >= 5:  # trop de reinitialisations ->Si trop de personnes par rapport à l'espace
+        people_count = (
             n  # -> on réduit le nb de personnes à la derniere initialisation et on garde le tableau
         )
         print("Nombre de personnes réduit à", n)
     else:
         print("Initialisation effectuée avec succès")
-    list_pers = [temp]
+    people_history = [initial_placement]
 
 
-def choc(
-    A: pers, B: pers
+def bounce_off_people(
+    a: Person, b: Person
 ) -> None:  # Changemt de vit de B créé par le choc de 2 personnes si B est dans la Zone interdite créée par A
-    (xA, yA) = A.pos
-    (xB, yB) = B.pos
-    Ra = A.ray
-    Rb = B.ray
-    if (xB - xA) ** 2 + (yB - yA) ** 2 <= (
-        Rb + Ra
+    (a_x, a_y) = a.position
+    (b_x, b_y) = b.position
+    r_a = a.radius
+    r_b = b.radius
+    if (b_x - a_x) ** 2 + (b_y - a_y) ** 2 <= (
+        r_b + r_a
     ) ** 2:  # Si les zones de confort de A et B se touche(ici disque de 50 cm environ)
-        (VxA, VyA) = A.vit
-        (VxB, VyB) = B.vit
-        mA = A.mas
-        mB = B.mas
-        arg = phase(
-            complex(xB - xA, yB - yA)
+        (a_vx, a_vy) = a.velocity
+        (b_vx, b_vy) = b.velocity
+        m_a = a.mass
+        m_b = b.mass
+        collision_angle = phase(
+            complex(b_x - a_x, b_y - a_y)
         )  # Calcul de l'angle entre l'axe des x et le vecteur AB
-        B.vit = (
-            VxB * abs_vit_pers + (VxA + A.cpt + 60 + B.cpt) * cos(arg) * force * dt * (mA / mB),
-            VyB * abs_vit_pers + (VyA + A.cpt + 60 + B.cpt) * sin(arg) * force * dt * (mA / mB),
+        b.velocity = (
+            b_vx * people_damping
+            + (a_vx + a.stress + 60 + b.stress)
+            * cos(collision_angle)
+            * push_force
+            * dt
+            * (m_a / m_b),
+            b_vy * people_damping
+            + (a_vy + a.stress + 60 + b.stress)
+            * sin(collision_angle)
+            * push_force
+            * dt
+            * (m_a / m_b),
         )  # L'angle permet ici de modéliser les forces correctement(sens + norme)
-        B.cpt = B.cpt + NRV_pers * (100 + norme_vit(B))
-        tab_choc[int((xA + xB) / 2 / maillage)][int((yA + yB) / 2 / maillage)] += (
+        b.stress = b.stress + people_stress * (100 + speed(b))
+        collision_grid[int((a_x + b_x) / 2 / cell_size)][int((a_y + b_y) / 2 / cell_size)] += (
             1  # incrémente de 1 le compteur de choc lié à la maille ou se situe le choc
         )
 
 
-def ZoneDel(A: pers) -> None:  # Repoussement des personnes par les murs
-    (x, y) = A.pos
-    (Vx, Vy) = A.vit
-    Ra = A.ray
-    if x < Ra:
-        Vx = abs(Vx) * abs_vit
-        A.cpt = A.cpt + NRV_mur * norme_vit(A)
-        x = Ra
-    elif x > L - Ra:
-        Vx = -abs(Vx) * abs_vit
-        A.cpt = A.cpt + NRV_mur * norme_vit(A)
-        x = L - Ra
-    elif y < Ra:
-        Vy = abs(Vy) * abs_vit
-        A.cpt = A.cpt + NRV_mur * norme_vit(A)
-        y = Ra
+def bounce_off_walls(person: Person) -> None:  # Repoussement des personnes par les murs
+    (x, y) = person.position
+    (v_x, v_y) = person.velocity
+    radius = person.radius
+    if x < radius:
+        v_x = abs(v_x) * wall_damping
+        person.stress = person.stress + wall_stress * speed(person)
+        x = radius
+    elif x > room_width - radius:
+        v_x = -abs(v_x) * wall_damping
+        person.stress = person.stress + wall_stress * speed(person)
+        x = room_width - radius
+    elif y < radius:
+        v_y = abs(v_y) * wall_damping
+        person.stress = person.stress + wall_stress * speed(person)
+        y = radius
     elif (
-        y > l - Ra
-        and (x > L / 2 + (largeur - Ra) / 2 or x < L / 2 - (largeur - Ra) / 2)
-        and not (y > l - Ra + Ra / 5)
+        y > room_height - radius
+        and (
+            x > room_width / 2 + (exit_width - radius) / 2
+            or x < room_width / 2 - (exit_width - radius) / 2
+        )
+        and not (y > room_height - radius + radius / 5)
     ):
-        Vy = -abs(Vy) * abs_vit
-        A.cpt = A.cpt + NRV_mur * norme_vit(A)
-        y = l - Ra
-    A.vit = (Vx, Vy)
-    A.pos = (x, y)
+        v_y = -abs(v_y) * wall_damping
+        person.stress = person.stress + wall_stress * speed(person)
+        y = room_height - radius
+    person.velocity = (v_x, v_y)
+    person.position = (x, y)
 
 
-def intersection(A: pers, seg: Segment) -> bool:  # La personne va t-elle vers l'obstacle ?
-    tps = dt
-    bool = False
-    norm = normale_pt(seg)
-    liste = [ps(soustrac(A.pos, projection_vect(A.pos, seg)), norm)]
-    while tps < 100 * dt:
-        point = som(A.pos, multi(tps, A.vit))
-        liste.append(ps(soustrac(point, projection_vect(point, seg)), norm))
-        tps += 10 * dt
-        if (liste[-1] * liste[-2] < 0) or (
-            len(liste) > 2 and liste[-1] * liste[-3] < 0 and liste[-2] == 0
+def will_hit(person: Person, seg: Segment) -> bool:  # La personne va t-elle vers l'obstacle ?
+    elapsed = dt
+    hit = False
+    normal = normal_vector(seg)
+    signed_dists = [dot(sub(person.position, project_point(person.position, seg)), normal)]
+    while elapsed < 100 * dt:
+        point = add(person.position, scale(elapsed, person.velocity))
+        signed_dists.append(dot(sub(point, project_point(point, seg)), normal))
+        elapsed += 10 * dt
+        if (signed_dists[-1] * signed_dists[-2] < 0) or (
+            len(signed_dists) > 2
+            and signed_dists[-1] * signed_dists[-3] < 0
+            and signed_dists[-2] == 0
         ):
-            bool = True
-    return bool
+            hit = True
+    return hit
 
 
-def ObsDel(A: pers) -> None:  # Repoussement des personnes par les obstacles
-    global list_polyg
-    xA, yA = A.pos
-    for polyg in list_polyg:
-        for seg in polyg:
-            teta = angle(seg)
-            dir: Segment = [[0, 0], [cos(teta), sin(teta)]]
-            proj = projection_scal(A.pos, seg)
-            proj_vect = projection_vect(A.pos, seg)
-            norm = normale_pt(seg)
+def bounce_off_obstacles(person: Person) -> None:  # Repoussement des personnes par les obstacles
+    global obstacles
+    x, y = person.position
+    for polygon in obstacles:
+        for seg in polygon:
+            theta = angle(seg)
+            direction: Segment = [[0, 0], [cos(theta), sin(theta)]]
+            along = project_scalar(person.position, seg)
+            projection = project_point(person.position, seg)
+            normal = normal_vector(seg)
             if (
-                dist(A.pos, seg) <= A.ray
-                and proj >= -A.ray / 1.3
-                and proj <= A.ray / 1.3 + longueur(seg)
-                and intersection(A, seg)
+                distance_to_line(person.position, seg) <= person.radius
+                and along >= -person.radius / 1.3
+                and along <= person.radius / 1.3 + segment_length(seg)
+                and will_hit(person, seg)
             ):
-                (Vx, Vy) = sym(A.vit, dir)
-                A.vit = (Vx, Vy)
-                pt = som(proj_vect, multi(A.ray, norm))
+                (v_x, v_y) = reflect(person.velocity, direction)
+                person.velocity = (v_x, v_y)
+                point = add(projection, scale(person.radius, normal))
 
 
-Zone_G: list[Polygon] = [
+left_zones: list[Polygon] = [
     [
-        [[400 - diametre, 140 - 2 * diametre], [400 - diametre, 140]],
-        [[500, 140 - 2 * diametre], [500, 140]],
-        [[400 - diametre, 140 - 2 * diametre], [500, 140 - 2 * diametre]],
+        [[400 - mean_diameter, 140 - 2 * mean_diameter], [400 - mean_diameter, 140]],
+        [[500, 140 - 2 * mean_diameter], [500, 140]],
+        [[400 - mean_diameter, 140 - 2 * mean_diameter], [500, 140 - 2 * mean_diameter]],
         [[400, 140], [500, 140]],
     ]
 ]  # les personnes seront déviées à gauche pr eviter obstacle
-Zone_D: list[Polygon] = [
+right_zones: list[Polygon] = [
     [
-        [[500, 140 - 2 * diametre], [500, 140]],
-        [[600 + diametre, 140 - 2 * diametre], [600 + diametre, 140]],
-        [[500, 140 - 2 * diametre], [600 + diametre, 140 - 2 * diametre]],
-        [[500, 140], [600 + diametre, 140]],
+        [[500, 140 - 2 * mean_diameter], [500, 140]],
+        [[600 + mean_diameter, 140 - 2 * mean_diameter], [600 + mean_diameter, 140]],
+        [[500, 140 - 2 * mean_diameter], [600 + mean_diameter, 140 - 2 * mean_diameter]],
+        [[500, 140], [600 + mean_diameter, 140]],
     ]
 ]  # idem vers la droite
-acc = faa
+dodge_force = exit_attraction
 
 
-def evitement_obs(A: pers) -> None:
-    global Zone_G, Zone_D, acc
-    xA, yA = A.pos
-    Vx, Vy = A.vit
-    for zone in Zone_G:
-        if inside_point(A.pos, zone):
-            A.vit = (Vx - acc, Vy)
-    for zone in Zone_D:
-        if inside_point(A.pos, zone):
-            A.vit = (Vx + acc, Vy)
+def avoid_obstacles(person: Person) -> None:
+    global left_zones, right_zones, dodge_force
+    x, y = person.position
+    v_x, v_y = person.velocity
+    for zone in left_zones:
+        if is_point_in_polygon(person.position, zone):
+            person.velocity = (v_x - dodge_force, v_y)
+    for zone in right_zones:
+        if is_point_in_polygon(person.position, zone):
+            person.velocity = (v_x + dodge_force, v_y)
 
 
-def depl(t: int) -> bool:  # Deplacement des personnes pendant un temps dt
-    Liste = []
+def move_people(t: int) -> bool:  # Deplacement des personnes pendant un temps dt
+    next_people = []
     anyone_remaining = False
-    for i in list_pers[t]:
-        (X, Y) = i.pos
-        ray = i.ray
+    for person in people_history[t]:
+        (x, y) = person.position
+        radius = person.radius
         if not (
-            X <= 0 or X >= L or Y <= 0 or Y >= l + 2 * diametre
+            x <= 0 or x >= room_width or y <= 0 or y >= room_height + 2 * mean_diameter
         ):  # Est ce que A est dans la zone d'evolution ?
-            (Vx, Vy) = i.vit
-            cpt = i.cpt
-            if cpt > lim_cpt:
-                cpt = lim_cpt
-            if cpt >= dim:
-                cpt -= dim
-            Liste.append(pers(i.vit, (X + Vx * dt, Y + Vy * dt), cpt, ray))
+            (v_x, v_y) = person.velocity
+            stress = person.stress
+            if stress > max_stress:
+                stress = max_stress
+            if stress >= stress_decay:
+                stress -= stress_decay
+            next_people.append(
+                Person(person.velocity, (x + v_x * dt, y + v_y * dt), stress, radius)
+            )
             anyone_remaining = True
         else:
-            Liste.append(pers((0, 0), (X, Y), 0, ray))
-            Liste[-1].exi = True  # La personne est sorti de la zone d'évolution
-    list_pers.append(Liste)
+            next_people.append(Person((0, 0), (x, y), 0, radius))
+            next_people[-1].is_outside = True  # La personne est sorti de la zone d'évolution
+    people_history.append(next_people)
     return anyone_remaining
 
 
-def red_vit(t: int) -> None:  # Limitation Vitesse
-    for i in list_pers[t]:
-        (Vx, Vy) = i.vit
-        cpt = i.cpt
-        norme = norme_vit(i)
-        if (norme) > lim_vit1:
-            if norme > lim_vit2:
-                i.vit = (Vx * 0.1, Vy * 0.1)
-            i.vit = (Vx * rat_vit1, Vy * rat_vit1)
+def limit_speed(t: int) -> None:  # Limitation Vitesse
+    for person in people_history[t]:
+        (v_x, v_y) = person.velocity
+        stress = person.stress
+        current_speed = speed(person)
+        if (current_speed) > max_speed:
+            if current_speed > fall_speed:
+                person.velocity = (v_x * 0.1, v_y * 0.1)
+            person.velocity = (v_x * overspeed_factor, v_y * overspeed_factor)
 
 
-def attrac(t: int) -> None:  # Attraction vers sortie
-    global fuite
-    for Xb, Yb, power in fuite:
-        for A in list_pers[t]:
-            (Xa, Ya) = A.pos
-            (Vxa, Vya) = A.vit
-            dist = distance((Xa, Ya), (Xb, Yb)) + 1  # +1 pour éviter que ca diverge en 0
-            A.vit = ((Xb - Xa) / dist * faa * power + Vxa, (Yb - Ya) / dist * faa * power + Vya)
+def attract_to_exits(t: int) -> None:  # Attraction vers sortie
+    global exits
+    for exit_x, exit_y, power in exits:
+        for person in people_history[t]:
+            (x, y) = person.position
+            (v_x, v_y) = person.velocity
+            dist = distance((x, y), (exit_x, exit_y)) + 1  # +1 pour éviter que ca diverge en 0
+            person.velocity = (
+                (exit_x - x) / dist * exit_attraction * power + v_x,
+                (exit_y - y) / dist * exit_attraction * power + v_y,
+            )
 
 
 # Affichage des Résultats par graphique
 def stress_color(stress: float) -> tuple[int, int, int]:
-    level = min(int(stress * 255 // lim_cpt), 255)
+    level = min(int(stress * 255 // max_stress), 255)
     return (level // 2, level, level // 5)
 
 
 def game_loop() -> None:  # Programme à lancer pour la simulation
     pygame.init()
-    fenetre = pygame.display.set_mode((Res_X, Res_Y))
+    window = pygame.display.set_mode((screen_width, screen_height))
     pygame.display.set_caption("Simulation")
     clock = pygame.time.Clock()
-    global time_exit, list_polyg
+    global evacuation_time, obstacles
     t = 0
     white = (255, 255, 255)
     black = (0, 0, 0)
-    bleu = (0, 0, 200)
+    blue = (0, 0, 200)
     anyone_remaining = True
-    Plac()
+    place_people()
     while anyone_remaining:
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
                 pygame.quit()
                 quit()
         # DESSIN
-        fenetre.fill(white)
+        window.fill(white)
         pygame.draw.line(
-            fenetre, black, (Res_X // 8, Res_Y // 8), (Res_X // 8, Res_Y - Res_Y // 8), 3
-        )
-        pygame.draw.line(
-            fenetre, black, (Res_X // 8, Res_Y // 8), (Res_X - Res_X // 8, Res_Y // 8), 3
-        )
-        pygame.draw.line(
-            fenetre,
+            window,
             black,
-            (Res_X - Res_X // 8, Res_Y // 8),
-            (Res_X - Res_X // 8, Res_Y - Res_Y // 8),
+            (screen_width // 8, screen_height // 8),
+            (screen_width // 8, screen_height - screen_height // 8),
             3,
         )
         pygame.draw.line(
-            fenetre,
+            window,
             black,
-            (Res_X // 8, Res_Y - Res_Y // 8),
-            (Res_X // 2 - (largeur * Res_Y * 6 / 8 / l) / 2, Res_Y - Res_Y // 8),
+            (screen_width // 8, screen_height // 8),
+            (screen_width - screen_width // 8, screen_height // 8),
             3,
         )
         pygame.draw.line(
-            fenetre,
-            bleu,
-            (Res_X // 2 + (largeur * Res_X * 6 / 8 / L) // 2, Res_Y - Res_Y // 8),
-            (Res_X - Res_X // 8, Res_Y - Res_Y // 8),
+            window,
+            black,
+            (screen_width - screen_width // 8, screen_height // 8),
+            (screen_width - screen_width // 8, screen_height - screen_height // 8),
             3,
         )
-        for polyg in list_polyg:
-            for seg in polyg:
-                [[xA, yA], [xB, yB]] = seg
+        pygame.draw.line(
+            window,
+            black,
+            (screen_width // 8, screen_height - screen_height // 8),
+            (
+                screen_width // 2 - (exit_width * screen_height * 6 / 8 / room_height) / 2,
+                screen_height - screen_height // 8,
+            ),
+            3,
+        )
+        pygame.draw.line(
+            window,
+            blue,
+            (
+                screen_width // 2 + (exit_width * screen_width * 6 / 8 / room_width) // 2,
+                screen_height - screen_height // 8,
+            ),
+            (screen_width - screen_width // 8, screen_height - screen_height // 8),
+            3,
+        )
+        for polygon in obstacles:
+            for seg in polygon:
+                [[a_x, a_y], [b_x, b_y]] = seg
                 pygame.draw.line(
-                    fenetre,
-                    bleu,
+                    window,
+                    blue,
                     (
-                        (int(xA * Res_X * 6 / 8 / L + Res_X / 8)),
-                        int(yA * (Res_Y * 6 / 8) / l + Res_Y / 8),
+                        (int(a_x * screen_width * 6 / 8 / room_width + screen_width / 8)),
+                        int(a_y * (screen_height * 6 / 8) / room_height + screen_height / 8),
                     ),
                     (
-                        (int(xB * Res_X * 6 / 8 / L + Res_X / 8)),
-                        int(yB * (Res_Y * 6 / 8) / l + Res_Y / 8),
+                        (int(b_x * screen_width * 6 / 8 / room_width + screen_width / 8)),
+                        int(b_y * (screen_height * 6 / 8) / room_height + screen_height / 8),
                     ),
                     5,
                 )
-        for person in list_pers[t]:
-            if not person.exi:
-                x, y = person.pos
+        for person in people_history[t]:
+            if not person.is_outside:
+                x, y = person.position
                 pygame.draw.circle(
-                    fenetre,
-                    stress_color(person.cpt),
+                    window,
+                    stress_color(person.stress),
                     (
-                        int(x * Res_X * 6 / 8 / L + Res_X / 8),
-                        int(y * (Res_Y * 6 / 8) / l + Res_Y / 8),
+                        int(x * screen_width * 6 / 8 / room_width + screen_width / 8),
+                        int(y * (screen_height * 6 / 8) / room_height + screen_height / 8),
                     ),
-                    int(person.ray) * Res_X / L * 6 / 8,
+                    int(person.radius) * screen_width / room_width * 6 / 8,
                 )
-        attrac(t)
-        red_vit(t)
-        for j in list_pers[t]:
-            if not j.exi:
-                for i in list_pers[t]:
-                    if j != i and not i.exi:
-                        choc(j, i)
-                ZoneDel(j)
-                ObsDel(j)
-                evitement_obs(j)
-        anyone_remaining = depl(t)
+        attract_to_exits(t)
+        limit_speed(t)
+        for person in people_history[t]:
+            if not person.is_outside:
+                for other in people_history[t]:
+                    if person != other and not other.is_outside:
+                        bounce_off_people(person, other)
+                bounce_off_walls(person)
+                bounce_off_obstacles(person)
+                avoid_obstacles(person)
+        anyone_remaining = move_people(t)
         t += 1
         pygame.display.update()
-        clock.tick(FPS)
-    time_exit = t * dt
+        clock.tick(fps)
+    evacuation_time = t * dt
     pygame.quit()
 
 
