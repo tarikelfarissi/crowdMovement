@@ -23,13 +23,10 @@ dt = 0.01  # time step (s)
 mean_radius = mean_diameter / 2
 radius_spread = mean_radius / 10
 max_speed = mean_diameter * 5
-fall_speed = max_speed * 1.3
 max_stress = 100
 wall_damping = 0.5
-obstacle_damping = wall_damping * 1.5
 people_damping = 0.98
 overspeed_factor = 0.7
-fall_factor = 0.1
 wall_stress = 0.01
 people_stress = 0.006
 stress_decay = 0.01 * people_count
@@ -152,13 +149,6 @@ def reflect(pt: Point, seg: Segment) -> Vec:
     projection = project_point(pt, seg)
     residual = sub(pt, projection)
     return add(scale(-1, residual), projection)
-
-
-def normal_segment(pt: Point, seg: Segment) -> list[list[float]]:
-    theta = angle(seg)
-    x, y = project_point(pt, seg)  # start point of the normal
-    n_x, n_y = cross_xy((0, 0, 1), (cos(theta), sin(theta), 0))  # normal direction
-    return [[x, y], [x + n_x, y + n_y]]
 
 
 def normal_vector(seg: Segment) -> Vec:
@@ -427,8 +417,6 @@ def limit_speed(t: int) -> None:
         (v_x, v_y) = person.velocity
         current_speed = speed(person)
         if (current_speed) > max_speed:
-            if current_speed > fall_speed:
-                person.velocity = (v_x * 0.1, v_y * 0.1)
             person.velocity = (v_x * overspeed_factor, v_y * overspeed_factor)
 
 
