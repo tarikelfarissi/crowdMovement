@@ -54,7 +54,6 @@ collision_grid = [
     [0 for _ in range((room_height + 2 * exit_width) // cell_size)]
     for _ in range(room_width // cell_size)
 ]
-evacuation_time: float = 0
 
 
 class Person:
@@ -198,9 +197,7 @@ def is_circle_in_polygon(circle: tuple[Point, float], polygon: Polygon) -> bool:
     )
 
 
-def place_people() -> None:
-    global people_history, people_count
-    people_history = []
+def place_people() -> list[Person]:
     initial_placement: list[Person] = []
     created_people_count = 0
     error_count = 0
@@ -249,11 +246,10 @@ def place_people() -> None:
         else:
             reset_count += 1
     if reset_count >= 5:
-        people_count = created_people_count
         print("Initialization succeeded : Only ", created_people_count, " people generated")
     else:
         print("Initialization succeeded")
-    people_history = [initial_placement]
+    return initial_placement
 
 
 def bounce_off_people(a: Person, b: Person) -> None:
@@ -387,10 +383,10 @@ def avoid_obstacles(person: Person) -> None:
             person.velocity = (v_x + dodge_force, v_y)
 
 
-def move_people(t: int) -> bool:
+def move_people(people: list[Person]) -> tuple[list[Person], bool]:
     next_people: list[Person] = []
     anyone_remaining = False
-    for person in people_history[t]:
+    for person in people:
         (x, y) = person.position
         radius = person.radius
         if not (x <= 0 or x >= room_width or y <= 0 or y >= room_height + 2 * mean_diameter):
@@ -408,21 +404,20 @@ def move_people(t: int) -> bool:
         else:
             next_people.append(Person((0, 0), (x, y), 0, radius))
             next_people[-1].is_outside = True  # left the simulated area
-    people_history.append(next_people)
-    return anyone_remaining
+    return (next_people, anyone_remaining)
 
 
-def limit_speed(t: int) -> None:
-    for person in people_history[t]:
+def limit_speed(people: list[Person]) -> None:
+    for person in people:
         (v_x, v_y) = person.velocity
         current_speed = speed(person)
         if (current_speed) > max_speed:
             person.velocity = (v_x * overspeed_factor, v_y * overspeed_factor)
 
 
-def attract_to_exits(t: int) -> None:
+def attract_to_exits(people: list[Person]) -> None:
     for exit_x, exit_y, power in exits:
-        for person in people_history[t]:
+        for person in people:
             (x, y) = person.position
             (v_x, v_y) = person.velocity
             dist = distance((x, y), (exit_x, exit_y)) + 1
@@ -438,18 +433,17 @@ def stress_color(stress: float) -> tuple[int, int, int]:
     return (level // 2, level, level // 5)
 
 
-def game_loop() -> None:
+def game_loop() -> list[list[Person]]:
     pygame.init()
     window = pygame.display.set_mode((screen_width, screen_height))
     pygame.display.set_caption("Simulation")
     clock = pygame.time.Clock()
-    global evacuation_time
     t = 0
     white = (255, 255, 255)
     black = (0, 0, 0)
     blue = (0, 0, 200)
     anyone_remaining = True
-    place_people()
+    people_history = [place_people()]
     while anyone_remaining:
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
@@ -525,8 +519,8 @@ def game_loop() -> None:
                     ),
                     int(person.radius) * screen_width / room_width * 6 / 8,
                 )
-        attract_to_exits(t)
-        limit_speed(t)
+        attract_to_exits(people_history[t])
+        limit_speed(people_history[t])
         for person in people_history[t]:
             if not person.is_outside:
                 for other in people_history[t]:
@@ -535,13 +529,19 @@ def game_loop() -> None:
                 bounce_off_walls(person)
                 bounce_off_obstacles(person)
                 avoid_obstacles(person)
-        anyone_remaining = move_people(t)
+        (people, anyone_remaining) = move_people(people_history[t])
+        people_history.append(people)
         t += 1
         pygame.display.update()
         clock.tick(fps)
-    evacuation_time = t * dt
     pygame.quit()
+    return people_history
+
+
+# Console-script entry point: its return value goes to sys.exit, so it must return None
+def main() -> None:
+    game_loop()
 
 
 if __name__ == "__main__":
-    game_loop()
+    main()
