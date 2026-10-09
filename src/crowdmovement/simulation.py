@@ -1,6 +1,6 @@
 import random as rd
 from cmath import phase
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from math import cos, sin, sqrt
 
 type Point = tuple[float, float] | list[float]  # positions are tuples, segment endpoints are lists
@@ -45,14 +45,19 @@ exits = [(room_width / 2, room_height + exit_width, 1)]
 exit_attraction = 1
 
 
+# TODO refactor, move people on its own file (one class per file)
+@dataclass(eq=False)
 class Person:
-    def __init__(self, velocity: Vec, position: Point, stress: float, radius: float) -> None:
-        self.velocity = velocity
-        self.position = position
-        self.stress = stress
-        self.radius = radius
-        self.mass = mass_from_radius(radius)
-        self.is_outside = False
+    velocity: Vec
+    position: Point
+    stress: float
+    radius: float
+    mass: float = field(init=False)
+    # TODO remove is_outside. it's useless and costs computation for nothing
+    is_outside: bool = field(default=False, init=False)
+
+    def __post_init__(self) -> None:
+        self.mass = mass_from_radius(self.radius)
 
 
 # Vector and geometry helpers
