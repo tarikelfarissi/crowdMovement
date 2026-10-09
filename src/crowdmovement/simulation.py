@@ -1,6 +1,7 @@
 import random as rd
 from cmath import phase
 from dataclasses import dataclass, field
+from itertools import combinations
 from math import cos, sin, sqrt
 from typing import Self
 
@@ -23,13 +24,13 @@ radius_spread = mean_radius / 10
 max_speed = mean_diameter * 5
 max_stress = 100
 wall_damping = 0.5
-people_damping = 0.98
 overspeed_factor = 0.7
 wall_stress = 0.01
 people_stress = 40  # per second of contact
 stress_decay = 1.5
-push_force = 8
 ray_offset = room_height / 30
+contact_stiffness = 100  # per kg
+contact_damping = 20  # per kg
 obstacles: list[Polygon] = [
     [
         [[400, 140], [600, 140]],
@@ -211,7 +212,7 @@ def place_people() -> list[Person]:
             person = Person.random(room_width, room_height)
             valid_position = True
             for other in initial_placement:
-                if distance(person.position, other.position) <= person.radius + other.radius:
+                if in_contact(person, other):
                     valid_position = False
             for polygon in obstacles:
                 if is_circle_in_polygon((person.position, person.radius), polygon):
@@ -247,38 +248,51 @@ def place_people() -> list[Person]:
     return initial_placement
 
 
-def bounce_off_people(a: Person, b: Person) -> Vec | None:
-    # Changes b's velocity when b enters a's personal space, and returns the contact point
-    (a_x, a_y) = a.position
-    (b_x, b_y) = b.position
-    r_a = a.radius
-    r_b = b.radius
-    if (b_x - a_x) ** 2 + (b_y - a_y) ** 2 <= (r_b + r_a) ** 2:
-        # Personal spaces touch (discs of about 50 cm)
-        (a_vx, a_vy) = a.velocity
-        (b_vx, b_vy) = b.velocity
-        m_a = a.mass
-        m_b = b.mass
-        collision_angle = phase(complex(b_x - a_x, b_y - a_y))
-        # Angle between the x axis and the vector from a to b
-        b.velocity = (
-            b_vx * people_damping
-            + (a_vx + a.stress + 60 + b.stress)
-            * cos(collision_angle)
-            * push_force
-            * dt
-            * (m_a / m_b),
-            b_vy * people_damping
-            + (a_vy + a.stress + 60 + b.stress)
-            * sin(collision_angle)
-            * push_force
-            * dt
-            * (m_a / m_b),
+@dataclass
+class Contact:
+    person: Person
+    other: Person
+    force: Vec = (0.0, 0.0)  # person on other
+
+    @property
+    def point(self) -> Vec:
+        return scale(0.5, add(self.person.position, self.other.position))
+
+
+def in_contact(person: Person, other: Person) -> bool:
+    return distance(person.position, other.position) < person.radius + other.radius
+
+
+def contact_between(person: Person, other: Person) -> Contact:
+    """Spring-damper contact between two touching people."""
+    dist = distance(person.position, other.position)
+    overlap = person.radius + other.radius - dist
+    # Superposed people have no direction between them: push along x
+    direction = scale(1 / dist, sub(other.position, person.position)) if dist > 0 else (1.0, 0.0)
+    approach_speed = dot(sub(person.velocity, other.velocity), direction)
+    # Scaled by the reduced mass so the gap between the discs follows the spring-damper law
+    reduced_mass = person.mass * other.mass / (person.mass + other.mass)
+    magnitude = reduced_mass * (contact_stiffness * overlap + contact_damping * approach_speed)
+    return Contact(person, other, scale(magnitude, direction))
+
+
+def push_people(people: list[Person]) -> list[Vec]:
+    """Apply every contact of this step and return the contact points."""
+    contacts = [
+        contact_between(person, other)
+        for person, other in combinations(people, 2)
+        if in_contact(person, other)
+    ]
+    for contact in contacts:
+        contact.person.velocity = sub(
+            contact.person.velocity, scale(dt / contact.person.mass, contact.force)
         )
-        # The angle gives the push its direction and magnitude
-        b.stress = b.stress + people_stress * (100 + speed(b))
-        return ((a_x + b_x) / 2, (a_y + b_y) / 2)
-    return None
+        contact.other.velocity = add(
+            contact.other.velocity, scale(dt / contact.other.mass, contact.force)
+        )
+        contact.person.stress += people_stress * dt
+        contact.other.stress += people_stress * dt
+    return [contact.point for contact in contacts]
 
 
 def bounce_off_walls(person: Person) -> None:
@@ -431,19 +445,14 @@ class Simulation:
 
     def step(self) -> list[Vec]:
         """Advance one time step and return the contact points of the collisions."""
-        contacts: list[Vec] = []
         attract_to_exits(self.people)
         limit_speed(self.people)
-        for person in self.people:
-            if not person.is_outside:
-                for other in self.people:
-                    if person != other and not other.is_outside:
-                        contact = bounce_off_people(person, other)
-                        if contact is not None:
-                            contacts.append(contact)
-                bounce_off_walls(person)
-                bounce_off_obstacles(person)
-                avoid_obstacles(person)
+        inside = [person for person in self.people if not person.is_outside]
+        contacts = push_people(inside)
+        for person in inside:
+            bounce_off_walls(person)
+            bounce_off_obstacles(person)
+            avoid_obstacles(person)
         (self.people, self.anyone_remaining) = move_people(self.people)
         self.steps += 1
         return contacts
