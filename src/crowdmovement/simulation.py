@@ -1,8 +1,8 @@
 import random as rd
-from cmath import phase
+from cmath import phase, rect
 from dataclasses import dataclass, field
 from itertools import combinations
-from math import cos, sin, sqrt
+from math import cos, sin, sqrt, tau
 from typing import Self
 
 type Point = tuple[float, float] | list[float]  # positions are tuples, segment endpoints are lists
@@ -63,13 +63,14 @@ class Person:
 
     @classmethod
     def random(cls, width: float, height: float) -> Self:
-        """A person at rest, somewhere in a width by height space, with a radius around the mean."""
+        """A person somewhere in a width by height space, with a random radius and velocity."""
         radius = mean_radius + (2 * rd.random() - 1) * radius_spread
         position = (
             rd.random() * (width - 2 * radius) + radius,
             rd.random() * (height - 2 * radius) + radius,
         )
-        return cls(position, radius)
+        velocity = rect(rd.random() * max_speed, rd.random() * tau)
+        return cls(position, radius, (velocity.real, velocity.imag))
 
 
 # Vector and geometry helpers
@@ -227,10 +228,6 @@ def place_people() -> list[Person]:
                         ):
                             valid_position = False
             if valid_position:
-                person.velocity = (
-                    (2 * rd.random() - 1) * (max_speed**0.5),
-                    (2 * rd.random() - 1) * (max_speed**0.5),
-                )
                 initial_placement.append(person)
                 error_count = 0
             else:
