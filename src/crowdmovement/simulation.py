@@ -80,15 +80,17 @@ def mass_from_radius(radius: float) -> float:
     return ((radius / mean_radius) ** 2) * mean_mass
 
 
+def norm(a: Point) -> float:
+    x, y = a
+    return sqrt(x**2 + y**2)
+
+
 def speed(person: Person) -> float:
-    v_x, v_y = person.velocity
-    return sqrt(v_x**2 + v_y**2)
+    return norm(person.velocity)
 
 
 def distance(a: Point, b: Point) -> float:
-    a_x, a_y = a
-    b_x, b_y = b
-    return sqrt((a_x - b_x) ** 2 + (a_y - b_y) ** 2)
+    return norm(sub(a, b))
 
 
 def dot(a: Point, b: Point) -> float:
@@ -146,9 +148,7 @@ def project_point(pt: Point, seg: Segment) -> Vec:
 
 
 def distance_to_line(pt: Point, seg: Segment) -> float:
-    projection = project_point(pt, seg)
-    residual = sub(pt, projection)
-    return sqrt(dot(residual, residual))
+    return norm(sub(pt, project_point(pt, seg)))
 
 
 def reflect(pt: Point, seg: Segment) -> Vec:
