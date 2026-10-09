@@ -1,8 +1,8 @@
 {
   "seed": 42,
   "people": 100,
-  "steps": 1904,
-  "evacuation_time": 19.04,
-  "collisions": 40556,
-  "collision_grid_sha256": "e43bf5d93786e06879e6eff90dfde071c3b3a92cf3c4e8779798a8bdd2217cad"
+  "steps": 2717,
+  "evacuation_time": 27.17,
+  "collisions": 1809,
+  "collision_grid_sha256": "a1ace6ea9c7ecdb26a62bf65a5dd77441feac3165a9272912078e28201004cc7"
 }
