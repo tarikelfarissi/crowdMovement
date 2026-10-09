@@ -48,10 +48,10 @@ exit_attraction = 1
 # TODO refactor, move people on its own file (one class per file)
 @dataclass(eq=False)
 class Person:
-    velocity: Vec
     position: Point
-    stress: float
-    radius: float
+    radius: float = mean_radius
+    velocity: Vec = (0.0, 0.0)
+    stress: float = 0.0
     mass: float = field(init=False)
     # TODO remove is_outside. it's useless and costs computation for nothing
     is_outside: bool = field(default=False, init=False)
@@ -203,7 +203,7 @@ def place_people() -> list[Person]:
                 rd.random() * (room_width - 2 * radius) + radius,
                 rd.random() * (room_height - 2 * radius) + radius,
             )
-            person = Person((0, 0), (a_x, a_y), 0, radius)
+            person = Person((a_x, a_y), radius)
             valid_position = True
             for other in initial_placement:
                 (b_x, b_y) = other.position
@@ -389,11 +389,11 @@ def move_people(people: list[Person]) -> tuple[list[Person], bool]:
             if stress >= stress_decay:
                 stress -= stress_decay
             next_people.append(
-                Person(person.velocity, (x + v_x * dt, y + v_y * dt), stress, radius)
+                Person((x + v_x * dt, y + v_y * dt), radius, person.velocity, stress)
             )
             anyone_remaining = True
         else:
-            next_people.append(Person((0, 0), (x, y), 0, radius))
+            next_people.append(Person((x, y), radius))
             next_people[-1].is_outside = True  # left the simulated area
     return (next_people, anyone_remaining)
 
