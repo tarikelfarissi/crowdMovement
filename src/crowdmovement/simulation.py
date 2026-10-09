@@ -24,13 +24,13 @@ radius_spread = mean_radius / 10
 max_speed = mean_diameter * 5
 max_stress = 100
 wall_damping = 0.5
-overspeed_factor = 0.7
 wall_stress = 0.01
 people_stress = 40  # per second of contact
 stress_decay = 1.5
 ray_offset = room_height / 30
 contact_stiffness = 100  # per kg
 contact_damping = 20  # per kg
+dodge_obstacles_force = 1
 obstacles: list[Polygon] = [
     [
         [[400, 140], [600, 140]],
@@ -43,8 +43,9 @@ obstacles: list[Polygon] = [
 
 # Exits
 exit_width = room_height // 2
-exits = [(room_width / 2, room_height + exit_width, 1)]
-exit_attraction = 1
+exits = [(room_width / 2, room_height + exit_width)]
+desired_speed = 130  # cm/s
+max_acceleration = 200  # cm/s²
 
 
 # TODO refactor, move people on its own file (one class per file)
@@ -376,17 +377,16 @@ right_zones: list[Polygon] = [
         [[500, 140], [600 + mean_diameter, 140]],
     ]
 ]
-dodge_force = exit_attraction
 
 
 def avoid_obstacles(person: Person) -> None:
     v_x, v_y = person.velocity
     for zone in left_zones:
         if is_point_in_polygon(person.position, zone):
-            person.velocity = (v_x - dodge_force, v_y)
+            person.velocity = (v_x - dodge_obstacles_force, v_y)
     for zone in right_zones:
         if is_point_in_polygon(person.position, zone):
-            person.velocity = (v_x + dodge_force, v_y)
+            person.velocity = (v_x + dodge_obstacles_force, v_y)
 
 
 def move_people(people: list[Person]) -> tuple[list[Person], bool]:
@@ -413,25 +413,19 @@ def move_people(people: list[Person]) -> tuple[list[Person], bool]:
     return (next_people, anyone_remaining)
 
 
-def limit_speed(people: list[Person]) -> None:
+def walk_to_exits(people: list[Person]) -> None:
     for person in people:
-        (v_x, v_y) = person.velocity
-        current_speed = speed(person)
-        if (current_speed) > max_speed:
-            person.velocity = (v_x * overspeed_factor, v_y * overspeed_factor)
-
-
-def attract_to_exits(people: list[Person]) -> None:
-    for exit_x, exit_y, power in exits:
-        for person in people:
-            (x, y) = person.position
-            (v_x, v_y) = person.velocity
-            dist = distance((x, y), (exit_x, exit_y)) + 1
+        desired: Point = (0.0, 0.0)
+        for exit_x, exit_y in exits:
+            to_exit = sub((exit_x, exit_y), person.position)
             # +1 avoids dividing by zero at the exit
-            person.velocity = (
-                (exit_x - x) / dist * exit_attraction * power + v_x,
-                (exit_y - y) / dist * exit_attraction * power + v_y,
-            )
+            dist = distance(person.position, (exit_x, exit_y)) + 1
+            desired = add(desired, scale(desired_speed / dist, to_exit))
+        acceleration = scale(max_acceleration / desired_speed, sub(desired, person.velocity))
+        magnitude = sqrt(dot(acceleration, acceleration))
+        if magnitude > max_acceleration:
+            acceleration = scale(max_acceleration / magnitude, acceleration)
+        person.velocity = add(person.velocity, scale(dt, acceleration))
 
 
 @dataclass
@@ -442,8 +436,7 @@ class Simulation:
 
     def step(self) -> list[Contact]:
         """Advance one time step and return the contacts between people."""
-        attract_to_exits(self.people)
-        limit_speed(self.people)
+        walk_to_exits(self.people)
         inside = [person for person in self.people if not person.is_outside]
         contacts = push_people(inside)
         for person in inside:
