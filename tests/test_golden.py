@@ -28,7 +28,7 @@ def run() -> dict[str, object]:
         "people": len(simulation.people),
         "steps": simulation.steps,
         "evacuation_time": simulation.steps * dt,
-        "collisions": sum(map(sum, collision_grid)),
+        "total_force": sum(map(sum, collision_grid)),
         "collision_grid_sha256": hashlib.sha256(grid).hexdigest(),
     }
 
