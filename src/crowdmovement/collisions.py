@@ -1,4 +1,4 @@
-from crowdmovement.simulation import Vec, exit_width, room_height, room_width
+from crowdmovement.simulation import Contact, exit_width, room_height, room_width
 
 cell_size = 5  # collision grid cell side (cm)
 
@@ -10,6 +10,7 @@ def new_collision_grid() -> list[list[int]]:
     ]
 
 
-def record_collisions(collision_grid: list[list[int]], contacts: list[Vec]) -> None:
-    for x, y in contacts:
+def record_collisions(collision_grid: list[list[int]], contacts: list[Contact]) -> None:
+    for contact in contacts:
+        x, y = contact.point
         collision_grid[int(x / cell_size)][int(y / cell_size)] += 1
