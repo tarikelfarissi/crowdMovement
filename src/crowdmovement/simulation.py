@@ -273,8 +273,8 @@ def contact_between(person: Person, other: Person) -> Contact:
     return Contact(person, other, scale(magnitude, direction))
 
 
-def push_people(people: list[Person]) -> list[Vec]:
-    """Apply every contact of this step and return the contact points."""
+def push_people(people: list[Person]) -> list[Contact]:
+    """Apply every contact of this step and return them."""
     contacts = [
         contact_between(person, other)
         for person, other in combinations(people, 2)
@@ -289,7 +289,7 @@ def push_people(people: list[Person]) -> list[Vec]:
         )
         contact.person.stress += people_stress * dt
         contact.other.stress += people_stress * dt
-    return [contact.point for contact in contacts]
+    return contacts
 
 
 def bounce_off_walls(person: Person) -> None:
@@ -440,8 +440,8 @@ class Simulation:
     anyone_remaining: bool = True
     steps: int = 0
 
-    def step(self) -> list[Vec]:
-        """Advance one time step and return the contact points of the collisions."""
+    def step(self) -> list[Contact]:
+        """Advance one time step and return the contacts between people."""
         attract_to_exits(self.people)
         limit_speed(self.people)
         inside = [person for person in self.people if not person.is_outside]
