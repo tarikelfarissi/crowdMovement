@@ -188,10 +188,9 @@ def is_circle_in_polygon(circle: tuple[Point, float], polygon: Polygon) -> bool:
 
 def place_people() -> list[Person]:
     initial_placement: list[Person] = []
-    created_people_count = 0
     error_count = 0
     reset_count = 0
-    while reset_count <= 5 and created_people_count < people_count:
+    while reset_count <= 5 and len(initial_placement) < people_count:
         if error_count <= 50:
             # random radius in [mean_radius - radius_spread, mean_radius + radius_spread]
             radius = mean_radius + (2 * rd.random() - 1) * radius_spread
@@ -223,19 +222,17 @@ def place_people() -> list[Person]:
                     (2 * rd.random() - 1) * (max_speed**0.5),
                 )
                 initial_placement.append(person)
-                created_people_count += 1
                 error_count = 0
             else:
                 error_count += 1
         elif reset_count < 5:
             reset_count += 1
-            created_people_count = 0
             error_count = 0
             initial_placement = []
         else:
             reset_count += 1
     if reset_count >= 5:
-        print("Initialization succeeded : Only ", created_people_count, " people generated")
+        print("Initialization succeeded : Only ", len(initial_placement), " people generated")
     else:
         print("Initialization succeeded")
     return initial_placement
