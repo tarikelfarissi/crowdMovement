@@ -2,6 +2,7 @@ import random as rd
 from cmath import phase
 from dataclasses import dataclass, field
 from math import cos, sin, sqrt
+from typing import Self
 
 type Point = tuple[float, float] | list[float]  # positions are tuples, segment endpoints are lists
 type Segment = list[list[float]]  # [[a_x, a_y], [b_x, b_y]]
@@ -58,6 +59,16 @@ class Person:
 
     def __post_init__(self) -> None:
         self.mass = mass_from_radius(self.radius)
+
+    @classmethod
+    def random(cls, width: float, height: float) -> Self:
+        """A person at rest, somewhere in a width by height space, with a radius around the mean."""
+        radius = mean_radius + (2 * rd.random() - 1) * radius_spread
+        position = (
+            rd.random() * (width - 2 * radius) + radius,
+            rd.random() * (height - 2 * radius) + radius,
+        )
+        return cls(position, radius)
 
 
 # Vector and geometry helpers
@@ -197,20 +208,13 @@ def place_people() -> list[Person]:
     reset_count = 0
     while reset_count <= 5 and len(initial_placement) < people_count:
         if error_count <= 50:
-            # random radius in [mean_radius - radius_spread, mean_radius + radius_spread]
-            radius = mean_radius + (2 * rd.random() - 1) * radius_spread
-            (a_x, a_y) = (
-                rd.random() * (room_width - 2 * radius) + radius,
-                rd.random() * (room_height - 2 * radius) + radius,
-            )
-            person = Person((a_x, a_y), radius)
+            person = Person.random(room_width, room_height)
             valid_position = True
             for other in initial_placement:
-                (b_x, b_y) = other.position
-                if (b_x - a_x) ** 2 + (b_y - a_y) ** 2 <= (radius + other.radius) ** 2:
+                if distance(person.position, other.position) <= person.radius + other.radius:
                     valid_position = False
             for polygon in obstacles:
-                if is_circle_in_polygon(((a_x, a_y), radius), polygon):
+                if is_circle_in_polygon((person.position, person.radius), polygon):
                     valid_position = False
                 if valid_position:
                     for seg in polygon:
