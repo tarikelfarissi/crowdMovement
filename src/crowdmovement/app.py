@@ -101,7 +101,7 @@ def draw_people(surface: pygame.Surface, people: list[Person]) -> None:
             )
 
 
-def game_loop() -> tuple[Simulation, list[list[int]]]:
+def game_loop() -> tuple[Simulation, list[list[float]]]:
     pygame.init()
     window = pygame.display.set_mode((screen_width, screen_height))
     pygame.display.set_caption("Simulation")
