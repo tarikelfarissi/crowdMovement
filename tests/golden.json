@@ -3,6 +3,6 @@
   "people": 100,
   "steps": 970,
   "evacuation_time": 9.700000000000001,
-  "collisions": 51254,
-  "collision_grid_sha256": "666a68a4451b0f6c5d556b260529b7a3cbe4a6cd8d21470bb736e04eee238923"
+  "total_force": 844800454.7532817,
+  "collision_grid_sha256": "a534497009716c10a7e5181fa60b69d742a00128e7a54848ec5d0fd5388b02b6"
 }
