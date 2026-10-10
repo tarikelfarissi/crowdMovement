@@ -2,6 +2,7 @@ from dataclasses import dataclass
 from itertools import combinations
 from math import cos, sin, sqrt
 
+from crowdmovement.contact import Contact
 from crowdmovement.geometry import (
     Polygon,
     Segment,
@@ -125,17 +126,6 @@ def place_people() -> list[Person]:
     else:
         print("Initialization succeeded")
     return initial_placement
-
-
-@dataclass
-class Contact:
-    person: Person
-    other: Person
-    force: Vec = (0.0, 0.0)  # person on other
-
-    @property
-    def point(self) -> Vec:
-        return scale(0.5, add(self.person.position, self.other.position))
 
 
 def in_contact(person: Person, other: Person) -> bool:
