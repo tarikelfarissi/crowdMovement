@@ -226,22 +226,22 @@ def move_people(people: list[Person]) -> list[Person]:
     for person in people:
         (x, y) = person.position
         radius = person.radius
-        if not (
+        if (
             x <= 0
             or x >= params.room_width
             or y <= 0
             or y >= params.room_height + 2 * params.mean_diameter
         ):
-            # still inside the simulated area
-            (v_x, v_y) = person.velocity
-            stress = person.stress
-            if stress > params.max_stress:
-                stress = params.max_stress
-            if stress >= params.stress_decay:
-                stress -= params.stress_decay
-            next_people.append(
-                Person((x + v_x * params.dt, y + v_y * params.dt), radius, person.velocity, stress)
-            )
+            continue
+        (v_x, v_y) = person.velocity
+        stress = person.stress
+        if stress > params.max_stress:
+            stress = params.max_stress
+        if stress >= params.stress_decay:
+            stress -= params.stress_decay
+        next_people.append(
+            Person((x + v_x * params.dt, y + v_y * params.dt), radius, person.velocity, stress)
+        )
     return next_people
 
 
