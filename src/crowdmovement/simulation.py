@@ -70,14 +70,12 @@ def place_people() -> list[Person]:
     error_count = 0
     reset_count = 0
     while len(initial_placement) < params.people_count:
-        if error_count > params.max_placement_failures:
-            if reset_count < params.max_placement_resets:
-                reset_count += 1
-                error_count = 0
-                initial_placement = []
-            else:
+        if error_count >= params.max_placement_failures:
+            if reset_count >= params.max_placement_resets:
                 break
-
+            reset_count += 1
+            error_count = 0
+            initial_placement = []
         person = Person.random(params.room_width, params.room_height)
         valid_position = True
         for other in initial_placement:
