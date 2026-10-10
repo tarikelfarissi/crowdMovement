@@ -70,7 +70,7 @@ def draw_room(surface: pygame.Surface) -> None:
     )
     for polygon in obstacles:
         for seg in polygon:
-            [[a_x, a_y], [b_x, b_y]] = seg
+            (a_x, a_y), (b_x, b_y) = seg
             pygame.draw.line(
                 surface,
                 blue,
