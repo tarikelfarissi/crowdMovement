@@ -5,10 +5,10 @@ from itertools import combinations
 from math import cos, sin, sqrt, tau
 from typing import Self
 
-type Point = tuple[float, float] | list[float]  # positions are tuples, segment endpoints are lists
-type Segment = list[list[float]]  # [[a_x, a_y], [b_x, b_y]]
+# TODO replace Vec and helpers with complex lib
+type Vec = tuple[float, float]
+type Segment = tuple[Vec, Vec]
 type Polygon = list[Segment]
-type Vec = tuple[float, float]  # what the helpers return
 
 # Tunable scenario parameters
 people_count = 100
@@ -33,10 +33,10 @@ contact_damping = 20  # per kg
 dodge_obstacles_force = 1
 obstacles: list[Polygon] = [
     [
-        [[400, 140], [600, 140]],
-        [[400, 140], [400, 280]],
-        [[600, 140], [600, 280]],
-        [[400, 280], [600, 280]],
+        ((400, 140), (600, 140)),
+        ((400, 140), (400, 280)),
+        ((600, 140), (600, 280)),
+        ((400, 280), (600, 280)),
     ]
 ]
 
@@ -51,7 +51,7 @@ max_acceleration = 200  # cm/s²
 # TODO refactor, move people on its own file (one class per file)
 @dataclass(eq=False)
 class Person:
-    position: Point
+    position: Vec
     radius: float = mean_radius
     velocity: Vec = (0.0, 0.0)
     stress: float = 0.0
@@ -81,7 +81,7 @@ def mass_from_radius(radius: float) -> float:
     return ((radius / mean_radius) ** 2) * mean_mass
 
 
-def norm(a: Point) -> float:
+def norm(a: Vec) -> float:
     x, y = a
     return sqrt(x**2 + y**2)
 
@@ -90,11 +90,11 @@ def speed(person: Person) -> float:
     return norm(person.velocity)
 
 
-def distance(a: Point, b: Point) -> float:
+def distance(a: Vec, b: Vec) -> float:
     return norm(sub(a, b))
 
 
-def dot(a: Point, b: Point) -> float:
+def dot(a: Vec, b: Vec) -> float:
     a_x, a_y = a
     b_x, b_y = b
     return b_x * a_x + a_y * b_y
@@ -107,7 +107,7 @@ def cross_xy(a_3d: tuple[float, float, float], b_3d: tuple[float, float, float])
     return (a_y * b_z - b_y * a_z, a_z * b_x - b_z * a_x)
 
 
-def add(a: Point, b: Point) -> Vec:
+def add(a: Vec, b: Vec) -> Vec:
     a_x, a_y = a
     b_x, b_y = b
     return (a_x + b_x, a_y + b_y)
@@ -115,44 +115,44 @@ def add(a: Point, b: Point) -> Vec:
 
 # Angle between the horizontal axis and the segment
 def angle(seg: Segment) -> float:
-    [[a_x, a_y], [b_x, b_y]] = seg
+    (a_x, a_y), (b_x, b_y) = seg
     return phase(complex(b_x - a_x, b_y - a_y))
 
 
-def sub(a: Point, b: Point) -> Vec:
+def sub(a: Vec, b: Vec) -> Vec:
     return add(a, scale(-1, b))
 
 
-def scale(k: float, a: Point) -> Vec:
+def scale(k: float, a: Vec) -> Vec:
     x, y = a
     return (k * x, k * y)
 
 
 def segment_length(seg: Segment) -> float:
-    [[a_x, a_y], [b_x, b_y]] = seg
+    (a_x, a_y), (b_x, b_y) = seg
     return distance((a_x, a_y), (b_x, b_y))
 
 
 # Signed distance from seg[0] to the projection of pt onto the segment's line
-def project_scalar(pt: Point, seg: Segment) -> float:
+def project_scalar(pt: Vec, seg: Segment) -> float:
     theta = angle(seg)
     direction = (cos(theta), sin(theta))
     offset = sub(pt, seg[0])
     return dot(direction, offset)
 
 
-def project_point(pt: Point, seg: Segment) -> Vec:
+def project_point(pt: Vec, seg: Segment) -> Vec:
     theta = angle(seg)
     direction = (cos(theta), sin(theta))
     offset = sub(pt, seg[0])
     return add(seg[0], scale(dot(direction, offset), direction))
 
 
-def distance_to_line(pt: Point, seg: Segment) -> float:
+def distance_to_line(pt: Vec, seg: Segment) -> float:
     return norm(sub(pt, project_point(pt, seg)))
 
 
-def reflect(pt: Point, seg: Segment) -> Vec:
+def reflect(pt: Vec, seg: Segment) -> Vec:
     projection = project_point(pt, seg)
     residual = sub(pt, projection)
     return add(scale(-1, residual), projection)
@@ -166,7 +166,7 @@ def normal_vector(seg: Segment) -> Vec:
 # Works with any polygon
 
 
-def is_point_in_polygon(pt: Point, polygon: Polygon) -> bool:
+def is_point_in_polygon(pt: Vec, polygon: Polygon) -> bool:
     x, y = pt
     n = len(polygon)
     crossings_v = 0
@@ -193,7 +193,7 @@ def is_point_in_polygon(pt: Point, polygon: Polygon) -> bool:
     return crossings_v % 2 == 1 and crossings_h % 2 == 1
 
 
-def is_circle_in_polygon(circle: tuple[Point, float], polygon: Polygon) -> bool:
+def is_circle_in_polygon(circle: tuple[Vec, float], polygon: Polygon) -> bool:
     center, radius = circle
     (x, y) = center
     return (
@@ -331,8 +331,8 @@ def will_hit(person: Person, seg: Segment) -> bool:
     normal = normal_vector(seg)
     signed_dists = [dot(sub(person.position, project_point(person.position, seg)), normal)]
     while elapsed < 100 * dt:
-        point = add(person.position, scale(elapsed, person.velocity))
-        signed_dists.append(dot(sub(point, project_point(point, seg)), normal))
+        next_place = add(person.position, scale(elapsed, person.velocity))
+        signed_dists.append(dot(sub(next_place, project_point(next_place, seg)), normal))
         elapsed += 10 * dt
         if (signed_dists[-1] * signed_dists[-2] < 0) or (
             len(signed_dists) > 2
@@ -347,7 +347,7 @@ def bounce_off_obstacles(person: Person) -> None:
     for polygon in obstacles:
         for seg in polygon:
             theta = angle(seg)
-            direction: Segment = [[0, 0], [cos(theta), sin(theta)]]
+            direction: Segment = ((0, 0), (cos(theta), sin(theta)))
             along = project_scalar(person.position, seg)
             if (
                 distance_to_line(person.position, seg) <= person.radius
@@ -362,19 +362,19 @@ def bounce_off_obstacles(person: Person) -> None:
 # people are pushed to the left to avoid the obstacle
 left_zones: list[Polygon] = [
     [
-        [[400 - mean_diameter, 140 - 2 * mean_diameter], [400 - mean_diameter, 140]],
-        [[500, 140 - 2 * mean_diameter], [500, 140]],
-        [[400 - mean_diameter, 140 - 2 * mean_diameter], [500, 140 - 2 * mean_diameter]],
-        [[400, 140], [500, 140]],
+        ((400 - mean_diameter, 140 - 2 * mean_diameter), (400 - mean_diameter, 140)),
+        ((500, 140 - 2 * mean_diameter), (500, 140)),
+        ((400 - mean_diameter, 140 - 2 * mean_diameter), (500, 140 - 2 * mean_diameter)),
+        ((400, 140), (500, 140)),
     ]
 ]
 # people are pushed to the right
 right_zones: list[Polygon] = [
     [
-        [[500, 140 - 2 * mean_diameter], [500, 140]],
-        [[600 + mean_diameter, 140 - 2 * mean_diameter], [600 + mean_diameter, 140]],
-        [[500, 140 - 2 * mean_diameter], [600 + mean_diameter, 140 - 2 * mean_diameter]],
-        [[500, 140], [600 + mean_diameter, 140]],
+        ((500, 140 - 2 * mean_diameter), (500, 140)),
+        ((600 + mean_diameter, 140 - 2 * mean_diameter), (600 + mean_diameter, 140)),
+        ((500, 140 - 2 * mean_diameter), (600 + mean_diameter, 140 - 2 * mean_diameter)),
+        ((500, 140), (600 + mean_diameter, 140)),
     ]
 ]
 
@@ -415,7 +415,7 @@ def move_people(people: list[Person]) -> tuple[list[Person], bool]:
 
 def walk_to_exits(people: list[Person]) -> None:
     for person in people:
-        desired: Point = (0.0, 0.0)
+        desired: Vec = (0.0, 0.0)
         for exit_x, exit_y in exits:
             to_exit = sub((exit_x, exit_y), person.position)
             # +1 avoids dividing by zero at the exit
