@@ -99,10 +99,7 @@ def place_people() -> list[Person]:
             initial_placement = []
         else:
             reset_count += 1
-    if reset_count >= 5:
-        print("Initialization succeeded : Only ", len(initial_placement), " people generated")
-    else:
-        print("Initialization succeeded")
+    print(f"Initialization succeeded: {len(initial_placement)} people")
     return initial_placement
 
 
