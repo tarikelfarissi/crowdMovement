@@ -9,7 +9,8 @@ from crowdmovement.parameters import (
     room_height,
     room_width,
 )
-from crowdmovement.simulation import Person, Simulation, place_people
+from crowdmovement.person import Person
+from crowdmovement.simulation import Simulation, place_people
 
 screen_width, screen_height = 1920, 1080
 fps = int(1 / dt)

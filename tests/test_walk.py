@@ -1,7 +1,8 @@
 """People walk toward the exit at a desired speed, with a bounded acceleration."""
 
 from crowdmovement.parameters import desired_speed, dt, max_acceleration
-from crowdmovement.simulation import Person, walk_to_exits
+from crowdmovement.person import Person
+from crowdmovement.simulation import walk_to_exits
 
 
 def test_acceleration_is_capped() -> None:
