@@ -1,6 +1,7 @@
 """Contact between two people: one shared spring-damper force along the line of centers."""
 
-from crowdmovement.simulation import Person, Vec, add, mean_radius, push_people, scale, sub
+from crowdmovement.geometry import Vec, add, scale, sub
+from crowdmovement.simulation import Person, mean_radius, push_people
 
 
 def momentum(people: list[Person]) -> Vec:
