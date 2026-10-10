@@ -1,7 +1,8 @@
 """The collision grid sums the contact forces per cell."""
 
 from crowdmovement.collisions import cell_size, new_collision_grid, record_collisions
-from crowdmovement.simulation import Contact, Person
+from crowdmovement.contact import Contact
+from crowdmovement.person import Person
 
 
 def test_sums_contact_forces_in_their_cell() -> None:
