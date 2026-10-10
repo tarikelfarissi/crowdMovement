@@ -225,7 +225,6 @@ def move_people(people: list[Person]) -> list[Person]:
     next_people: list[Person] = []
     for person in people:
         (x, y) = person.position
-        radius = person.radius
         if (
             x <= 0
             or x >= params.room_width
@@ -240,7 +239,9 @@ def move_people(people: list[Person]) -> list[Person]:
         if stress >= params.stress_decay:
             stress -= params.stress_decay
         next_people.append(
-            Person((x + v_x * params.dt, y + v_y * params.dt), radius, person.velocity, stress)
+            Person(
+                (x + v_x * params.dt, y + v_y * params.dt), person.radius, person.velocity, stress
+            )
         )
     return next_people
 
