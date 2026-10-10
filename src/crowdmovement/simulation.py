@@ -65,6 +65,23 @@ def is_circle_in_polygon(circle: tuple[Vec, float], polygon: Polygon) -> bool:
     )
 
 
+def is_clear(person: Person, placed: list[Person]) -> bool:
+    """Whether the person overlaps nobody and keeps clear of every obstacle."""
+    if any(in_contact(person, other) for other in placed):
+        return False
+    for polygon in params.obstacles:
+        if is_circle_in_polygon((person.position, person.radius), polygon):
+            return False
+        for seg in polygon:
+            along = project_scalar(person.position, seg)
+            if (
+                distance_to_line(person.position, seg) <= person.radius
+                and -1.5 * person.radius <= along <= 1.5 * person.radius + segment_length(seg)
+            ):
+                return False
+    return True
+
+
 def place_people() -> list[Person]:
     initial_placement: list[Person] = []
     error_count = 0
@@ -77,23 +94,7 @@ def place_people() -> list[Person]:
             error_count = 0
             initial_placement = []
         person = Person.random(params.room_width, params.room_height)
-        valid_position = True
-        for other in initial_placement:
-            if in_contact(person, other):
-                valid_position = False
-        for polygon in params.obstacles:
-            if is_circle_in_polygon((person.position, person.radius), polygon):
-                valid_position = False
-            if valid_position:
-                for seg in polygon:
-                    along = project_scalar(person.position, seg)
-                    if (
-                        distance_to_line(person.position, seg) <= person.radius
-                        and along >= -1.5 * person.radius
-                        and along <= 1.5 * person.radius + segment_length(seg)
-                    ):
-                        valid_position = False
-        if valid_position:
+        if is_clear(person, initial_placement):
             initial_placement.append(person)
             error_count = 0
         else:
