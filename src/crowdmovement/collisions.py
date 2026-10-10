@@ -1,4 +1,5 @@
-from crowdmovement.simulation import Contact, exit_width, norm, room_height, room_width
+from crowdmovement.geometry import norm
+from crowdmovement.simulation import Contact, exit_width, room_height, room_width
 
 cell_size = 5  # collision grid cell side (cm)
 

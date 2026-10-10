@@ -6,7 +6,8 @@ from types import ModuleType
 
 import pytest
 
-from crowdmovement.simulation import Person, Polygon, Vec
+from crowdmovement.geometry import Polygon, Vec
+from crowdmovement.simulation import Person
 
 SEEDS = range(10)
 # Touching discs are fine; only penetration beyond float noise is an overlap
