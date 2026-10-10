@@ -62,6 +62,9 @@ class Person:
     def __post_init__(self) -> None:
         self.mass = ((self.radius / mean_radius) ** 2) * mean_mass
 
+    def speed(self) -> float:
+        return norm(self.velocity)
+
     @classmethod
     def random(cls, width: float, height: float) -> Self:
         """A person somewhere in a width by height space, with a random radius and velocity."""
@@ -80,10 +83,6 @@ class Person:
 def norm(a: Vec) -> float:
     x, y = a
     return sqrt(x**2 + y**2)
-
-
-def speed(person: Person) -> float:
-    return norm(person.velocity)
 
 
 def distance(a: Vec, b: Vec) -> float:
@@ -295,15 +294,15 @@ def bounce_off_walls(person: Person) -> None:
     radius = person.radius
     if x < radius:
         v_x = abs(v_x) * wall_damping
-        person.stress = person.stress + wall_stress * speed(person)
+        person.stress = person.stress + wall_stress * person.speed()
         x = radius
     elif x > room_width - radius:
         v_x = -abs(v_x) * wall_damping
-        person.stress = person.stress + wall_stress * speed(person)
+        person.stress = person.stress + wall_stress * person.speed()
         x = room_width - radius
     elif y < radius:
         v_y = abs(v_y) * wall_damping
-        person.stress = person.stress + wall_stress * speed(person)
+        person.stress = person.stress + wall_stress * person.speed()
         y = radius
     elif (
         y > room_height - radius
@@ -314,7 +313,7 @@ def bounce_off_walls(person: Person) -> None:
         and not (y > room_height - radius + radius / 5)
     ):
         v_y = -abs(v_y) * wall_damping
-        person.stress = person.stress + wall_stress * speed(person)
+        person.stress = person.stress + wall_stress * person.speed()
         y = room_height - radius
     person.velocity = (v_x, v_y)
     person.position = (x, y)
