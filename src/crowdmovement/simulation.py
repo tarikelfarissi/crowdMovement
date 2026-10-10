@@ -60,7 +60,7 @@ class Person:
     is_outside: bool = field(default=False, init=False)
 
     def __post_init__(self) -> None:
-        self.mass = mass_from_radius(self.radius)
+        self.mass = ((self.radius / mean_radius) ** 2) * mean_mass
 
     @classmethod
     def random(cls, width: float, height: float) -> Self:
@@ -75,10 +75,6 @@ class Person:
 
 
 # Vector and geometry helpers
-
-
-def mass_from_radius(radius: float) -> float:
-    return ((radius / mean_radius) ** 2) * mean_mass
 
 
 def norm(a: Vec) -> float:
