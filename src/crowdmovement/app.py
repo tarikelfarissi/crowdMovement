@@ -112,7 +112,6 @@ def game_loop() -> tuple[Simulation, list[list[float]]]:
     return simulation, collision_grid
 
 
-# Console-script entry point: its return value goes to sys.exit, so it must return None
 def main() -> None:
     game_loop()
 
