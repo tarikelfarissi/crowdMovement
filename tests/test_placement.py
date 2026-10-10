@@ -7,6 +7,7 @@ from types import ModuleType
 import pytest
 
 from crowdmovement.geometry import Polygon, Vec
+from crowdmovement.parameters import room_height, room_width
 from crowdmovement.simulation import Person
 
 SEEDS = range(10)
@@ -63,10 +64,7 @@ def test_people_are_inside_the_room(simulation: ModuleType, seed: int) -> None:
         (x, y, p.radius)
         for p in placed(sim, seed)
         for x, y in [p.position]
-        if not (
-            p.radius <= x <= sim.room_width - p.radius
-            and p.radius <= y <= sim.room_height - p.radius
-        )
+        if not (p.radius <= x <= room_width - p.radius and p.radius <= y <= room_height - p.radius)
     ]
     assert outside == []
 

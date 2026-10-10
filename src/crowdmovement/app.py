@@ -1,17 +1,15 @@
 import pygame
 
 from crowdmovement.collisions import new_collision_grid, record_collisions
-from crowdmovement.simulation import (
-    Person,
-    Simulation,
+from crowdmovement.parameters import (
     dt,
     exit_width,
     max_stress,
     obstacles,
-    place_people,
     room_height,
     room_width,
 )
+from crowdmovement.simulation import Person, Simulation, place_people
 
 screen_width, screen_height = 1920, 1080
 fps = int(1 / dt)
