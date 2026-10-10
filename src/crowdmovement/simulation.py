@@ -233,11 +233,7 @@ def move_people(people: list[Person]) -> list[Person]:
         ):
             continue
         (v_x, v_y) = person.velocity
-        stress = person.stress
-        if stress > params.max_stress:
-            stress = params.max_stress
-        if stress >= params.stress_decay:
-            stress -= params.stress_decay
+        stress = max(0, min(person.stress - params.stress_decay, params.max_stress))
         next_people.append(
             Person(
                 (x + v_x * params.dt, y + v_y * params.dt), person.radius, person.velocity, stress
