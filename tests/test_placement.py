@@ -6,7 +6,7 @@ from types import ModuleType
 
 import pytest
 
-from crowdmovement.simulation import Person, Point, Polygon
+from crowdmovement.simulation import Person, Polygon, Vec
 
 SEEDS = range(10)
 # Touching discs are fine; only penetration beyond float noise is an overlap
@@ -25,14 +25,14 @@ def placed(sim: ModuleType, seed: int) -> list[Person]:
     return sim.place_people()
 
 
-def segment_distance(p: Point, a: list[float], b: list[float]) -> float:
+def segment_distance(p: Vec, a: Vec, b: Vec) -> float:
     (px, py), (ax, ay), (bx, by) = p, a, b
     dx, dy = bx - ax, by - ay
     t = max(0.0, min(1.0, ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy)))
     return hypot(px - (ax + t * dx), py - (ay + t * dy))
 
 
-def inside(p: Point, polygon: Polygon) -> bool:
+def inside(p: Vec, polygon: Polygon) -> bool:
     # Even-odd rule with a horizontal ray towards +x
     px, py = p
     crossings = 0
