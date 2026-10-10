@@ -1,6 +1,9 @@
 """Contact between two people: one shared spring-damper force along the line of centers."""
 
-from crowdmovement.simulation import Person, Vec, add, mean_radius, push_people, scale, sub
+from crowdmovement import parameters as params
+from crowdmovement.geometry import Vec, add, scale, sub
+from crowdmovement.person import Person
+from crowdmovement.simulation import push_people
 
 
 def momentum(people: list[Person]) -> Vec:
@@ -11,7 +14,7 @@ def momentum(people: list[Person]) -> Vec:
 
 
 def test_no_force_without_overlap() -> None:
-    people = [Person((100, 0)), Person((100 + 2 * mean_radius + 1, 0))]
+    people = [Person((100, 0)), Person((100 + 2 * params.mean_radius + 1, 0))]
     assert push_people(people) == []
     assert all(person.velocity == (0, 0) for person in people)
 

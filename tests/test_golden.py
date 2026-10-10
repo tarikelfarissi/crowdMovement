@@ -9,8 +9,9 @@ import os
 import random
 from pathlib import Path
 
+from crowdmovement import parameters as params
 from crowdmovement.collisions import new_collision_grid, record_collisions
-from crowdmovement.simulation import Simulation, dt, place_people
+from crowdmovement.simulation import Simulation, place_people
 
 GOLDEN = Path(__file__).parent / "golden.json"
 SEED = 42
@@ -27,7 +28,7 @@ def run() -> dict[str, object]:
         "seed": SEED,
         "people": len(simulation.people),
         "steps": simulation.steps,
-        "evacuation_time": simulation.steps * dt,
+        "evacuation_time": simulation.steps * params.dt,
         "total_force": sum(map(sum, collision_grid)),
         "collision_grid_sha256": hashlib.sha256(grid).hexdigest(),
     }
