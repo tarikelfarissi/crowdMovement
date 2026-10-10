@@ -22,7 +22,7 @@ def run() -> dict[str, object]:
     simulation = Simulation(place_people())
     people = len(simulation.people)
     collision_grid = new_collision_grid()
-    while simulation.anyone_remaining:
+    while not simulation.is_over:
         record_collisions(collision_grid, simulation.step())
     grid = json.dumps(collision_grid).encode()
     return {
