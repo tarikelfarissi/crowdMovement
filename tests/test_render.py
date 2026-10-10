@@ -6,7 +6,7 @@ import pygame
 
 import crowdmovement.app as app
 import crowdmovement.simulation as sim
-from crowdmovement.parameters import room_height, room_width
+from crowdmovement import parameters as params
 
 
 def test_draws_room_and_people_on_an_offscreen_surface() -> None:
@@ -19,8 +19,8 @@ def test_draws_room_and_people_on_an_offscreen_surface() -> None:
 
     x, y = person.position
     center = (
-        int(x * app.screen_width * 6 / 8 / room_width + app.screen_width / 8),
-        int(y * (app.screen_height * 6 / 8) / room_height + app.screen_height / 8),
+        int(x * app.screen_width * 6 / 8 / params.room_width + app.screen_width / 8),
+        int(y * (app.screen_height * 6 / 8) / params.room_height + app.screen_height / 8),
     )
     assert surface.get_at((0, 0))[:3] == app.white
     assert surface.get_at(center)[:3] == app.stress_color(person.stress)
