@@ -81,17 +81,16 @@ def draw_room(surface: pygame.Surface) -> None:
 
 def draw_people(surface: pygame.Surface, people: list[Person]) -> None:
     for person in people:
-        if not person.is_outside:
-            x, y = person.position
-            pygame.draw.circle(
-                surface,
-                stress_color(person.stress),
-                (
-                    int(x * screen_width * 6 / 8 / params.room_width + screen_width / 8),
-                    int(y * (screen_height * 6 / 8) / params.room_height + screen_height / 8),
-                ),
-                int(person.radius) * screen_width / params.room_width * 6 / 8,
-            )
+        x, y = person.position
+        pygame.draw.circle(
+            surface,
+            stress_color(person.stress),
+            (
+                int(x * screen_width * 6 / 8 / params.room_width + screen_width / 8),
+                int(y * (screen_height * 6 / 8) / params.room_height + screen_height / 8),
+            ),
+            int(person.radius) * screen_width / params.room_width * 6 / 8,
+        )
 
 
 def game_loop() -> tuple[Simulation, list[list[float]]]:

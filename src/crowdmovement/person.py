@@ -15,8 +15,6 @@ class Person:
     velocity: Vec = (0.0, 0.0)
     stress: float = 0.0
     mass: float = field(init=False)
-    # TODO remove is_outside. it's useless and costs computation for nothing
-    is_outside: bool = field(default=False, init=False)
 
     def __post_init__(self) -> None:
         self.mass = ((self.radius / params.mean_radius) ** 2) * params.mean_mass
