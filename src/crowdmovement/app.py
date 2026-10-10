@@ -100,11 +100,9 @@ def game_loop() -> tuple[Simulation, list[list[float]]]:
     clock = pygame.time.Clock()
     simulation = Simulation(place_people())
     collision_grid = new_collision_grid()
-    running = True
-    while running and not simulation.is_over:
-        for event in pygame.event.get():
-            if event.type == pygame.QUIT:
-                running = False
+    while not simulation.is_over:
+        if any(event.type == pygame.QUIT for event in pygame.event.get()):
+            break
         draw_room(window)
         draw_people(window, simulation.people)
         record_collisions(collision_grid, simulation.step())
