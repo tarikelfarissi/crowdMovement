@@ -2,6 +2,7 @@ from dataclasses import dataclass
 from itertools import combinations
 from math import cos, sin, sqrt
 
+from crowdmovement import parameters as params
 from crowdmovement.contact import Contact
 from crowdmovement.geometry import (
     Polygon,
@@ -20,29 +21,6 @@ from crowdmovement.geometry import (
     segment_length,
     sub,
 )
-from crowdmovement.parameters import (
-    contact_damping,
-    contact_stiffness,
-    desired_speed,
-    dodge_obstacles_force,
-    dt,
-    exit_width,
-    exits,
-    left_zones,
-    max_acceleration,
-    max_stress,
-    mean_diameter,
-    obstacles,
-    people_count,
-    people_stress,
-    ray_offset,
-    right_zones,
-    room_height,
-    room_width,
-    stress_decay,
-    wall_damping,
-    wall_stress,
-)
 from crowdmovement.person import Person
 
 # Works with any polygon
@@ -55,7 +33,7 @@ def is_point_in_polygon(pt: Vec, polygon: Polygon) -> bool:
     crossings_h = 0
     normals = [normal_vector(polygon[i]) for i in range(n)]
     for i in range(n):
-        pt0 = (x, -ray_offset)
+        pt0 = (x, -params.ray_offset)
         pt1 = (x, y)
         # opposite signs: the ray crosses this edge
         if (
@@ -64,7 +42,7 @@ def is_point_in_polygon(pt: Vec, polygon: Polygon) -> bool:
             < 0
         ):
             crossings_v += 1
-        pt0 = (-ray_offset, y)
+        pt0 = (-params.ray_offset, y)
         # opposite signs: the ray crosses this edge
         if (
             dot(sub(pt0, project_point(pt0, polygon[i])), normals[i])
@@ -91,14 +69,14 @@ def place_people() -> list[Person]:
     initial_placement: list[Person] = []
     error_count = 0
     reset_count = 0
-    while reset_count <= 5 and len(initial_placement) < people_count:
+    while reset_count <= 5 and len(initial_placement) < params.people_count:
         if error_count <= 50:
-            person = Person.random(room_width, room_height)
+            person = Person.random(params.room_width, params.room_height)
             valid_position = True
             for other in initial_placement:
                 if in_contact(person, other):
                     valid_position = False
-            for polygon in obstacles:
+            for polygon in params.obstacles:
                 if is_circle_in_polygon((person.position, person.radius), polygon):
                     valid_position = False
                 if valid_position:
@@ -141,7 +119,9 @@ def contact_between(person: Person, other: Person) -> Contact:
     approach_speed = dot(sub(person.velocity, other.velocity), direction)
     # Scaled by the reduced mass so the gap between the discs follows the spring-damper law
     reduced_mass = person.mass * other.mass / (person.mass + other.mass)
-    magnitude = reduced_mass * (contact_stiffness * overlap + contact_damping * approach_speed)
+    magnitude = reduced_mass * (
+        params.contact_stiffness * overlap + params.contact_damping * approach_speed
+    )
     return Contact(person, other, scale(magnitude, direction))
 
 
@@ -154,13 +134,13 @@ def push_people(people: list[Person]) -> list[Contact]:
     ]
     for contact in contacts:
         contact.person.velocity = sub(
-            contact.person.velocity, scale(dt / contact.person.mass, contact.force)
+            contact.person.velocity, scale(params.dt / contact.person.mass, contact.force)
         )
         contact.other.velocity = add(
-            contact.other.velocity, scale(dt / contact.other.mass, contact.force)
+            contact.other.velocity, scale(params.dt / contact.other.mass, contact.force)
         )
-        contact.person.stress += people_stress * dt
-        contact.other.stress += people_stress * dt
+        contact.person.stress += params.people_stress * params.dt
+        contact.other.stress += params.people_stress * params.dt
     return contacts
 
 
@@ -169,42 +149,42 @@ def bounce_off_walls(person: Person) -> None:
     (v_x, v_y) = person.velocity
     radius = person.radius
     if x < radius:
-        v_x = abs(v_x) * wall_damping
-        person.stress = person.stress + wall_stress * person.speed()
+        v_x = abs(v_x) * params.wall_damping
+        person.stress = person.stress + params.wall_stress * person.speed()
         x = radius
-    elif x > room_width - radius:
-        v_x = -abs(v_x) * wall_damping
-        person.stress = person.stress + wall_stress * person.speed()
-        x = room_width - radius
+    elif x > params.room_width - radius:
+        v_x = -abs(v_x) * params.wall_damping
+        person.stress = person.stress + params.wall_stress * person.speed()
+        x = params.room_width - radius
     elif y < radius:
-        v_y = abs(v_y) * wall_damping
-        person.stress = person.stress + wall_stress * person.speed()
+        v_y = abs(v_y) * params.wall_damping
+        person.stress = person.stress + params.wall_stress * person.speed()
         y = radius
     elif (
-        y > room_height - radius
+        y > params.room_height - radius
         and (
-            x > room_width / 2 + (exit_width - radius) / 2
-            or x < room_width / 2 - (exit_width - radius) / 2
+            x > params.room_width / 2 + (params.exit_width - radius) / 2
+            or x < params.room_width / 2 - (params.exit_width - radius) / 2
         )
-        and not (y > room_height - radius + radius / 5)
+        and not (y > params.room_height - radius + radius / 5)
     ):
-        v_y = -abs(v_y) * wall_damping
-        person.stress = person.stress + wall_stress * person.speed()
-        y = room_height - radius
+        v_y = -abs(v_y) * params.wall_damping
+        person.stress = person.stress + params.wall_stress * person.speed()
+        y = params.room_height - radius
     person.velocity = (v_x, v_y)
     person.position = (x, y)
 
 
 # Whether the person's current trajectory crosses the segment
 def will_hit(person: Person, seg: Segment) -> bool:
-    elapsed = dt
+    elapsed = params.dt
     hit = False
     normal = normal_vector(seg)
     signed_dists = [dot(sub(person.position, project_point(person.position, seg)), normal)]
-    while elapsed < 100 * dt:
+    while elapsed < 100 * params.dt:
         next_place = add(person.position, scale(elapsed, person.velocity))
         signed_dists.append(dot(sub(next_place, project_point(next_place, seg)), normal))
-        elapsed += 10 * dt
+        elapsed += 10 * params.dt
         if (signed_dists[-1] * signed_dists[-2] < 0) or (
             len(signed_dists) > 2
             and signed_dists[-1] * signed_dists[-3] < 0
@@ -215,7 +195,7 @@ def will_hit(person: Person, seg: Segment) -> bool:
 
 
 def bounce_off_obstacles(person: Person) -> None:
-    for polygon in obstacles:
+    for polygon in params.obstacles:
         for seg in polygon:
             theta = angle(seg)
             direction: Segment = ((0, 0), (cos(theta), sin(theta)))
@@ -232,12 +212,12 @@ def bounce_off_obstacles(person: Person) -> None:
 
 def avoid_obstacles(person: Person) -> None:
     v_x, v_y = person.velocity
-    for zone in left_zones:
+    for zone in params.left_zones:
         if is_point_in_polygon(person.position, zone):
-            person.velocity = (v_x - dodge_obstacles_force, v_y)
-    for zone in right_zones:
+            person.velocity = (v_x - params.dodge_obstacles_force, v_y)
+    for zone in params.right_zones:
         if is_point_in_polygon(person.position, zone):
-            person.velocity = (v_x + dodge_obstacles_force, v_y)
+            person.velocity = (v_x + params.dodge_obstacles_force, v_y)
 
 
 def move_people(people: list[Person]) -> tuple[list[Person], bool]:
@@ -246,16 +226,21 @@ def move_people(people: list[Person]) -> tuple[list[Person], bool]:
     for person in people:
         (x, y) = person.position
         radius = person.radius
-        if not (x <= 0 or x >= room_width or y <= 0 or y >= room_height + 2 * mean_diameter):
+        if not (
+            x <= 0
+            or x >= params.room_width
+            or y <= 0
+            or y >= params.room_height + 2 * params.mean_diameter
+        ):
             # still inside the simulated area
             (v_x, v_y) = person.velocity
             stress = person.stress
-            if stress > max_stress:
-                stress = max_stress
-            if stress >= stress_decay:
-                stress -= stress_decay
+            if stress > params.max_stress:
+                stress = params.max_stress
+            if stress >= params.stress_decay:
+                stress -= params.stress_decay
             next_people.append(
-                Person((x + v_x * dt, y + v_y * dt), radius, person.velocity, stress)
+                Person((x + v_x * params.dt, y + v_y * params.dt), radius, person.velocity, stress)
             )
             anyone_remaining = True
         else:
@@ -267,16 +252,18 @@ def move_people(people: list[Person]) -> tuple[list[Person], bool]:
 def walk_to_exits(people: list[Person]) -> None:
     for person in people:
         desired: Vec = (0.0, 0.0)
-        for exit_x, exit_y in exits:
+        for exit_x, exit_y in params.exits:
             to_exit = sub((exit_x, exit_y), person.position)
             # +1 avoids dividing by zero at the exit
             dist = distance(person.position, (exit_x, exit_y)) + 1
-            desired = add(desired, scale(desired_speed / dist, to_exit))
-        acceleration = scale(max_acceleration / desired_speed, sub(desired, person.velocity))
+            desired = add(desired, scale(params.desired_speed / dist, to_exit))
+        acceleration = scale(
+            params.max_acceleration / params.desired_speed, sub(desired, person.velocity)
+        )
         magnitude = sqrt(dot(acceleration, acceleration))
-        if magnitude > max_acceleration:
-            acceleration = scale(max_acceleration / magnitude, acceleration)
-        person.velocity = add(person.velocity, scale(dt, acceleration))
+        if magnitude > params.max_acceleration:
+            acceleration = scale(params.max_acceleration / magnitude, acceleration)
+        person.velocity = add(person.velocity, scale(params.dt, acceleration))
 
 
 @dataclass

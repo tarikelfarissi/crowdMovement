@@ -1,14 +1,14 @@
+from crowdmovement import parameters as params
 from crowdmovement.contact import Contact
 from crowdmovement.geometry import norm
-from crowdmovement.parameters import exit_width, room_height, room_width
 
 cell_size = 5  # collision grid cell side (cm)
 
 
 def new_collision_grid() -> list[list[float]]:
     return [
-        [0.0 for _ in range((room_height + 2 * exit_width) // cell_size)]
-        for _ in range(room_width // cell_size)
+        [0.0 for _ in range((params.room_height + 2 * params.exit_width) // cell_size)]
+        for _ in range(params.room_width // cell_size)
     ]
 
 
