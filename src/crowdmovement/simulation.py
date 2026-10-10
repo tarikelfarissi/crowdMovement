@@ -265,8 +265,8 @@ class Simulation:
     steps: int = 0
 
     @property
-    def anyone_remaining(self) -> bool:
-        return bool(self.people)
+    def is_over(self) -> bool:
+        return not self.people
 
     def step(self) -> list[Contact]:
         """Advance one time step and return the contacts between people."""
