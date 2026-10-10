@@ -69,36 +69,37 @@ def place_people() -> list[Person]:
     initial_placement: list[Person] = []
     error_count = 0
     reset_count = 0
-    while reset_count <= 5 and len(initial_placement) < params.people_count:
-        if error_count <= 50:
-            person = Person.random(params.room_width, params.room_height)
-            valid_position = True
-            for other in initial_placement:
-                if in_contact(person, other):
-                    valid_position = False
-            for polygon in params.obstacles:
-                if is_circle_in_polygon((person.position, person.radius), polygon):
-                    valid_position = False
-                if valid_position:
-                    for seg in polygon:
-                        along = project_scalar(person.position, seg)
-                        if (
-                            distance_to_line(person.position, seg) <= person.radius
-                            and along >= -1.5 * person.radius
-                            and along <= 1.5 * person.radius + segment_length(seg)
-                        ):
-                            valid_position = False
-            if valid_position:
-                initial_placement.append(person)
+    while len(initial_placement) < params.people_count:
+        if error_count > params.max_placement_failures:
+            if reset_count < params.max_placement_resets:
+                reset_count += 1
                 error_count = 0
+                initial_placement = []
             else:
-                error_count += 1
-        elif reset_count < 5:
-            reset_count += 1
+                break
+
+        person = Person.random(params.room_width, params.room_height)
+        valid_position = True
+        for other in initial_placement:
+            if in_contact(person, other):
+                valid_position = False
+        for polygon in params.obstacles:
+            if is_circle_in_polygon((person.position, person.radius), polygon):
+                valid_position = False
+            if valid_position:
+                for seg in polygon:
+                    along = project_scalar(person.position, seg)
+                    if (
+                        distance_to_line(person.position, seg) <= person.radius
+                        and along >= -1.5 * person.radius
+                        and along <= 1.5 * person.radius + segment_length(seg)
+                    ):
+                        valid_position = False
+        if valid_position:
+            initial_placement.append(person)
             error_count = 0
-            initial_placement = []
         else:
-            reset_count += 1
+            error_count += 1
     print(f"Initialization succeeded: {len(initial_placement)} people")
     return initial_placement
 

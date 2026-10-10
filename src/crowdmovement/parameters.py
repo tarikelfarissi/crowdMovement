@@ -7,6 +7,10 @@ room_height = int(room_width / 1920 * 1080)
 mean_mass = 70  # kg
 mean_diameter = 50  # cm
 
+# Placement: consecutive failed draws before restarting, and restarts before giving up
+max_placement_failures = 50
+max_placement_resets = 5
+
 # Simulation parameters (avoid changing unless tuning)
 dt = 0.01  # time step (s)
 mean_radius = mean_diameter / 2
