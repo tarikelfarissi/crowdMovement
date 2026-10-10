@@ -20,13 +20,14 @@ SEED = 42
 def run() -> dict[str, object]:
     random.seed(SEED)
     simulation = Simulation(place_people())
+    people = len(simulation.people)
     collision_grid = new_collision_grid()
     while simulation.anyone_remaining:
         record_collisions(collision_grid, simulation.step())
     grid = json.dumps(collision_grid).encode()
     return {
         "seed": SEED,
-        "people": len(simulation.people),
+        "people": people,
         "steps": simulation.steps,
         "evacuation_time": simulation.steps * params.dt,
         "total_force": sum(map(sum, collision_grid)),

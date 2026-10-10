@@ -220,9 +220,9 @@ def avoid_obstacles(person: Person) -> None:
             person.velocity = (v_x + params.dodge_obstacles_force, v_y)
 
 
-def move_people(people: list[Person]) -> tuple[list[Person], bool]:
+def move_people(people: list[Person]) -> list[Person]:
+    """Advance everyone by one step and drop those who left the simulated area."""
     next_people: list[Person] = []
-    anyone_remaining = False
     for person in people:
         (x, y) = person.position
         radius = person.radius
@@ -242,11 +242,7 @@ def move_people(people: list[Person]) -> tuple[list[Person], bool]:
             next_people.append(
                 Person((x + v_x * params.dt, y + v_y * params.dt), radius, person.velocity, stress)
             )
-            anyone_remaining = True
-        else:
-            next_people.append(Person((x, y), radius))
-            next_people[-1].is_outside = True  # left the simulated area
-    return (next_people, anyone_remaining)
+    return next_people
 
 
 def walk_to_exits(people: list[Person]) -> None:
@@ -269,18 +265,20 @@ def walk_to_exits(people: list[Person]) -> None:
 @dataclass
 class Simulation:
     people: list[Person]
-    anyone_remaining: bool = True
     steps: int = 0
+
+    @property
+    def anyone_remaining(self) -> bool:
+        return bool(self.people)
 
     def step(self) -> list[Contact]:
         """Advance one time step and return the contacts between people."""
         walk_to_exits(self.people)
-        inside = [person for person in self.people if not person.is_outside]
-        contacts = push_people(inside)
-        for person in inside:
+        contacts = push_people(self.people)
+        for person in self.people:
             bounce_off_walls(person)
             bounce_off_obstacles(person)
             avoid_obstacles(person)
-        (self.people, self.anyone_remaining) = move_people(self.people)
+        self.people = move_people(self.people)
         self.steps += 1
         return contacts
