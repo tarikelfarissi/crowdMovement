@@ -1,6 +1,6 @@
+from crowdmovement.contact import Contact
 from crowdmovement.geometry import norm
 from crowdmovement.parameters import exit_width, room_height, room_width
-from crowdmovement.simulation import Contact
 
 cell_size = 5  # collision grid cell side (cm)
 
