@@ -2,7 +2,8 @@
 
 from crowdmovement.geometry import Vec, add, scale, sub
 from crowdmovement.parameters import mean_radius
-from crowdmovement.simulation import Person, push_people
+from crowdmovement.person import Person
+from crowdmovement.simulation import push_people
 
 
 def momentum(people: list[Person]) -> Vec:

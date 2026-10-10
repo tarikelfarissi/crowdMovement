@@ -8,7 +8,7 @@ import pytest
 
 from crowdmovement.geometry import Polygon, Vec
 from crowdmovement.parameters import room_height, room_width
-from crowdmovement.simulation import Person
+from crowdmovement.person import Person
 
 SEEDS = range(10)
 # Touching discs are fine; only penetration beyond float noise is an overlap

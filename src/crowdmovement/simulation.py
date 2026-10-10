@@ -1,9 +1,6 @@
-import random as rd
-from cmath import rect
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from itertools import combinations
-from math import cos, sin, sqrt, tau
-from typing import Self
+from math import cos, sin, sqrt
 
 from crowdmovement.geometry import (
     Polygon,
@@ -14,7 +11,6 @@ from crowdmovement.geometry import (
     distance,
     distance_to_line,
     dot,
-    norm,
     normal_vector,
     project_point,
     project_scalar,
@@ -33,15 +29,11 @@ from crowdmovement.parameters import (
     exits,
     left_zones,
     max_acceleration,
-    max_speed,
     max_stress,
     mean_diameter,
-    mean_mass,
-    mean_radius,
     obstacles,
     people_count,
     people_stress,
-    radius_spread,
     ray_offset,
     right_zones,
     room_height,
@@ -50,36 +42,7 @@ from crowdmovement.parameters import (
     wall_damping,
     wall_stress,
 )
-
-
-# TODO refactor, move people on its own file (one class per file)
-@dataclass(eq=False)
-class Person:
-    position: Vec
-    radius: float = mean_radius
-    velocity: Vec = (0.0, 0.0)
-    stress: float = 0.0
-    mass: float = field(init=False)
-    # TODO remove is_outside. it's useless and costs computation for nothing
-    is_outside: bool = field(default=False, init=False)
-
-    def __post_init__(self) -> None:
-        self.mass = ((self.radius / mean_radius) ** 2) * mean_mass
-
-    def speed(self) -> float:
-        return norm(self.velocity)
-
-    @classmethod
-    def random(cls, width: float, height: float) -> Self:
-        """A person somewhere in a width by height space, with a random radius and velocity."""
-        radius = mean_radius + (2 * rd.random() - 1) * radius_spread
-        position = (
-            rd.random() * (width - 2 * radius) + radius,
-            rd.random() * (height - 2 * radius) + radius,
-        )
-        velocity = rect(rd.random() * max_speed, rd.random() * tau)
-        return cls(position, radius, (velocity.real, velocity.imag))
-
+from crowdmovement.person import Person
 
 # Works with any polygon
 
