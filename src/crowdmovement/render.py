@@ -9,17 +9,16 @@ white = (255, 255, 255)
 black = (0, 0, 0)
 blue = (0, 0, 200)
 
-# The room fills the middle 6/8 of the screen; the bands around it are free for the UI
-room_rect = pygame.Rect(
-    screen_width // 8, screen_height // 8, screen_width * 6 // 8, screen_height * 6 // 8
-)
-_x_scale = room_rect.width / params.room_width
-_y_scale = room_rect.height / params.room_height
+# The room spans 6/8 of the screen width, keeps its proportions and sits in the middle;
+# the bands around it are free for the UI
+_scale = (screen_width * 6 // 8) / params.room_width
+room_rect = pygame.Rect(0, 0, round(params.room_width * _scale), round(params.room_height * _scale))
+room_rect.center = (screen_width // 2, screen_height // 2)
 
 
 def to_screen(point: Vec) -> tuple[int, int]:
     x, y = point
-    return (int(x * _x_scale + room_rect.left), int(y * _y_scale + room_rect.top))
+    return (int(x * _scale + room_rect.left), int(y * _scale + room_rect.top))
 
 
 def stress_color(stress: float) -> tuple[int, int, int]:
@@ -47,5 +46,5 @@ def draw_people(surface: pygame.Surface, people: list[Person]) -> None:
             surface,
             stress_color(person.stress),
             to_screen(person.position),
-            int(person.radius) * _x_scale,
+            int(person.radius) * _scale,
         )
