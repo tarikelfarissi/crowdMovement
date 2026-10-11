@@ -1,4 +1,4 @@
-"""Convex polygons are counter-clockwise vertex rings; a point is inside when left of every wall."""
+"""Convex polygons are oriented vertex rings; the normal of each edge is on its right."""
 
 import pytest
 
@@ -109,9 +109,9 @@ def test_triangle() -> None:
     assert not is_point_in_polygon((9, 8), triangle)
 
 
-def test_clockwise_ring_is_rejected() -> None:
-    with pytest.raises(ValueError, match="counter-clockwise"):
-        convex_polygon([(0, 0), (0, 10), (10, 10), (10, 0)])
+def test_clockwise_ring_has_inward_normals() -> None:
+    room = convex_polygon([(0, 0), (0, 10), (10, 10), (10, 0)])
+    assert [wall.normal for wall in room.walls] == [(1, 0), (0, -1), (-1, 0), (0, 1)]
 
 
 def test_concave_ring_is_rejected() -> None:
