@@ -12,7 +12,7 @@ blue = (0, 0, 200)
 
 
 def stress_color(stress: float) -> tuple[int, int, int]:
-    level = min(int(stress * 255 // params.max_stress), 255)
+    level = min(int(255 * stress / params.max_stress), 255)
     return (level // 2, level, level // 5)
 
 
