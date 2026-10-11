@@ -19,6 +19,10 @@ def segments(polygon: Polygon) -> list[Segment]:
     return [(wall.start, wall.end) for wall in polygon.walls]
 
 
+def doorways(polygon: Polygon) -> list[Segment]:
+    return [(door.start, door.end) for door in polygon.doors]
+
+
 def test_walls_close_the_ring() -> None:
     assert segments(SQUARE) == [
         ((0, 0), (10, 0)),
@@ -38,13 +42,13 @@ def test_two_aligned_vertices_make_a_door() -> None:
         ((10, 10), (0, 10)),
         ((0, 10), (0, 0)),
     ]
-    assert room.doors == [((4, 0), (6, 0))]
-    assert room.walls[0].normal == room.walls[1].normal
+    assert doorways(room) == [((4, 0), (6, 0))]
+    assert room.walls[0].normal == room.walls[1].normal == room.doors[0].normal
 
 
 def test_four_aligned_vertices_make_two_doors() -> None:
     room = convex_polygon([(0, 0), (2, 0), (3, 0), (7, 0), (8, 0), (10, 0), (10, 10), (0, 10)])
-    assert room.doors == [((2, 0), (3, 0)), ((7, 0), (8, 0))]
+    assert doorways(room) == [((2, 0), (3, 0)), ((7, 0), (8, 0))]
     assert segments(room)[:3] == [((0, 0), (2, 0)), ((3, 0), (7, 0)), ((8, 0), (10, 0))]
 
 
