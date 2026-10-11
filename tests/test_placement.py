@@ -6,7 +6,7 @@ from types import ModuleType
 
 import pytest
 
-from crowdmovement import parameters as params
+from crowdmovement import layout
 from crowdmovement.geometry import Polygon, Vec
 from crowdmovement.person import Person
 
@@ -65,8 +65,8 @@ def test_people_are_inside_the_room(simulation: ModuleType, seed: int) -> None:
         for p in placed(sim, seed)
         for x, y in [p.position]
         if not (
-            p.radius <= x <= params.room_width - p.radius
-            and p.radius <= y <= params.room_height - p.radius
+            p.radius <= x <= layout.room_width - p.radius
+            and p.radius <= y <= layout.room_height - p.radius
         )
     ]
     assert outside == []
@@ -77,7 +77,7 @@ def test_people_are_clear_of_obstacles(simulation: ModuleType, seed: int) -> Non
     blocked = [
         p.position
         for p in placed(simulation, seed)
-        for polygon in params.obstacles
+        for polygon in layout.obstacles
         if inside(p.position, polygon)
         or any(segment_distance(p.position, a, b) <= p.radius for a, b in polygon)
     ]

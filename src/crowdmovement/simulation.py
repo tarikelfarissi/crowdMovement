@@ -2,6 +2,7 @@ from dataclasses import dataclass
 from itertools import combinations
 from math import cos, sin
 
+from crowdmovement import layout
 from crowdmovement import parameters as params
 from crowdmovement.contact import Contact
 from crowdmovement.geometry import (
@@ -42,7 +43,7 @@ def is_clear(person: Person, placed: list[Person]) -> bool:
     """Whether the person overlaps nobody and keeps clear of every obstacle."""
     if any(in_contact(person, other) for other in placed):
         return False
-    for polygon in params.obstacles:
+    for polygon in layout.obstacles:
         if is_circle_in_polygon((person.position, person.radius), polygon):
             return False
         for seg in polygon:
@@ -66,7 +67,7 @@ def place_people() -> list[Person]:
             reset_count += 1
             error_count = 0
             initial_placement = []
-        person = Person.random(params.room_width, params.room_height)
+        person = Person.random(layout.room_width, layout.room_height)
         if is_clear(person, initial_placement):
             initial_placement.append(person)
             error_count = 0
@@ -122,25 +123,25 @@ def bounce_off_walls(person: Person) -> None:
         v_x = abs(v_x) * params.wall_damping
         person.stress = person.stress + params.wall_stress * person.speed()
         x = radius
-    elif x > params.room_width - radius:
+    elif x > layout.room_width - radius:
         v_x = -abs(v_x) * params.wall_damping
         person.stress = person.stress + params.wall_stress * person.speed()
-        x = params.room_width - radius
+        x = layout.room_width - radius
     elif y < radius:
         v_y = abs(v_y) * params.wall_damping
         person.stress = person.stress + params.wall_stress * person.speed()
         y = radius
     elif (
-        y > params.room_height - radius
+        y > layout.room_height - radius
         and (
-            x > params.room_width / 2 + (params.exit_width - radius) / 2
-            or x < params.room_width / 2 - (params.exit_width - radius) / 2
+            x > layout.room_width / 2 + (layout.exit_width - radius) / 2
+            or x < layout.room_width / 2 - (layout.exit_width - radius) / 2
         )
-        and not (y > params.room_height - radius + radius / 5)
+        and not (y > layout.room_height - radius + radius / 5)
     ):
         v_y = -abs(v_y) * params.wall_damping
         person.stress = person.stress + params.wall_stress * person.speed()
-        y = params.room_height - radius
+        y = layout.room_height - radius
     person.velocity = (v_x, v_y)
     person.position = (x, y)
 
@@ -165,7 +166,7 @@ def will_hit(person: Person, seg: Segment) -> bool:
 
 
 def bounce_off_obstacles(person: Person) -> None:
-    for polygon in params.obstacles:
+    for polygon in layout.obstacles:
         for seg in polygon:
             theta = angle(seg)
             direction: Segment = ((0, 0), (cos(theta), sin(theta)))
@@ -182,10 +183,10 @@ def bounce_off_obstacles(person: Person) -> None:
 
 def avoid_obstacles(person: Person) -> None:
     v_x, v_y = person.velocity
-    for zone in params.left_zones:
+    for zone in layout.left_zones:
         if is_point_in_polygon(person.position, zone):
             person.velocity = (v_x - params.dodge_obstacles_force, v_y)
-    for zone in params.right_zones:
+    for zone in layout.right_zones:
         if is_point_in_polygon(person.position, zone):
             person.velocity = (v_x + params.dodge_obstacles_force, v_y)
 
@@ -197,9 +198,9 @@ def move_people(people: list[Person]) -> list[Person]:
         (x, y) = person.position
         if (
             x <= 0
-            or x >= params.room_width
+            or x >= layout.room_width
             or y <= 0
-            or y >= params.room_height + 2 * params.mean_diameter
+            or y >= layout.room_height + 2 * params.mean_diameter
         ):
             continue
         (v_x, v_y) = person.velocity
@@ -215,7 +216,7 @@ def move_people(people: list[Person]) -> list[Person]:
 def walk_to_exits(people: list[Person]) -> None:
     for person in people:
         desired: Vec = (0.0, 0.0)
-        for exit_x, exit_y in params.exits:
+        for exit_x, exit_y in layout.exits:
             to_exit = sub((exit_x, exit_y), person.position)
             # +1 avoids dividing by zero at the exit
             dist = distance(person.position, (exit_x, exit_y)) + 1
