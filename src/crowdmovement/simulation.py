@@ -99,7 +99,7 @@ def place_people() -> list[Person]:
             error_count = 0
         else:
             error_count += 1
-    print(f"Initialization succeeded: {len(initial_placement)} people")
+    print(f"Initialization completed: {len(initial_placement)} people of {params.people_count}")
     return initial_placement
 
 
