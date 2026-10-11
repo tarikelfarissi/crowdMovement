@@ -1,9 +1,5 @@
-from crowdmovement.geometry import Polygon
-
 # Tunable scenario parameters
 people_count = 100
-room_width = 1000  # cm
-room_height = 562  # cm
 mean_mass = 70  # kg
 mean_diameter = 50  # cm
 
@@ -16,45 +12,14 @@ dt = 0.01  # time step (s)
 mean_radius = mean_diameter / 2
 radius_spread = mean_radius / 10
 max_speed = mean_diameter * 5
-max_stress = 100
-wall_damping = 0.5
-wall_stress = 0.01
-people_stress = 40  # per second of contact
+max_stress = 255
+people_stress = 30  # per second, for a person pressed with the full drive force
 stress_decay = 150  # per second
-ray_offset = room_height / 30
 contact_stiffness = 100  # per kg
 contact_damping = 20  # per kg
-dodge_obstacles_force = 1
-obstacles: list[Polygon] = [
-    [
-        ((400, 140), (600, 140)),
-        ((400, 140), (400, 280)),
-        ((600, 140), (600, 280)),
-        ((400, 280), (600, 280)),
-    ]
-]
-# people are pushed to the left to avoid the obstacle
-left_zones: list[Polygon] = [
-    [
-        ((400 - mean_diameter, 140 - 2 * mean_diameter), (400 - mean_diameter, 140)),
-        ((500, 140 - 2 * mean_diameter), (500, 140)),
-        ((400 - mean_diameter, 140 - 2 * mean_diameter), (500, 140 - 2 * mean_diameter)),
-        ((400, 140), (500, 140)),
-    ]
-]
-# people are pushed to the right
-right_zones: list[Polygon] = [
-    [
-        ((500, 140 - 2 * mean_diameter), (500, 140)),
-        ((600 + mean_diameter, 140 - 2 * mean_diameter), (600 + mean_diameter, 140)),
-        ((500, 140 - 2 * mean_diameter), (600 + mean_diameter, 140 - 2 * mean_diameter)),
-        ((500, 140), (600 + mean_diameter, 140)),
-    ]
-]
-
-
-# Exits
-exit_width = room_height // 2
-exits = [(room_width / 2, room_height + exit_width)]
+wall_stiffness = 400  # per kg
+wall_damping = 40  # per kg
 desired_speed = 130  # cm/s
 max_acceleration = 200  # cm/s²
+stress_per_force = people_stress / (mean_mass * max_acceleration)
+distance_outside = 4 * mean_radius  # cm past a door
