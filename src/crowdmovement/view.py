@@ -22,6 +22,6 @@ class View:
         top = (height - params.room_height * scale) / 2
         return cls(scale, left, top)
 
-    def to_screen(self, point: Vec) -> tuple[int, int]:
+    def to_screen(self, point: Vec) -> Vec:
         x, y = point
-        return (int(x * self.scale + self.left), int(y * self.scale + self.top))
+        return (x * self.scale + self.left, y * self.scale + self.top)
