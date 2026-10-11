@@ -2,18 +2,43 @@
 
 import pytest
 
-from crowdmovement.geometry import convex_polygon, is_point_in_polygon
+from crowdmovement.geometry import (
+    Wall,
+    closest_point,
+    convex_polygon,
+    is_point_in_polygon,
+    signed_distance,
+)
 
 SQUARE = convex_polygon([(0, 0), (10, 0), (10, 10), (0, 10)])
 
 
-def test_edges_close_the_ring() -> None:
-    assert SQUARE == [
+def test_walls_close_the_ring() -> None:
+    assert [(w.start, w.end) for w in SQUARE] == [
         ((0, 0), (10, 0)),
         ((10, 0), (10, 10)),
         ((10, 10), (0, 10)),
         ((0, 10), (0, 0)),
     ]
+
+
+def test_normal_points_outward() -> None:
+    assert SQUARE[0].normal == (0, -1)
+    assert SQUARE[1].normal == (1, 0)
+
+
+def test_signed_distance_is_positive_outside() -> None:
+    bottom = Wall.between((0, 0), (10, 0))
+    assert signed_distance((5, -3), bottom) == 3
+    assert signed_distance((5, 4), bottom) == -4
+    assert signed_distance((42, 0), bottom) == 0
+
+
+def test_closest_point_is_clamped_to_the_wall() -> None:
+    bottom = Wall.between((0, 0), (10, 0))
+    assert closest_point((4, -3), bottom) == (4, 0)
+    assert closest_point((-5, 2), bottom) == (0, 0)
+    assert closest_point((12, 2), bottom) == (10, 0)
 
 
 @pytest.mark.parametrize("pt", [(5, 5), (1, 9), (10, 5), (10, 10)])

@@ -34,11 +34,15 @@ def segment_distance(p: Vec, a: Vec, b: Vec) -> float:
     return hypot(px - (ax + t * dx), py - (ay + t * dy))
 
 
+def segments(polygon: Polygon) -> list[tuple[Vec, Vec]]:
+    return [(wall.start, wall.end) for wall in polygon]
+
+
 def inside(p: Vec, polygon: Polygon) -> bool:
     # Even-odd rule with a horizontal ray towards +x
     px, py = p
     crossings = 0
-    for (ax, ay), (bx, by) in polygon:
+    for (ax, ay), (bx, by) in segments(polygon):
         if (ay > py) != (by > py) and px < ax + (py - ay) * (bx - ax) / (by - ay):
             crossings += 1
     return crossings % 2 == 1
@@ -79,6 +83,6 @@ def test_people_are_clear_of_obstacles(simulation: ModuleType, seed: int) -> Non
         for p in placed(simulation, seed)
         for polygon in layout.obstacles
         if inside(p.position, polygon)
-        or any(segment_distance(p.position, a, b) <= p.radius for a, b in polygon)
+        or any(segment_distance(p.position, a, b) <= p.radius for a, b in segments(polygon))
     ]
     assert blocked == []
