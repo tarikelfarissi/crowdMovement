@@ -28,7 +28,7 @@ class Edge:
 
 @dataclass(frozen=True)
 class Polygon:
-    """Convex, counter-clockwise ring; an edge between two aligned vertices is a door, left open."""
+    """Convex ring; an edge between two aligned vertices is a door, left open."""
 
     walls: list[Edge]
     doors: list[Edge]
@@ -130,10 +130,11 @@ def closest_point(pt: Vec, edge: Edge) -> Vec:
 
 
 def convex_polygon(vertices: list[Vec]) -> Polygon:
-    """Build a polygon from its vertices listed counter-clockwise.
+    """Build a polygon from its vertices, listed with the people on the right of each edge.
 
-    Two consecutive aligned vertices mark a door: the edge between them is left open.
-    Raises ValueError for a clockwise, concave or flat ring, a zero-length edge, or an
+    A room is listed clockwise and an obstacle counter-clockwise, so every normal points
+    toward the people. Two consecutive aligned vertices mark a door: the edge between them
+    is left open. Raises ValueError for a concave or flat ring, a zero-length edge, or an
     aligned vertex that does not belong to a door.
     """
     n = len(vertices)
@@ -150,9 +151,7 @@ def convex_polygon(vertices: list[Vec]) -> Polygon:
     corners = [turn for turn, flat in zip(turns, straight, strict=True) if not flat]
     if not corners:
         raise ValueError("Polygon must have corners")
-    if all(turn < 0 for turn in corners):
-        raise ValueError("Polygon must be counter-clockwise")
-    if any(turn < 0 for turn in corners):
+    if any(turn < 0 for turn in corners) and any(turn > 0 for turn in corners):
         raise ValueError("Polygon must be convex")
     # Aligned vertices pair up along the ring from a corner; each pair spans a door
     is_door = [False] * n
