@@ -17,6 +17,6 @@ def test_draws_room_and_people_on_an_offscreen_surface() -> None:
     render.draw_room(surface)
     render.draw_people(surface, [person])
 
-    view = View.fit(surface.get_size())
+    x, y = View.fit(surface.get_size()).to_screen(person.position)
     assert surface.get_at((0, 0))[:3] == render.white
-    assert surface.get_at(view.to_screen(person.position))[:3] == render.stress_color(person.stress)
+    assert surface.get_at((int(x), int(y)))[:3] == render.stress_color(person.stress)
