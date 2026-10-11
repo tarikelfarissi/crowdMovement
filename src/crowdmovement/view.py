@@ -15,9 +15,9 @@ class View:
 
     @classmethod
     def fit(cls, surface_size: tuple[int, int]) -> Self:
-        """The room on 3/4 of the surface width, proportions kept, centered."""
+        """The room on 3/4 of the surface in both directions, proportions kept, centered."""
         width, height = surface_size
-        scale = 0.75 * width / params.room_width
+        scale = 0.75 * min(width / params.room_width, height / params.room_height)
         left = (width - params.room_width * scale) / 2
         top = (height - params.room_height * scale) / 2
         return cls(scale, left, top)
