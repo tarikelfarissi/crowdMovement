@@ -95,12 +95,21 @@ def push_people(people: list[Person]) -> list[Contact]:
     return contacts
 
 
-def push_off_walls(person: Person, polygon: Polygon) -> None:
+@dataclass(frozen=True)
+class Push:
+    """A wall pushing a body: the unit direction of the push and the wall."""
+
+    direction: Vec
+    wall: Edge
+
+
+def push_off_walls(person: Person, polygon: Polygon) -> list[Push]:
     """Spring-damper push off every wall the body overlaps, away from its closest point.
 
     Two walls meeting at a corner share their closest point: that is one contact, not two.
     """
     contacts: list[Vec] = []
+    pushes: list[Push] = []
     for wall in polygon.walls:
         closest = closest_point(person.position, wall)
         dist = distance(person.position, closest)
@@ -117,16 +126,8 @@ def push_off_walls(person: Person, polygon: Polygon) -> None:
         force = scale(magnitude, direction)
         person.velocity = add(person.velocity, scale(params.dt / person.mass, force))
         person.stress += params.stress_per_force * norm(force) * params.dt
-
-
-def avoid_obstacles(person: Person) -> None:
-    v_x, v_y = person.velocity
-    for zone in layout.left_zones:
-        if is_point_in_polygon(person.position, zone):
-            person.velocity = (v_x - params.dodge_obstacles_force, v_y)
-    for zone in layout.right_zones:
-        if is_point_in_polygon(person.position, zone):
-            person.velocity = (v_x + params.dodge_obstacles_force, v_y)
+        pushes.append(Push(direction, wall))
+    return pushes
 
 
 def has_left(person: Person) -> bool:
@@ -157,26 +158,46 @@ def closest_door(position: Vec) -> Edge:
     return min(layout.doors, key=lambda door: distance(position, closest_point(position, door)))
 
 
-def exit_direction(person: Person, door: Edge) -> Vec:
-    """Toward the closest point of the door the body fits through; straight on once past it."""
-    if signed_distance(person.position, door) > 0:
-        target = closest_point_inset(person.position, door, person.radius)
-        to_target = sub(target, person.position)
-        return scale(1 / norm(to_target), to_target)
-    return scale(-1, door.normal)
+def along_wall(position: Vec, wish: Vec, push: Push) -> Vec:
+    """Along the wall, on the side the wish leans to; toward the nearer end when it is straight in.
+
+    Both ends as far: toward the start of the wall.
+    """
+    along = (-push.direction[1], push.direction[0])
+    lean = dot(wish, along)
+    if lean == 0:
+        nearer_end = min(push.wall.start, push.wall.end, key=lambda end: distance(position, end))
+        lean = dot(sub(nearer_end, position), along)
+    return along if lean >= 0 else scale(-1, along)
 
 
-def walk_to_exits(people: list[Person]) -> None:
-    for person in people:
-        door = closest_door(person.position)
-        desired = scale(params.desired_speed, exit_direction(person, door))
-        acceleration = scale(
-            params.max_acceleration / params.desired_speed, sub(desired, person.velocity)
-        )
-        magnitude = norm(acceleration)
-        if magnitude > params.max_acceleration:
-            acceleration = scale(params.max_acceleration / magnitude, acceleration)
-        person.velocity = add(person.velocity, scale(params.dt, acceleration))
+def exit_direction(person: Person, door: Edge, pushes: list[Push]) -> Vec:
+    """Toward the closest point of the door the body fits through, or along a wall in the way.
+
+    Straight on once past the door, whatever the pushes.
+    """
+    if signed_distance(person.position, door) <= 0:
+        return scale(-1, door.normal)
+    target = closest_point_inset(person.position, door, person.radius)
+    to_target = sub(target, person.position)
+    direction = scale(1 / norm(to_target), to_target)
+    for push in pushes:
+        if dot(direction, push.direction) < 0:
+            direction = along_wall(person.position, direction, push)
+    return direction
+
+
+def walk_to_exit(person: Person, pushes: list[Push]) -> None:
+    """Accelerate toward the desired exit velocity, given the wall pushes of this step."""
+    door = closest_door(person.position)
+    desired = scale(params.desired_speed, exit_direction(person, door, pushes))
+    acceleration = scale(
+        params.max_acceleration / params.desired_speed, sub(desired, person.velocity)
+    )
+    magnitude = norm(acceleration)
+    if magnitude > params.max_acceleration:
+        acceleration = scale(params.max_acceleration / magnitude, acceleration)
+    person.velocity = add(person.velocity, scale(params.dt, acceleration))
 
 
 @dataclass
@@ -190,13 +211,12 @@ class Simulation:
 
     def step(self) -> list[Contact]:
         """Advance one time step and return the contacts between people."""
-        walk_to_exits(self.people)
         contacts = push_people(self.people)
         for person in self.people:
-            push_off_walls(person, layout.room)
+            pushes = push_off_walls(person, layout.room)
             for obstacle in layout.obstacles:
-                push_off_walls(person, obstacle)
-            avoid_obstacles(person)
+                pushes += push_off_walls(person, obstacle)
+            walk_to_exit(person, pushes)
         self.people = move_people(self.people)
         self.steps += 1
         return contacts
