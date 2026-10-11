@@ -1,8 +1,10 @@
-"""Convex polygons are counter-clockwise vertex rings; a point is inside when left of every edge."""
+"""Convex polygons are counter-clockwise vertex rings; a point is inside when left of every wall."""
 
 import pytest
 
 from crowdmovement.geometry import (
+    Polygon,
+    Segment,
     Wall,
     closest_point,
     convex_polygon,
@@ -13,18 +15,64 @@ from crowdmovement.geometry import (
 SQUARE = convex_polygon([(0, 0), (10, 0), (10, 10), (0, 10)])
 
 
+def segments(polygon: Polygon) -> list[Segment]:
+    return [(wall.start, wall.end) for wall in polygon.walls]
+
+
 def test_walls_close_the_ring() -> None:
-    assert [(w.start, w.end) for w in SQUARE] == [
+    assert segments(SQUARE) == [
         ((0, 0), (10, 0)),
         ((10, 0), (10, 10)),
         ((10, 10), (0, 10)),
         ((0, 10), (0, 0)),
     ]
+    assert SQUARE.doors == []
+
+
+def test_two_aligned_vertices_make_a_door() -> None:
+    room = convex_polygon([(0, 0), (4, 0), (6, 0), (10, 0), (10, 10), (0, 10)])
+    assert segments(room) == [
+        ((0, 0), (4, 0)),
+        ((6, 0), (10, 0)),
+        ((10, 0), (10, 10)),
+        ((10, 10), (0, 10)),
+        ((0, 10), (0, 0)),
+    ]
+    assert room.doors == [((4, 0), (6, 0))]
+    assert room.walls[0].normal == room.walls[1].normal
+
+
+def test_four_aligned_vertices_make_two_doors() -> None:
+    room = convex_polygon([(0, 0), (2, 0), (3, 0), (7, 0), (8, 0), (10, 0), (10, 10), (0, 10)])
+    assert room.doors == [((2, 0), (3, 0)), ((7, 0), (8, 0))]
+    assert segments(room)[:3] == [((0, 0), (2, 0)), ((3, 0), (7, 0)), ((8, 0), (10, 0))]
+
+
+@pytest.mark.parametrize(
+    "vertices",
+    [
+        [(0, 0), (5, 0), (10, 0), (10, 10), (0, 10)],
+        [(0, 0), (3, 0), (5, 0), (7, 0), (10, 0), (10, 10), (0, 10)],
+    ],
+)
+def test_unpaired_aligned_vertices_are_rejected(vertices: list[tuple[float, float]]) -> None:
+    with pytest.raises(ValueError, match="pair into doors"):
+        convex_polygon(vertices)
+
+
+def test_zero_length_edge_is_rejected() -> None:
+    with pytest.raises(ValueError, match="zero-length"):
+        convex_polygon([(0, 0), (10, 0), (10, 0), (10, 10), (0, 10)])
+
+
+def test_fully_aligned_ring_is_rejected() -> None:
+    with pytest.raises(ValueError, match="corners"):
+        convex_polygon([(0, 0), (5, 0), (10, 0)])
 
 
 def test_normal_points_outward() -> None:
-    assert SQUARE[0].normal == (0, -1)
-    assert SQUARE[1].normal == (1, 0)
+    assert SQUARE.walls[0].normal == (0, -1)
+    assert SQUARE.walls[1].normal == (1, 0)
 
 
 def test_signed_distance_is_positive_outside() -> None:

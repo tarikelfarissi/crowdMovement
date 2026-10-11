@@ -33,7 +33,7 @@ def segment_distance(p: Vec, a: Vec, b: Vec) -> float:
 
 
 def segments(polygon: Polygon) -> list[tuple[Vec, Vec]]:
-    return [(wall.start, wall.end) for wall in polygon]
+    return [(wall.start, wall.end) for wall in polygon.walls]
 
 
 def inside(p: Vec, polygon: Polygon) -> bool:
