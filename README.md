@@ -21,6 +21,15 @@ This project reworks and optimizes an old computer science school project.
 - Make layouts and obstacles configurable, so setups can be compared.
 - Test with pytest.
 
+## References
+
+- Separating Axis Theorem, video: https://www.youtube.com/watch?v=Ap5eBYKlGDo.
+  Idea of the wall contact rule behind our model: a disc and a convex polygon
+  are apart iff their projections do not overlap on one of the polygon's edge normals
+  or on the axis from the disc center to the nearest vertex.
+- Christer Ericson, *Real-Time Collision Detection*, Morgan Kaufmann, 2005,
+  chapter 5 "Basic Primitive Tests": closest-point computations (5.1).
+
 ## Setup
 
 Requires [uv](https://docs.astral.sh/uv/). uv installs Python 3.12 itself if it's missing.
