@@ -1,7 +1,6 @@
 from dataclasses import dataclass
 from typing import Self
 
-from crowdmovement import parameters as params
 from crowdmovement.geometry import Vec
 
 
@@ -14,12 +13,13 @@ class View:
     top: float
 
     @classmethod
-    def fit(cls, surface_size: tuple[int, int]) -> Self:
+    def fit(cls, surface_size: tuple[int, int], room_size: tuple[float, float]) -> Self:
         """The room on 3/4 of the surface in both directions, proportions kept, centered."""
-        width, height = surface_size
-        scale = 0.75 * min(width / params.room_width, height / params.room_height)
-        left = (width - params.room_width * scale) / 2
-        top = (height - params.room_height * scale) / 2
+        surface_width, surface_height = surface_size
+        room_width, room_height = room_size
+        scale = 0.75 * min(surface_width / room_width, surface_height / room_height)
+        left = (surface_width - room_width * scale) / 2
+        top = (surface_height - room_height * scale) / 2
         return cls(scale, left, top)
 
     def to_pixels(self, point: Vec) -> Vec:
