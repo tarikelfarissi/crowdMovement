@@ -31,7 +31,7 @@ class Polygon:
     """Convex, counter-clockwise ring; an edge between two aligned vertices is a door, left open."""
 
     walls: list[Edge]
-    doors: list[Segment]
+    doors: list[Edge]
 
 
 def norm(a: Vec) -> float:
@@ -164,7 +164,7 @@ def convex_polygon(vertices: list[Vec]) -> Polygon:
         raise ValueError("Aligned vertices must pair into doors")
     return Polygon(
         walls=[Edge.between(a, b) for (a, b), door in zip(edges, is_door, strict=True) if not door],
-        doors=[edge for edge, door in zip(edges, is_door, strict=True) if door],
+        doors=[Edge.between(a, b) for (a, b), door in zip(edges, is_door, strict=True) if door],
     )
 
 
