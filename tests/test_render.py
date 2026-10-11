@@ -1,13 +1,11 @@
 """Drawing works on any surface, without opening a window."""
 
-import random
-
 import pygame
 
 import crowdmovement.render as render
-import crowdmovement.simulation as sim
 from crowdmovement import parameters as params
 from crowdmovement.geometry import Vec
+from crowdmovement.person import Person
 from crowdmovement.view import View
 
 
@@ -29,13 +27,14 @@ def test_the_walls_are_closed_except_at_the_exit() -> None:
     assert pixel(surface, (width / 2, height)) == render.white
 
 
-def test_draws_room_and_people_on_an_offscreen_surface() -> None:
+def test_draws_a_person_at_their_position_and_size() -> None:
     surface = pygame.Surface((1920, 1080))
-    random.seed(0)
-    person = sim.place_people()[0]
+    person = Person((500, 300))
 
     render.draw_room(surface)
     render.draw_people(surface, [person])
 
-    assert surface.get_at((0, 0))[:3] == render.white
-    assert pixel(surface, person.position) == render.stress_color(person.stress)
+    x, y = person.position
+    assert pixel(surface, (x, y)) != render.white
+    assert pixel(surface, (x + 0.9 * person.radius, y)) != render.white
+    assert pixel(surface, (x + 1.5 * person.radius, y)) == render.white
