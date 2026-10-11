@@ -5,6 +5,7 @@ from crowdmovement.geometry import Segment
 from crowdmovement.person import Person
 from crowdmovement.view import View
 
+# TODO evaluate Dear PyGui for rendering
 white = (255, 255, 255)
 black = (0, 0, 0)
 blue = (0, 0, 200)
