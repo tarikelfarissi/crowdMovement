@@ -7,6 +7,7 @@ from crowdmovement.geometry import (
     Polygon,
     Segment,
     closest_point,
+    closest_point_inset,
     convex_polygon,
     is_point_in_polygon,
     signed_distance,
@@ -91,6 +92,13 @@ def test_closest_point_is_clamped_to_the_wall() -> None:
     assert closest_point((4, -3), bottom) == (4, 0)
     assert closest_point((-5, 2), bottom) == (0, 0)
     assert closest_point((12, 2), bottom) == (10, 0)
+
+
+def test_closest_point_inset_keeps_away_from_the_vertices() -> None:
+    bottom = Edge.between((0, 0), (10, 0))
+    assert closest_point_inset((4, -3), bottom, 2) == (4, 0)
+    assert closest_point_inset((-5, 2), bottom, 2) == (2, 0)
+    assert closest_point_inset((12, 2), bottom, 2) == (8, 0)
 
 
 @pytest.mark.parametrize("pt", [(5, 5), (1, 9), (10, 5), (10, 10)])
