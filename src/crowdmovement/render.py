@@ -2,7 +2,6 @@ import pygame
 
 from crowdmovement import layout
 from crowdmovement import parameters as params
-from crowdmovement.geometry import Segment
 from crowdmovement.person import Person
 from crowdmovement.view import View
 
@@ -23,19 +22,10 @@ def stress_color(stress: float) -> tuple[int, int, int]:
 def draw_room(surface: pygame.Surface) -> None:
     view = View.fit(surface.get_size(), room_size)
     surface.fill(white)
-    width, height = room_size
-    # The exit is a gap in the middle of the bottom wall
-    gap_left = (width - layout.exit_width) / 2
-    gap_right = (width + layout.exit_width) / 2
-    walls: list[Segment] = [
-        ((0, 0), (width, 0)),
-        ((0, 0), (0, height)),
-        ((width, 0), (width, height)),
-        ((0, height), (gap_left, height)),
-        ((gap_right, height), (width, height)),
-    ]
-    for start, end in walls:
-        pygame.draw.line(surface, black, view.to_pixels(start), view.to_pixels(end), wall_width)
+    for wall in layout.room.walls:
+        pygame.draw.line(
+            surface, black, view.to_pixels(wall.start), view.to_pixels(wall.end), wall_width
+        )
     for polygon in layout.obstacles:
         for wall in polygon.walls:
             pygame.draw.line(
