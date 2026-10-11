@@ -19,7 +19,6 @@ contact_stiffness = 100  # per kg
 contact_damping = 20  # per kg
 wall_stiffness = 400  # per kg
 wall_damping = 40  # per kg
-dodge_obstacles_force = 1
 desired_speed = 130  # cm/s
 max_acceleration = 200  # cm/s²
 stress_per_force = people_stress / (mean_mass * max_acceleration)
