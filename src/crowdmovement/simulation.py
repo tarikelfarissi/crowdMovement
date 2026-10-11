@@ -1,84 +1,36 @@
 from dataclasses import dataclass
 from itertools import combinations
-from math import cos, sin
 
+from crowdmovement import layout
 from crowdmovement import parameters as params
 from crowdmovement.contact import Contact
 from crowdmovement.geometry import (
+    Edge,
     Polygon,
-    Segment,
     Vec,
     add,
-    angle,
+    closest_point,
+    closest_point_inset,
     distance,
-    distance_to_line,
     dot,
+    is_point_in_polygon,
     norm,
-    normal_vector,
-    project_point,
-    project_scalar,
-    reflect,
     scale,
-    segment_length,
+    signed_distance,
     sub,
 )
 from crowdmovement.person import Person
-
-# Works with any polygon
-
-
-def is_point_in_polygon(pt: Vec, polygon: Polygon) -> bool:
-    x, y = pt
-    n = len(polygon)
-    crossings_v = 0
-    crossings_h = 0
-    normals = [normal_vector(polygon[i]) for i in range(n)]
-    for i in range(n):
-        pt0 = (x, -params.ray_offset)
-        pt1 = (x, y)
-        # opposite signs: the ray crosses this edge
-        if (
-            dot(sub(pt0, project_point(pt0, polygon[i])), normals[i])
-            * dot(sub(pt1, project_point(pt1, polygon[i])), normals[i])
-            < 0
-        ):
-            crossings_v += 1
-        pt0 = (-params.ray_offset, y)
-        # opposite signs: the ray crosses this edge
-        if (
-            dot(sub(pt0, project_point(pt0, polygon[i])), normals[i])
-            * dot(sub(pt1, project_point(pt1, polygon[i])), normals[i])
-            < 0
-        ):
-            crossings_h += 1
-    return crossings_v % 2 == 1 and crossings_h % 2 == 1
-
-
-def is_circle_in_polygon(circle: tuple[Vec, float], polygon: Polygon) -> bool:
-    center, radius = circle
-    (x, y) = center
-    return (
-        is_point_in_polygon((x + radius, y), polygon)
-        or is_point_in_polygon((x - radius, y), polygon)
-        or is_point_in_polygon((x, y + radius), polygon)
-        or is_point_in_polygon((x, y - radius), polygon)
-        or is_point_in_polygon((x, y), polygon)
-    )
 
 
 def is_clear(person: Person, placed: list[Person]) -> bool:
     """Whether the person overlaps nobody and keeps clear of every obstacle."""
     if any(in_contact(person, other) for other in placed):
         return False
-    for polygon in params.obstacles:
-        if is_circle_in_polygon((person.position, person.radius), polygon):
+    for polygon in layout.obstacles:
+        if is_point_in_polygon(person.position, polygon):
             return False
-        for seg in polygon:
-            along = project_scalar(person.position, seg)
-            if (
-                distance_to_line(person.position, seg) <= person.radius
-                and -1.5 * person.radius <= along <= 1.5 * person.radius + segment_length(seg)
-            ):
+        for wall in polygon.walls:
+            if distance(person.position, closest_point(person.position, wall)) <= person.radius:
                 return False
     return True
 
@@ -94,7 +46,7 @@ def place_people() -> list[Person]:
             reset_count += 1
             error_count = 0
             initial_placement = []
-        person = Person.random(params.room_width, params.room_height)
+        person = Person.random(layout.room_width, layout.room_height)
         if is_clear(person, initial_placement):
             initial_placement.append(person)
             error_count = 0
@@ -137,99 +89,61 @@ def push_people(people: list[Person]) -> list[Contact]:
         contact.other.velocity = add(
             contact.other.velocity, scale(params.dt / contact.other.mass, contact.force)
         )
-        contact.person.stress += params.people_stress * params.dt
-        contact.other.stress += params.people_stress * params.dt
+        stress = params.stress_per_force * norm(contact.force) * params.dt
+        contact.person.stress += stress
+        contact.other.stress += stress
     return contacts
 
 
-def bounce_off_walls(person: Person) -> None:
-    (x, y) = person.position
-    (v_x, v_y) = person.velocity
-    radius = person.radius
-    if x < radius:
-        v_x = abs(v_x) * params.wall_damping
-        person.stress = person.stress + params.wall_stress * person.speed()
-        x = radius
-    elif x > params.room_width - radius:
-        v_x = -abs(v_x) * params.wall_damping
-        person.stress = person.stress + params.wall_stress * person.speed()
-        x = params.room_width - radius
-    elif y < radius:
-        v_y = abs(v_y) * params.wall_damping
-        person.stress = person.stress + params.wall_stress * person.speed()
-        y = radius
-    elif (
-        y > params.room_height - radius
-        and (
-            x > params.room_width / 2 + (params.exit_width - radius) / 2
-            or x < params.room_width / 2 - (params.exit_width - radius) / 2
+@dataclass(frozen=True)
+class Push:
+    """A wall pushing a body: the unit direction of the push and the wall."""
+
+    direction: Vec
+    wall: Edge
+
+
+def push_off_walls(person: Person, polygon: Polygon) -> list[Push]:
+    """Spring-damper push off every wall the body overlaps, away from its closest point.
+
+    Two walls meeting at a corner share their closest point: that is one contact, not two.
+    """
+    contacts: list[Vec] = []
+    pushes: list[Push] = []
+    for wall in polygon.walls:
+        closest = closest_point(person.position, wall)
+        dist = distance(person.position, closest)
+        overlap = person.radius - dist
+        if overlap <= 0 or closest in contacts:
+            continue
+        contacts.append(closest)
+        # A center on the wall has no direction to push along: the normal points to the people
+        direction = scale(1 / dist, sub(person.position, closest)) if dist > 0 else wall.normal
+        approach_speed = -dot(person.velocity, direction)
+        magnitude = person.mass * (
+            params.wall_stiffness * overlap + params.wall_damping * approach_speed
         )
-        and not (y > params.room_height - radius + radius / 5)
-    ):
-        v_y = -abs(v_y) * params.wall_damping
-        person.stress = person.stress + params.wall_stress * person.speed()
-        y = params.room_height - radius
-    person.velocity = (v_x, v_y)
-    person.position = (x, y)
+        force = scale(magnitude, direction)
+        person.velocity = add(person.velocity, scale(params.dt / person.mass, force))
+        person.stress += params.stress_per_force * norm(force) * params.dt
+        pushes.append(Push(direction, wall))
+    return pushes
 
 
-# Whether the person's current trajectory crosses the segment
-def will_hit(person: Person, seg: Segment) -> bool:
-    elapsed = params.dt
-    hit = False
-    normal = normal_vector(seg)
-    signed_dists = [dot(sub(person.position, project_point(person.position, seg)), normal)]
-    while elapsed < 100 * params.dt:
-        next_place = add(person.position, scale(elapsed, person.velocity))
-        signed_dists.append(dot(sub(next_place, project_point(next_place, seg)), normal))
-        elapsed += 10 * params.dt
-        if (signed_dists[-1] * signed_dists[-2] < 0) or (
-            len(signed_dists) > 2
-            and signed_dists[-1] * signed_dists[-3] < 0
-            and signed_dists[-2] == 0
-        ):
-            hit = True
-    return hit
-
-
-def bounce_off_obstacles(person: Person) -> None:
-    for polygon in params.obstacles:
-        for seg in polygon:
-            theta = angle(seg)
-            direction: Segment = ((0, 0), (cos(theta), sin(theta)))
-            along = project_scalar(person.position, seg)
-            if (
-                distance_to_line(person.position, seg) <= person.radius
-                and along >= -person.radius / 1.3
-                and along <= person.radius / 1.3 + segment_length(seg)
-                and will_hit(person, seg)
-            ):
-                (v_x, v_y) = reflect(person.velocity, direction)
-                person.velocity = (v_x, v_y)
-
-
-def avoid_obstacles(person: Person) -> None:
-    v_x, v_y = person.velocity
-    for zone in params.left_zones:
-        if is_point_in_polygon(person.position, zone):
-            person.velocity = (v_x - params.dodge_obstacles_force, v_y)
-    for zone in params.right_zones:
-        if is_point_in_polygon(person.position, zone):
-            person.velocity = (v_x + params.dodge_obstacles_force, v_y)
+def has_left(person: Person) -> bool:
+    """Whether the person is far enough past a door to count as outside."""
+    return any(
+        signed_distance(person.position, door) <= -params.distance_outside for door in layout.doors
+    )
 
 
 def move_people(people: list[Person]) -> list[Person]:
-    """Advance everyone by one step and drop those who left the simulated area."""
+    """Advance everyone by one step and drop those who went through a door."""
     next_people: list[Person] = []
     for person in people:
-        (x, y) = person.position
-        if (
-            x <= 0
-            or x >= params.room_width
-            or y <= 0
-            or y >= params.room_height + 2 * params.mean_diameter
-        ):
+        if has_left(person):
             continue
+        (x, y) = person.position
         (v_x, v_y) = person.velocity
         stress = max(0, min(person.stress - params.stress_decay * params.dt, params.max_stress))
         next_people.append(
@@ -240,21 +154,50 @@ def move_people(people: list[Person]) -> list[Person]:
     return next_people
 
 
-def walk_to_exits(people: list[Person]) -> None:
-    for person in people:
-        desired: Vec = (0.0, 0.0)
-        for exit_x, exit_y in params.exits:
-            to_exit = sub((exit_x, exit_y), person.position)
-            # +1 avoids dividing by zero at the exit
-            dist = distance(person.position, (exit_x, exit_y)) + 1
-            desired = add(desired, scale(params.desired_speed / dist, to_exit))
-        acceleration = scale(
-            params.max_acceleration / params.desired_speed, sub(desired, person.velocity)
-        )
-        magnitude = norm(acceleration)
-        if magnitude > params.max_acceleration:
-            acceleration = scale(params.max_acceleration / magnitude, acceleration)
-        person.velocity = add(person.velocity, scale(params.dt, acceleration))
+def closest_door(position: Vec) -> Edge:
+    return min(layout.doors, key=lambda door: distance(position, closest_point(position, door)))
+
+
+def along_wall(position: Vec, wish: Vec, push: Push) -> Vec:
+    """Along the wall, on the side the wish leans to; toward the nearer end when it is straight in.
+
+    Both ends as far: toward the start of the wall.
+    """
+    along = (-push.direction[1], push.direction[0])
+    lean = dot(wish, along)
+    if lean == 0:
+        nearer_end = min(push.wall.start, push.wall.end, key=lambda end: distance(position, end))
+        lean = dot(sub(nearer_end, position), along)
+    return along if lean >= 0 else scale(-1, along)
+
+
+def exit_direction(person: Person, door: Edge, pushes: list[Push]) -> Vec:
+    """Toward the closest point of the door the body fits through, or along a wall in the way.
+
+    Straight on once past the door, whatever the pushes.
+    """
+    if signed_distance(person.position, door) <= 0:
+        return scale(-1, door.normal)
+    target = closest_point_inset(person.position, door, person.radius)
+    to_target = sub(target, person.position)
+    direction = scale(1 / norm(to_target), to_target)
+    for push in pushes:
+        if dot(direction, push.direction) < 0:
+            direction = along_wall(person.position, direction, push)
+    return direction
+
+
+def walk_to_exit(person: Person, pushes: list[Push]) -> None:
+    """Accelerate toward the desired exit velocity, given the wall pushes of this step."""
+    door = closest_door(person.position)
+    desired = scale(params.desired_speed, exit_direction(person, door, pushes))
+    acceleration = scale(
+        params.max_acceleration / params.desired_speed, sub(desired, person.velocity)
+    )
+    magnitude = norm(acceleration)
+    if magnitude > params.max_acceleration:
+        acceleration = scale(params.max_acceleration / magnitude, acceleration)
+    person.velocity = add(person.velocity, scale(params.dt, acceleration))
 
 
 @dataclass
@@ -268,12 +211,12 @@ class Simulation:
 
     def step(self) -> list[Contact]:
         """Advance one time step and return the contacts between people."""
-        walk_to_exits(self.people)
         contacts = push_people(self.people)
         for person in self.people:
-            bounce_off_walls(person)
-            bounce_off_obstacles(person)
-            avoid_obstacles(person)
+            pushes = push_off_walls(person, layout.room)
+            for obstacle in layout.obstacles:
+                pushes += push_off_walls(person, obstacle)
+            walk_to_exit(person, pushes)
         self.people = move_people(self.people)
         self.steps += 1
         return contacts
