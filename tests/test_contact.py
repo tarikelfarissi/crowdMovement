@@ -1,7 +1,7 @@
 """Contact between two people: one shared spring-damper force along the line of centers."""
 
 from crowdmovement import parameters as params
-from crowdmovement.geometry import Vec, add, scale, sub
+from crowdmovement.geometry import TOLERANCE, Vec, add, scale, sub
 from crowdmovement.person import Person
 from crowdmovement.simulation import push_people
 
@@ -26,7 +26,7 @@ def test_conserves_momentum_with_unequal_masses() -> None:
     ]
     before = momentum(people)
     push_people(people)
-    assert all(abs(d) < 1e-9 for d in sub(momentum(people), before))
+    assert all(abs(d) < TOLERANCE for d in sub(momentum(people), before))
 
 
 def test_one_contact_per_overlapping_pair() -> None:
