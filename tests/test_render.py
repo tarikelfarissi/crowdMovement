@@ -3,7 +3,7 @@
 import pygame
 
 import crowdmovement.render as render
-from crowdmovement import parameters as params
+from crowdmovement import layout
 from crowdmovement.geometry import Vec
 from crowdmovement.person import Person
 from crowdmovement.view import View
@@ -23,7 +23,7 @@ def test_the_walls_are_closed_except_at_the_exit() -> None:
     assert pixel(surface, (width / 2, 0)) == render.black
     assert pixel(surface, (0, height / 2)) == render.black
     assert pixel(surface, (width, height / 2)) == render.black
-    assert pixel(surface, ((width - params.exit_width) / 4, height)) == render.black
+    assert pixel(surface, ((width - layout.exit_width) / 4, height)) == render.black
     assert pixel(surface, (width / 2, height)) == render.white
 
 
