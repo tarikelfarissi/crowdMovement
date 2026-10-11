@@ -1,7 +1,7 @@
 import pygame
 
 from crowdmovement import parameters as params
-from crowdmovement.geometry import Vec
+from crowdmovement.geometry import Segment, Vec
 from crowdmovement.person import Person
 
 screen_width, screen_height = 1920, 1080
@@ -28,13 +28,18 @@ def stress_color(stress: float) -> tuple[int, int, int]:
 
 def draw_room(surface: pygame.Surface) -> None:
     surface.fill(white)
-    exit_left = to_screen(((params.room_width - params.exit_width) / 2, params.room_height))
-    exit_right = to_screen(((params.room_width + params.exit_width) / 2, params.room_height))
-    pygame.draw.line(surface, black, room_rect.topleft, room_rect.bottomleft, 3)
-    pygame.draw.line(surface, black, room_rect.topleft, room_rect.topright, 3)
-    pygame.draw.line(surface, black, room_rect.topright, room_rect.bottomright, 3)
-    pygame.draw.line(surface, black, room_rect.bottomleft, exit_left, 3)
-    pygame.draw.line(surface, black, exit_right, room_rect.bottomright, 3)
+    width, height = params.room_width, params.room_height
+    gap_left = (width - params.exit_width) / 2
+    gap_right = (width + params.exit_width) / 2
+    walls: list[Segment] = [
+        ((0, 0), (width, 0)),
+        ((0, 0), (0, height)),
+        ((width, 0), (width, height)),
+        ((0, height), (gap_left, height)),
+        ((gap_right, height), (width, height)),
+    ]
+    for start, end in walls:
+        pygame.draw.line(surface, black, to_screen(start), to_screen(end), 3)
     for polygon in params.obstacles:
         for start, end in polygon:
             pygame.draw.line(surface, blue, to_screen(start), to_screen(end), 5)
