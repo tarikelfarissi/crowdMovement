@@ -9,9 +9,11 @@ import crowdmovement.simulation as sim
 from crowdmovement import parameters as params
 
 
-def test_to_screen_maps_the_room_onto_room_rect() -> None:
-    assert render.to_screen((0, 0)) == render.room_rect.topleft
-    assert render.to_screen((params.room_width, params.room_height)) == render.room_rect.bottomright
+def test_to_screen_centers_the_room_on_the_screen() -> None:
+    left, top = render.to_screen((0, 0))
+    right, bottom = render.to_screen((params.room_width, params.room_height))
+    assert abs(left - (render.screen_width - right)) <= 1
+    assert abs(top - (render.screen_height - bottom)) <= 1
 
 
 def test_to_screen_keeps_the_room_proportions() -> None:
