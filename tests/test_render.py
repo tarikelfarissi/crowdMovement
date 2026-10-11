@@ -12,14 +12,14 @@ from crowdmovement.view import View
 
 
 def pixel(surface: pygame.Surface, point: Vec) -> tuple[int, int, int]:
-    x, y = View.fit(surface.get_size()).to_pixels(point)
+    x, y = View.fit(surface.get_size(), render.room_size).to_pixels(point)
     r, g, b, _ = surface.get_at((int(x), int(y)))
     return (r, g, b)
 
 
 def test_the_walls_are_closed_except_at_the_exit() -> None:
     surface = pygame.Surface((1920, 1080))
-    width, height = params.room_width, params.room_height
+    width, height = render.room_size
     render.draw_room(surface)
 
     assert pixel(surface, (width / 2, 0)) == render.black

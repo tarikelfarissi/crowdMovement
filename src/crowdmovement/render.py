@@ -9,6 +9,7 @@ from crowdmovement.view import View
 white = (255, 255, 255)
 black = (0, 0, 0)
 blue = (0, 0, 200)
+room_size = (params.room_width, params.room_height)
 
 
 def stress_color(stress: float) -> tuple[int, int, int]:
@@ -17,9 +18,9 @@ def stress_color(stress: float) -> tuple[int, int, int]:
 
 
 def draw_room(surface: pygame.Surface) -> None:
-    view = View.fit(surface.get_size())
+    view = View.fit(surface.get_size(), room_size)
     surface.fill(white)
-    width, height = params.room_width, params.room_height
+    width, height = room_size
     # The exit is a gap in the middle of the bottom wall
     gap_left = (width - params.exit_width) / 2
     gap_right = (width + params.exit_width) / 2
@@ -38,7 +39,7 @@ def draw_room(surface: pygame.Surface) -> None:
 
 
 def draw_people(surface: pygame.Surface, people: list[Person]) -> None:
-    view = View.fit(surface.get_size())
+    view = View.fit(surface.get_size(), room_size)
     for person in people:
         pygame.draw.circle(
             surface,
