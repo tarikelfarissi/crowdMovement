@@ -1,27 +1,19 @@
 from dataclasses import dataclass
 from itertools import combinations
-from math import cos, sin
 
 from crowdmovement import layout
 from crowdmovement import parameters as params
 from crowdmovement.contact import Contact
 from crowdmovement.geometry import (
-    Segment,
+    Polygon,
     Vec,
     add,
-    angle,
     closest_point,
     distance,
-    distance_to_line,
     dot,
     is_point_in_polygon,
     norm,
-    normal_vector,
-    project_point,
-    project_scalar,
-    reflect,
     scale,
-    segment_length,
     sub,
 )
 from crowdmovement.person import Person
@@ -99,71 +91,25 @@ def push_people(people: list[Person]) -> list[Contact]:
     return contacts
 
 
-def bounce_off_walls(person: Person) -> None:
-    (x, y) = person.position
-    (v_x, v_y) = person.velocity
-    radius = person.radius
-    if x < radius:
-        v_x = abs(v_x) * params.wall_damping
-        person.stress = person.stress + params.wall_stress * person.speed()
-        x = radius
-    elif x > layout.room_width - radius:
-        v_x = -abs(v_x) * params.wall_damping
-        person.stress = person.stress + params.wall_stress * person.speed()
-        x = layout.room_width - radius
-    elif y < radius:
-        v_y = abs(v_y) * params.wall_damping
-        person.stress = person.stress + params.wall_stress * person.speed()
-        y = radius
-    elif (
-        y > layout.room_height - radius
-        and (
-            x > layout.room_width / 2 + (layout.exit_width - radius) / 2
-            or x < layout.room_width / 2 - (layout.exit_width - radius) / 2
-        )
-        and not (y > layout.room_height - radius + radius / 5)
-    ):
-        v_y = -abs(v_y) * params.wall_damping
-        person.stress = person.stress + params.wall_stress * person.speed()
-        y = layout.room_height - radius
-    person.velocity = (v_x, v_y)
-    person.position = (x, y)
+def push_off_walls(person: Person, polygon: Polygon) -> None:
+    """Spring-damper push off every wall the body overlaps, away from its closest point.
 
-
-# Whether the person's current trajectory crosses the segment
-def will_hit(person: Person, seg: Segment) -> bool:
-    elapsed = params.dt
-    hit = False
-    normal = normal_vector(seg)
-    signed_dists = [dot(sub(person.position, project_point(person.position, seg)), normal)]
-    while elapsed < 100 * params.dt:
-        next_place = add(person.position, scale(elapsed, person.velocity))
-        signed_dists.append(dot(sub(next_place, project_point(next_place, seg)), normal))
-        elapsed += 10 * params.dt
-        if (signed_dists[-1] * signed_dists[-2] < 0) or (
-            len(signed_dists) > 2
-            and signed_dists[-1] * signed_dists[-3] < 0
-            and signed_dists[-2] == 0
-        ):
-            hit = True
-    return hit
-
-
-def bounce_off_obstacles(person: Person) -> None:
-    for polygon in layout.obstacles:
-        for wall in polygon.walls:
-            seg = (wall.start, wall.end)
-            theta = angle(seg)
-            direction: Segment = ((0, 0), (cos(theta), sin(theta)))
-            along = project_scalar(person.position, seg)
-            if (
-                distance_to_line(person.position, seg) <= person.radius
-                and along >= -person.radius / 1.3
-                and along <= person.radius / 1.3 + segment_length(seg)
-                and will_hit(person, seg)
-            ):
-                (v_x, v_y) = reflect(person.velocity, direction)
-                person.velocity = (v_x, v_y)
+    Two walls meeting at a corner share their closest point: that is one contact, not two.
+    """
+    contacts: list[Vec] = []
+    for wall in polygon.walls:
+        closest = closest_point(person.position, wall)
+        dist = distance(person.position, closest)
+        overlap = person.radius - dist
+        if overlap <= 0 or closest in contacts:
+            continue
+        contacts.append(closest)
+        # A center on the wall has no direction to push along: the normal points to the people
+        direction = scale(1 / dist, sub(person.position, closest)) if dist > 0 else wall.normal
+        approach_speed = -dot(person.velocity, direction)
+        # The wall does not move, so the person's mass cancels out of the force
+        acceleration = params.wall_stiffness * overlap + params.wall_damping * approach_speed
+        person.velocity = add(person.velocity, scale(params.dt * acceleration, direction))
 
 
 def avoid_obstacles(person: Person) -> None:
@@ -229,8 +175,9 @@ class Simulation:
         walk_to_exits(self.people)
         contacts = push_people(self.people)
         for person in self.people:
-            bounce_off_walls(person)
-            bounce_off_obstacles(person)
+            push_off_walls(person, layout.room)
+            for obstacle in layout.obstacles:
+                push_off_walls(person, obstacle)
             avoid_obstacles(person)
         self.people = move_people(self.people)
         self.steps += 1
