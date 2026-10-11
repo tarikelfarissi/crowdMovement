@@ -44,5 +44,5 @@ def draw_people(surface: pygame.Surface, people: list[Person]) -> None:
             surface,
             stress_color(person.stress),
             view.to_screen(person.position),
-            int(person.radius) * view.scale,
+            person.radius * view.scale,
         )
