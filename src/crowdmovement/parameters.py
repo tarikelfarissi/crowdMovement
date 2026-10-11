@@ -2,8 +2,8 @@ from crowdmovement.geometry import Polygon
 
 # Tunable scenario parameters
 people_count = 100
-room_width = 1000
-room_height = int(room_width / 1920 * 1080)
+room_width = 1000  # cm
+room_height = 562  # cm
 mean_mass = 70  # kg
 mean_diameter = 50  # cm
 
