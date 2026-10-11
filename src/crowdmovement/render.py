@@ -37,7 +37,7 @@ def draw_room(surface: pygame.Surface) -> None:
     for start, end in walls:
         pygame.draw.line(surface, black, view.to_pixels(start), view.to_pixels(end), wall_width)
     for polygon in layout.obstacles:
-        for wall in polygon:
+        for wall in polygon.walls:
             pygame.draw.line(
                 surface, blue, view.to_pixels(wall.start), view.to_pixels(wall.end), obstacle_width
             )

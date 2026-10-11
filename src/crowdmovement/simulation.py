@@ -46,7 +46,7 @@ def is_clear(person: Person, placed: list[Person]) -> bool:
     for polygon in layout.obstacles:
         if is_circle_in_polygon((person.position, person.radius), polygon):
             return False
-        for wall in polygon:
+        for wall in polygon.walls:
             seg = (wall.start, wall.end)
             along = project_scalar(person.position, seg)
             if (
@@ -168,7 +168,7 @@ def will_hit(person: Person, seg: Segment) -> bool:
 
 def bounce_off_obstacles(person: Person) -> None:
     for polygon in layout.obstacles:
-        for wall in polygon:
+        for wall in polygon.walls:
             seg = (wall.start, wall.end)
             theta = angle(seg)
             direction: Segment = ((0, 0), (cos(theta), sin(theta)))

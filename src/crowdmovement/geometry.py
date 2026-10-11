@@ -6,7 +6,6 @@ from typing import Self
 # TODO replace Vec and helpers with complex lib
 type Vec = tuple[float, float]
 type Segment = tuple[Vec, Vec]
-type Polygon = list[Wall]
 
 TOLERANCE = 1e-9  # cm
 
@@ -25,6 +24,14 @@ class Wall:
         d_x, d_y = sub(end, start)
         normal = scale(1 / distance(start, end), (d_y, -d_x))
         return cls(start, end, normal, dot(normal, start))
+
+
+@dataclass(frozen=True)
+class Polygon:
+    """Convex, counter-clockwise ring; an edge between two aligned vertices is a door, left open."""
+
+    walls: list[Wall]
+    doors: list[Segment]
 
 
 def norm(a: Vec) -> float:
@@ -123,18 +130,44 @@ def closest_point(pt: Vec, wall: Wall) -> Vec:
 
 
 def convex_polygon(vertices: list[Vec]) -> Polygon:
-    """Walls of a convex, counter-clockwise ring."""
+    """Build a polygon from its vertices listed counter-clockwise.
+
+    Two consecutive aligned vertices mark a door: the edge between them is left open.
+    Raises ValueError for a clockwise, concave or flat ring, a zero-length edge, or an
+    aligned vertex that does not belong to a door.
+    """
+    n = len(vertices)
     edges = list(zip(vertices, vertices[1:] + vertices[:1], strict=True))
+    lengths = [distance(a, b) for a, b in edges]
+    if min(lengths) <= TOLERANCE:
+        raise ValueError("Polygon has a zero-length edge")
+    # turns[v] is at vertex v, between edges[v - 1] and edges[v]
     turns = [
         cross(sub(b, a), sub(c, b))
-        for (a, b), (_, c) in zip(edges, edges[1:] + edges[:1], strict=True)
+        for (a, b), (_, c) in zip(edges[-1:] + edges[:-1], edges, strict=True)
     ]
-    if all(turn < 0 for turn in turns):
+    straight = [abs(turn) <= TOLERANCE for turn in turns]
+    corners = [turn for turn, flat in zip(turns, straight, strict=True) if not flat]
+    if not corners:
+        raise ValueError("Polygon must have corners")
+    if all(turn < 0 for turn in corners):
         raise ValueError("Polygon must be counter-clockwise")
-    if any(turn <= 0 for turn in turns):
+    if any(turn < 0 for turn in corners):
         raise ValueError("Polygon must be convex")
-    return [Wall.between(a, b) for a, b in edges]
+    # Aligned vertices pair up along the ring from a corner; each pair spans a door
+    is_door = [False] * n
+    first_corner = straight.index(False)
+    for k in range(n):
+        e = (first_corner + k) % n
+        is_door[e] = straight[e] and straight[(e + 1) % n] and not is_door[e - 1]
+    if any(flat and not (is_door[v - 1] or is_door[v]) for v, flat in enumerate(straight)):
+        raise ValueError("Aligned vertices must pair into doors")
+    return Polygon(
+        walls=[Wall.between(a, b) for (a, b), door in zip(edges, is_door, strict=True) if not door],
+        doors=[edge for edge, door in zip(edges, is_door, strict=True) if door],
+    )
 
 
 def is_point_in_polygon(pt: Vec, polygon: Polygon) -> bool:
-    return all(signed_distance(pt, wall) <= 0 for wall in polygon)
+    """Left of or on every wall of a counter-clockwise ring."""
+    return all(signed_distance(pt, wall) <= 0 for wall in polygon.walls)
