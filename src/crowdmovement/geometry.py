@@ -1,6 +1,5 @@
-from cmath import phase
 from dataclasses import dataclass
-from math import cos, sin, sqrt
+from math import sqrt
 from typing import Self
 
 # TODO replace Vec and helpers with complex lib
@@ -49,23 +48,10 @@ def dot(a: Vec, b: Vec) -> float:
     return b_x * a_x + a_y * b_y
 
 
-# Cross product: 3D inputs, returns the x and y components
-def cross_xy(a_3d: tuple[float, float, float], b_3d: tuple[float, float, float]) -> Vec:
-    a_x, a_y, a_z = a_3d
-    b_x, b_y, b_z = b_3d
-    return (a_y * b_z - b_y * a_z, a_z * b_x - b_z * a_x)
-
-
 def add(a: Vec, b: Vec) -> Vec:
     a_x, a_y = a
     b_x, b_y = b
     return (a_x + b_x, a_y + b_y)
-
-
-# Angle between the horizontal axis and the segment
-def angle(seg: Segment) -> float:
-    (a_x, a_y), (b_x, b_y) = seg
-    return phase(complex(b_x - a_x, b_y - a_y))
 
 
 def sub(a: Vec, b: Vec) -> Vec:
@@ -75,41 +61,6 @@ def sub(a: Vec, b: Vec) -> Vec:
 def scale(k: float, a: Vec) -> Vec:
     x, y = a
     return (k * x, k * y)
-
-
-def segment_length(seg: Segment) -> float:
-    (a_x, a_y), (b_x, b_y) = seg
-    return distance((a_x, a_y), (b_x, b_y))
-
-
-# Signed distance from seg[0] to the projection of pt onto the segment's line
-def project_scalar(pt: Vec, seg: Segment) -> float:
-    theta = angle(seg)
-    direction = (cos(theta), sin(theta))
-    offset = sub(pt, seg[0])
-    return dot(direction, offset)
-
-
-def project_point(pt: Vec, seg: Segment) -> Vec:
-    theta = angle(seg)
-    direction = (cos(theta), sin(theta))
-    offset = sub(pt, seg[0])
-    return add(seg[0], scale(dot(direction, offset), direction))
-
-
-def distance_to_line(pt: Vec, seg: Segment) -> float:
-    return norm(sub(pt, project_point(pt, seg)))
-
-
-def reflect(pt: Vec, seg: Segment) -> Vec:
-    projection = project_point(pt, seg)
-    residual = sub(pt, projection)
-    return add(scale(-1, residual), projection)
-
-
-def normal_vector(seg: Segment) -> Vec:
-    theta = angle(seg)
-    return cross_xy((0, 0, 1), (cos(theta), sin(theta), 0))  # normal direction
 
 
 def cross(a: Vec, b: Vec) -> float:
