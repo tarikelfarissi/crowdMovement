@@ -5,15 +5,18 @@ from crowdmovement import layout
 from crowdmovement import parameters as params
 from crowdmovement.contact import Contact
 from crowdmovement.geometry import (
+    Edge,
     Polygon,
     Vec,
     add,
     closest_point,
+    closest_point_inset,
     distance,
     dot,
     is_point_in_polygon,
     norm,
     scale,
+    signed_distance,
     sub,
 )
 from crowdmovement.person import Person
@@ -126,18 +129,20 @@ def avoid_obstacles(person: Person) -> None:
             person.velocity = (v_x + params.dodge_obstacles_force, v_y)
 
 
+def has_left(person: Person) -> bool:
+    """Whether the person is far enough past a door to count as outside."""
+    return any(
+        signed_distance(person.position, door) <= -params.distance_outside for door in layout.doors
+    )
+
+
 def move_people(people: list[Person]) -> list[Person]:
-    """Advance everyone by one step and drop those who left the simulated area."""
+    """Advance everyone by one step and drop those who went through a door."""
     next_people: list[Person] = []
     for person in people:
-        (x, y) = person.position
-        if (
-            x <= 0
-            or x >= layout.room_width
-            or y <= 0
-            or y >= layout.room_height + 2 * params.mean_diameter
-        ):
+        if has_left(person):
             continue
+        (x, y) = person.position
         (v_x, v_y) = person.velocity
         stress = max(0, min(person.stress - params.stress_decay * params.dt, params.max_stress))
         next_people.append(
@@ -148,14 +153,23 @@ def move_people(people: list[Person]) -> list[Person]:
     return next_people
 
 
+def closest_door(position: Vec) -> Edge:
+    return min(layout.doors, key=lambda door: distance(position, closest_point(position, door)))
+
+
+def exit_direction(person: Person, door: Edge) -> Vec:
+    """Toward the closest point of the door the body fits through; straight on once past it."""
+    if signed_distance(person.position, door) > 0:
+        target = closest_point_inset(person.position, door, person.radius)
+        to_target = sub(target, person.position)
+        return scale(1 / norm(to_target), to_target)
+    return scale(-1, door.normal)
+
+
 def walk_to_exits(people: list[Person]) -> None:
     for person in people:
-        desired: Vec = (0.0, 0.0)
-        for exit_x, exit_y in layout.exits:
-            to_exit = sub((exit_x, exit_y), person.position)
-            # +1 avoids dividing by zero at the exit
-            dist = distance(person.position, (exit_x, exit_y)) + 1
-            desired = add(desired, scale(params.desired_speed / dist, to_exit))
+        door = closest_door(person.position)
+        desired = scale(params.desired_speed, exit_direction(person, door))
         acceleration = scale(
             params.max_acceleration / params.desired_speed, sub(desired, person.velocity)
         )

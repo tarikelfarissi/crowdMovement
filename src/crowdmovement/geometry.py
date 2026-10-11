@@ -134,6 +134,18 @@ def closest_point(pt: Vec, edge: Edge) -> Vec:
     return add(edge.start, scale(along, span))
 
 
+def closest_point_inset(pt: Vec, edge: Edge, inset: float) -> Vec:
+    """Closest point of the edge kept at least inset away from its vertices.
+
+    The edge must be longer than twice the inset.
+    """
+    span = sub(edge.end, edge.start)
+    length = norm(span)
+    along = dot(sub(pt, edge.start), span) / (length * length)
+    along = min(1 - inset / length, max(inset / length, along))
+    return add(edge.start, scale(along, span))
+
+
 def convex_polygon(vertices: list[Vec]) -> Polygon:
     """Build a polygon from its vertices, listed with the people on the right of each edge.
 
