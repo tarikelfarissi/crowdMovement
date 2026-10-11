@@ -11,7 +11,7 @@ fps = int(1 / params.dt)
 
 def game_loop() -> tuple[Simulation, list[list[float]]]:
     pygame.init()
-    window = pygame.display.set_mode(window_size)
+    window = pygame.display.set_mode(window_size, pygame.RESIZABLE)
     pygame.display.set_caption("Simulation")
     clock = pygame.time.Clock()
     simulation = Simulation(place_people())
