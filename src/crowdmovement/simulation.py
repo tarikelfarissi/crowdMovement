@@ -86,8 +86,9 @@ def push_people(people: list[Person]) -> list[Contact]:
         contact.other.velocity = add(
             contact.other.velocity, scale(params.dt / contact.other.mass, contact.force)
         )
-        contact.person.stress += params.people_stress * params.dt
-        contact.other.stress += params.people_stress * params.dt
+        stress = params.stress_per_force * norm(contact.force) * params.dt
+        contact.person.stress += stress
+        contact.other.stress += stress
     return contacts
 
 
@@ -107,9 +108,12 @@ def push_off_walls(person: Person, polygon: Polygon) -> None:
         # A center on the wall has no direction to push along: the normal points to the people
         direction = scale(1 / dist, sub(person.position, closest)) if dist > 0 else wall.normal
         approach_speed = -dot(person.velocity, direction)
-        # The wall does not move, so the person's mass cancels out of the force
-        acceleration = params.wall_stiffness * overlap + params.wall_damping * approach_speed
-        person.velocity = add(person.velocity, scale(params.dt * acceleration, direction))
+        magnitude = person.mass * (
+            params.wall_stiffness * overlap + params.wall_damping * approach_speed
+        )
+        force = scale(magnitude, direction)
+        person.velocity = add(person.velocity, scale(params.dt / person.mass, force))
+        person.stress += params.stress_per_force * norm(force) * params.dt
 
 
 def avoid_obstacles(person: Person) -> None:

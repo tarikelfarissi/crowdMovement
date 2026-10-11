@@ -39,5 +39,18 @@ def test_untouched_when_clear() -> None:
     assert person.velocity == (3, 4)
 
 
+def test_stress_grows_with_the_contact_force() -> None:
+    person = Person((person_radius() - OVERLAP, 300))
+    push_off_walls(person, layout.room)
+    force = person.mass * params.wall_stiffness * OVERLAP
+    assert person.stress == pytest.approx(params.stress_per_force * force * params.dt)
+
+
+def test_no_stress_when_clear() -> None:
+    person = Person((300, 300))
+    push_off_walls(person, layout.room)
+    assert person.stress == 0
+
+
 def person_radius() -> float:
     return Person((0, 0)).radius
