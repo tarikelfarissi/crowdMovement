@@ -22,6 +22,6 @@ class View:
         top = (height - params.room_height * scale) / 2
         return cls(scale, left, top)
 
-    def to_screen(self, point: Vec) -> Vec:
+    def to_pixels(self, point: Vec) -> Vec:
         x, y = point
         return (x * self.scale + self.left, y * self.scale + self.top)

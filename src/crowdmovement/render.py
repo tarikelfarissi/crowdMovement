@@ -31,10 +31,10 @@ def draw_room(surface: pygame.Surface) -> None:
         ((gap_right, height), (width, height)),
     ]
     for start, end in walls:
-        pygame.draw.line(surface, black, view.to_screen(start), view.to_screen(end), 3)
+        pygame.draw.line(surface, black, view.to_pixels(start), view.to_pixels(end), 3)
     for polygon in params.obstacles:
         for start, end in polygon:
-            pygame.draw.line(surface, blue, view.to_screen(start), view.to_screen(end), 5)
+            pygame.draw.line(surface, blue, view.to_pixels(start), view.to_pixels(end), 5)
 
 
 def draw_people(surface: pygame.Surface, people: list[Person]) -> None:
@@ -43,6 +43,6 @@ def draw_people(surface: pygame.Surface, people: list[Person]) -> None:
         pygame.draw.circle(
             surface,
             stress_color(person.stress),
-            view.to_screen(person.position),
+            view.to_pixels(person.position),
             person.radius * view.scale,
         )

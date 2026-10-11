@@ -12,7 +12,7 @@ from crowdmovement.view import View
 
 
 def pixel(surface: pygame.Surface, point: Vec) -> tuple[int, int, int]:
-    x, y = View.fit(surface.get_size()).to_screen(point)
+    x, y = View.fit(surface.get_size()).to_pixels(point)
     r, g, b, _ = surface.get_at((int(x), int(y)))
     return (r, g, b)
 
