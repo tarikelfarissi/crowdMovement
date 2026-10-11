@@ -8,6 +8,8 @@ type Vec = tuple[float, float]
 type Segment = tuple[Vec, Vec]
 type Polygon = list[Wall]
 
+TOLERANCE = 1e-9  # cm
+
 
 @dataclass(frozen=True)
 class Wall:

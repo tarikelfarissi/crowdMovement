@@ -7,12 +7,10 @@ from types import ModuleType
 import pytest
 
 from crowdmovement import layout
-from crowdmovement.geometry import Polygon, Vec
+from crowdmovement.geometry import TOLERANCE, Polygon, Vec
 from crowdmovement.person import Person
 
 SEEDS = range(10)
-# Touching discs are fine; only penetration beyond float noise is an overlap
-OVERLAP_TOLERANCE = 1e-9  # cm
 
 
 @pytest.fixture
@@ -56,7 +54,7 @@ def test_people_do_not_overlap(simulation: ModuleType, seed: int) -> None:
         for i, a in enumerate(people)
         for j, b in enumerate(people[i + 1 :], start=i + 1)
         if a.radius + b.radius - hypot(a.position[0] - b.position[0], a.position[1] - b.position[1])
-        > OVERLAP_TOLERANCE
+        > TOLERANCE
     ]
     assert overlaps == []
 
