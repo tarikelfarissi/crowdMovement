@@ -6,11 +6,11 @@ from crowdmovement import layout
 from crowdmovement import parameters as params
 from crowdmovement.contact import Contact
 from crowdmovement.geometry import (
-    Polygon,
     Segment,
     Vec,
     add,
     angle,
+    closest_point,
     distance,
     distance_to_line,
     dot,
@@ -27,32 +27,15 @@ from crowdmovement.geometry import (
 from crowdmovement.person import Person
 
 
-def is_circle_in_polygon(circle: tuple[Vec, float], polygon: Polygon) -> bool:
-    center, radius = circle
-    (x, y) = center
-    return (
-        is_point_in_polygon((x + radius, y), polygon)
-        or is_point_in_polygon((x - radius, y), polygon)
-        or is_point_in_polygon((x, y + radius), polygon)
-        or is_point_in_polygon((x, y - radius), polygon)
-        or is_point_in_polygon((x, y), polygon)
-    )
-
-
 def is_clear(person: Person, placed: list[Person]) -> bool:
     """Whether the person overlaps nobody and keeps clear of every obstacle."""
     if any(in_contact(person, other) for other in placed):
         return False
     for polygon in layout.obstacles:
-        if is_circle_in_polygon((person.position, person.radius), polygon):
+        if is_point_in_polygon(person.position, polygon):
             return False
         for wall in polygon.walls:
-            seg = (wall.start, wall.end)
-            along = project_scalar(person.position, seg)
-            if (
-                distance_to_line(person.position, seg) <= person.radius
-                and -1.5 * person.radius <= along <= 1.5 * person.radius + segment_length(seg)
-            ):
+            if distance(person.position, closest_point(person.position, wall)) <= person.radius:
                 return False
     return True
 
