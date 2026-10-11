@@ -11,7 +11,7 @@ TOLERANCE = 1e-9  # cm
 
 
 @dataclass(frozen=True)
-class Wall:
+class Edge:
     """Oriented segment with its unit normal on the right: outward for a counter-clockwise ring."""
 
     start: Vec
@@ -30,7 +30,7 @@ class Wall:
 class Polygon:
     """Convex, counter-clockwise ring; an edge between two aligned vertices is a door, left open."""
 
-    walls: list[Wall]
+    walls: list[Edge]
     doors: list[Segment]
 
 
@@ -118,15 +118,15 @@ def cross(a: Vec, b: Vec) -> float:
     return a_x * b_y - a_y * b_x
 
 
-def signed_distance(pt: Vec, wall: Wall) -> float:
-    """Distance to the wall's line, positive on the normal's side."""
-    return dot(pt, wall.normal) - wall.offset
+def signed_distance(pt: Vec, edge: Edge) -> float:
+    """Distance to the edge's line, positive on the normal's side."""
+    return dot(pt, edge.normal) - edge.offset
 
 
-def closest_point(pt: Vec, wall: Wall) -> Vec:
-    span = sub(wall.end, wall.start)
-    along = dot(sub(pt, wall.start), span) / dot(span, span)
-    return add(wall.start, scale(min(1, max(0, along)), span))
+def closest_point(pt: Vec, edge: Edge) -> Vec:
+    span = sub(edge.end, edge.start)
+    along = dot(sub(pt, edge.start), span) / dot(span, span)
+    return add(edge.start, scale(min(1, max(0, along)), span))
 
 
 def convex_polygon(vertices: list[Vec]) -> Polygon:
@@ -163,7 +163,7 @@ def convex_polygon(vertices: list[Vec]) -> Polygon:
     if any(flat and not (is_door[v - 1] or is_door[v]) for v, flat in enumerate(straight)):
         raise ValueError("Aligned vertices must pair into doors")
     return Polygon(
-        walls=[Wall.between(a, b) for (a, b), door in zip(edges, is_door, strict=True) if not door],
+        walls=[Edge.between(a, b) for (a, b), door in zip(edges, is_door, strict=True) if not door],
         doors=[edge for edge, door in zip(edges, is_door, strict=True) if door],
     )
 

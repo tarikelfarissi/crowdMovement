@@ -3,9 +3,9 @@
 import pytest
 
 from crowdmovement.geometry import (
+    Edge,
     Polygon,
     Segment,
-    Wall,
     closest_point,
     convex_polygon,
     is_point_in_polygon,
@@ -76,14 +76,14 @@ def test_normal_points_outward() -> None:
 
 
 def test_signed_distance_is_positive_outside() -> None:
-    bottom = Wall.between((0, 0), (10, 0))
+    bottom = Edge.between((0, 0), (10, 0))
     assert signed_distance((5, -3), bottom) == 3
     assert signed_distance((5, 4), bottom) == -4
     assert signed_distance((42, 0), bottom) == 0
 
 
 def test_closest_point_is_clamped_to_the_wall() -> None:
-    bottom = Wall.between((0, 0), (10, 0))
+    bottom = Edge.between((0, 0), (10, 0))
     assert closest_point((4, -3), bottom) == (4, 0)
     assert closest_point((-5, 2), bottom) == (0, 0)
     assert closest_point((12, 2), bottom) == (10, 0)
