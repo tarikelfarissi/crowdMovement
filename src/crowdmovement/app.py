@@ -2,15 +2,16 @@ import pygame
 
 from crowdmovement import parameters as params
 from crowdmovement.collisions import new_collision_grid, record_collisions
-from crowdmovement.render import draw_people, draw_room, screen_height, screen_width
+from crowdmovement.render import draw_people, draw_room
 from crowdmovement.simulation import Simulation, place_people
 
+window_size = (1920, 1080)
 fps = int(1 / params.dt)
 
 
 def game_loop() -> tuple[Simulation, list[list[float]]]:
     pygame.init()
-    window = pygame.display.set_mode((screen_width, screen_height))
+    window = pygame.display.set_mode(window_size)
     pygame.display.set_caption("Simulation")
     clock = pygame.time.Clock()
     simulation = Simulation(place_people())
