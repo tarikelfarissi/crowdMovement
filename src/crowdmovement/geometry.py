@@ -1,10 +1,28 @@
 from cmath import phase
+from dataclasses import dataclass
 from math import cos, sin, sqrt
+from typing import Self
 
 # TODO replace Vec and helpers with complex lib
 type Vec = tuple[float, float]
 type Segment = tuple[Vec, Vec]
-type Polygon = list[Segment]
+type Polygon = list[Wall]
+
+
+@dataclass(frozen=True)
+class Wall:
+    """Oriented segment with its unit normal on the right: outward for a counter-clockwise ring."""
+
+    start: Vec
+    end: Vec
+    normal: Vec
+    offset: float
+
+    @classmethod
+    def between(cls, start: Vec, end: Vec) -> Self:
+        d_x, d_y = sub(end, start)
+        normal = scale(1 / distance(start, end), (d_y, -d_x))
+        return cls(start, end, normal, dot(normal, start))
 
 
 def norm(a: Vec) -> float:
@@ -91,8 +109,19 @@ def cross(a: Vec, b: Vec) -> float:
     return a_x * b_y - a_y * b_x
 
 
+def signed_distance(pt: Vec, wall: Wall) -> float:
+    """Distance to the wall's line, positive on the normal's side."""
+    return dot(pt, wall.normal) - wall.offset
+
+
+def closest_point(pt: Vec, wall: Wall) -> Vec:
+    span = sub(wall.end, wall.start)
+    along = dot(sub(pt, wall.start), span) / dot(span, span)
+    return add(wall.start, scale(min(1, max(0, along)), span))
+
+
 def convex_polygon(vertices: list[Vec]) -> Polygon:
-    """Edges of a convex, counter-clockwise ring."""
+    """Walls of a convex, counter-clockwise ring."""
     edges = list(zip(vertices, vertices[1:] + vertices[:1], strict=True))
     turns = [
         cross(sub(b, a), sub(c, b))
@@ -102,9 +131,8 @@ def convex_polygon(vertices: list[Vec]) -> Polygon:
         raise ValueError("Polygon must be counter-clockwise")
     if any(turn <= 0 for turn in turns):
         raise ValueError("Polygon must be convex")
-    return edges
+    return [Wall.between(a, b) for a, b in edges]
 
 
 def is_point_in_polygon(pt: Vec, polygon: Polygon) -> bool:
-    """Left of or on every edge of a counter-clockwise ring."""
-    return all(cross(sub(b, a), sub(pt, a)) >= 0 for a, b in polygon)
+    return all(signed_distance(pt, wall) <= 0 for wall in polygon)
