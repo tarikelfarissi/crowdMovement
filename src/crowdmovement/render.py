@@ -35,7 +35,7 @@ def draw_room(surface: pygame.Surface) -> None:
     pygame.draw.line(surface, black, room_rect.topleft, room_rect.topright, 3)
     pygame.draw.line(surface, black, room_rect.topright, room_rect.bottomright, 3)
     pygame.draw.line(surface, black, room_rect.bottomleft, exit_left, 3)
-    pygame.draw.line(surface, blue, exit_right, room_rect.bottomright, 3)
+    pygame.draw.line(surface, black, exit_right, room_rect.bottomright, 3)
     for polygon in params.obstacles:
         for start, end in polygon:
             pygame.draw.line(surface, blue, to_screen(start), to_screen(end), 5)
