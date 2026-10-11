@@ -124,9 +124,14 @@ def signed_distance(pt: Vec, edge: Edge) -> float:
 
 
 def closest_point(pt: Vec, edge: Edge) -> Vec:
+    """Closest point of the edge: one of its vertices when the projection falls outside it."""
     span = sub(edge.end, edge.start)
     along = dot(sub(pt, edge.start), span) / dot(span, span)
-    return add(edge.start, scale(min(1, max(0, along)), span))
+    if along <= 0:
+        return edge.start
+    if along >= 1:
+        return edge.end
+    return add(edge.start, scale(along, span))
 
 
 def convex_polygon(vertices: list[Vec]) -> Polygon:
