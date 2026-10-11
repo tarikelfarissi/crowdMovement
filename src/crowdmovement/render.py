@@ -9,6 +9,8 @@ from crowdmovement.view import View
 white = (255, 255, 255)
 black = (0, 0, 0)
 blue = (0, 0, 200)
+wall_width = 3  # px
+obstacle_width = 5  # px
 room_size = (params.room_width, params.room_height)
 
 
@@ -32,10 +34,12 @@ def draw_room(surface: pygame.Surface) -> None:
         ((gap_right, height), (width, height)),
     ]
     for start, end in walls:
-        pygame.draw.line(surface, black, view.to_pixels(start), view.to_pixels(end), 3)
+        pygame.draw.line(surface, black, view.to_pixels(start), view.to_pixels(end), wall_width)
     for polygon in params.obstacles:
         for start, end in polygon:
-            pygame.draw.line(surface, blue, view.to_pixels(start), view.to_pixels(end), 5)
+            pygame.draw.line(
+                surface, blue, view.to_pixels(start), view.to_pixels(end), obstacle_width
+            )
 
 
 def draw_people(surface: pygame.Surface, people: list[Person]) -> None:
