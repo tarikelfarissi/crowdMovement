@@ -13,6 +13,7 @@ from crowdmovement.geometry import (
     distance,
     distance_to_line,
     dot,
+    is_point_in_polygon,
     norm,
     normal_vector,
     project_point,
@@ -23,35 +24,6 @@ from crowdmovement.geometry import (
     sub,
 )
 from crowdmovement.person import Person
-
-# Works with any polygon
-
-
-def is_point_in_polygon(pt: Vec, polygon: Polygon) -> bool:
-    x, y = pt
-    n = len(polygon)
-    crossings_v = 0
-    crossings_h = 0
-    normals = [normal_vector(polygon[i]) for i in range(n)]
-    for i in range(n):
-        pt0 = (x, -params.ray_offset)
-        pt1 = (x, y)
-        # opposite signs: the ray crosses this edge
-        if (
-            dot(sub(pt0, project_point(pt0, polygon[i])), normals[i])
-            * dot(sub(pt1, project_point(pt1, polygon[i])), normals[i])
-            < 0
-        ):
-            crossings_v += 1
-        pt0 = (-params.ray_offset, y)
-        # opposite signs: the ray crosses this edge
-        if (
-            dot(sub(pt0, project_point(pt0, polygon[i])), normals[i])
-            * dot(sub(pt1, project_point(pt1, polygon[i])), normals[i])
-            < 0
-        ):
-            crossings_h += 1
-    return crossings_v % 2 == 1 and crossings_h % 2 == 1
 
 
 def is_circle_in_polygon(circle: tuple[Vec, float], polygon: Polygon) -> bool:

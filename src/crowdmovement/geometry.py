@@ -83,3 +83,28 @@ def reflect(pt: Vec, seg: Segment) -> Vec:
 def normal_vector(seg: Segment) -> Vec:
     theta = angle(seg)
     return cross_xy((0, 0, 1), (cos(theta), sin(theta), 0))  # normal direction
+
+
+def cross(a: Vec, b: Vec) -> float:
+    a_x, a_y = a
+    b_x, b_y = b
+    return a_x * b_y - a_y * b_x
+
+
+def convex_polygon(vertices: list[Vec]) -> Polygon:
+    """Edges of a convex, counter-clockwise ring."""
+    edges = list(zip(vertices, vertices[1:] + vertices[:1], strict=True))
+    turns = [
+        cross(sub(b, a), sub(c, b))
+        for (a, b), (_, c) in zip(edges, edges[1:] + edges[:1], strict=True)
+    ]
+    if all(turn < 0 for turn in turns):
+        raise ValueError("Polygon must be counter-clockwise")
+    if any(turn <= 0 for turn in turns):
+        raise ValueError("Polygon must be convex")
+    return edges
+
+
+def is_point_in_polygon(pt: Vec, polygon: Polygon) -> bool:
+    """Left of or on every edge of a counter-clockwise ring."""
+    return all(cross(sub(b, a), sub(pt, a)) >= 0 for a, b in polygon)
