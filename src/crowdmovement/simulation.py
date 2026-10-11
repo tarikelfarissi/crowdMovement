@@ -1,6 +1,6 @@
 from dataclasses import dataclass
 from itertools import combinations
-from math import cos, sin, sqrt
+from math import cos, sin
 
 from crowdmovement import parameters as params
 from crowdmovement.contact import Contact
@@ -13,6 +13,7 @@ from crowdmovement.geometry import (
     distance,
     distance_to_line,
     dot,
+    norm,
     normal_vector,
     project_point,
     project_scalar,
@@ -250,7 +251,7 @@ def walk_to_exits(people: list[Person]) -> None:
         acceleration = scale(
             params.max_acceleration / params.desired_speed, sub(desired, person.velocity)
         )
-        magnitude = sqrt(dot(acceleration, acceleration))
+        magnitude = norm(acceleration)
         if magnitude > params.max_acceleration:
             acceleration = scale(params.max_acceleration / magnitude, acceleration)
         person.velocity = add(person.velocity, scale(params.dt, acceleration))
