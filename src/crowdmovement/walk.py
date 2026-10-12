@@ -6,11 +6,11 @@ from crowdmovement.geometry import (
     add,
     closest_point,
     closest_point_inset,
-    distance,
     dot,
     norm,
     scale,
     signed_distance,
+    squared_distance,
     sub,
 )
 from crowdmovement.person import Person
@@ -18,7 +18,9 @@ from crowdmovement.walls import Push
 
 
 def closest_door(position: Vec) -> Edge:
-    return min(layout.doors, key=lambda door: distance(position, closest_point(position, door)))
+    return min(
+        layout.doors, key=lambda door: squared_distance(position, closest_point(position, door))
+    )
 
 
 def along_wall(position: Vec, wish: Vec, push: Push) -> Vec:
@@ -29,7 +31,9 @@ def along_wall(position: Vec, wish: Vec, push: Push) -> Vec:
     along = (-push.direction[1], push.direction[0])
     lean = dot(wish, along)
     if lean == 0:
-        nearer_end = min(push.wall.start, push.wall.end, key=lambda end: distance(position, end))
+        nearer_end = min(
+            push.wall.start, push.wall.end, key=lambda end: squared_distance(position, end)
+        )
         lean = dot(sub(nearer_end, position), along)
     return along if lean >= 0 else scale(-1, along)
 

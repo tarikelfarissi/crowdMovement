@@ -42,6 +42,14 @@ def distance(a: Vec, b: Vec) -> float:
     return norm(sub(a, b))
 
 
+def squared_distance(a: Vec, b: Vec) -> float:
+    a_x, a_y = a
+    b_x, b_y = b
+    d_x = a_x - b_x
+    d_y = a_y - b_y
+    return d_x * d_x + d_y * d_y
+
+
 def dot(a: Vec, b: Vec) -> float:
     a_x, a_y = a
     b_x, b_y = b
