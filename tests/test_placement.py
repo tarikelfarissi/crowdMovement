@@ -14,15 +14,15 @@ SEEDS = range(10)
 
 
 @pytest.fixture
-def simulation() -> ModuleType:
-    import crowdmovement.placement as sim
+def placement() -> ModuleType:
+    import crowdmovement.placement
 
-    return sim
+    return crowdmovement.placement
 
 
-def placed(sim: ModuleType, seed: int) -> list[Person]:
+def placed(placement: ModuleType, seed: int) -> list[Person]:
     random.seed(seed)
-    return sim.place_people()
+    return placement.place_people()
 
 
 def segment_distance(p: Vec, a: Vec, b: Vec) -> float:
@@ -47,8 +47,8 @@ def inside(p: Vec, polygon: Polygon) -> bool:
 
 
 @pytest.mark.parametrize("seed", SEEDS)
-def test_people_do_not_overlap(simulation: ModuleType, seed: int) -> None:
-    people = placed(simulation, seed)
+def test_people_do_not_overlap(placement: ModuleType, seed: int) -> None:
+    people = placed(placement, seed)
     overlaps = [
         (i, j)
         for i, a in enumerate(people)
@@ -60,11 +60,10 @@ def test_people_do_not_overlap(simulation: ModuleType, seed: int) -> None:
 
 
 @pytest.mark.parametrize("seed", SEEDS)
-def test_people_are_inside_the_room(simulation: ModuleType, seed: int) -> None:
-    sim = simulation
+def test_people_are_inside_the_room(placement: ModuleType, seed: int) -> None:
     outside = [
         (x, y, p.radius)
-        for p in placed(sim, seed)
+        for p in placed(placement, seed)
         for x, y in [p.position]
         if not (
             p.radius <= x <= layout.room_width - p.radius
@@ -75,10 +74,10 @@ def test_people_are_inside_the_room(simulation: ModuleType, seed: int) -> None:
 
 
 @pytest.mark.parametrize("seed", SEEDS)
-def test_people_are_clear_of_obstacles(simulation: ModuleType, seed: int) -> None:
+def test_people_are_clear_of_obstacles(placement: ModuleType, seed: int) -> None:
     blocked = [
         p.position
-        for p in placed(simulation, seed)
+        for p in placed(placement, seed)
         for polygon in layout.obstacles
         if inside(p.position, polygon)
         or any(segment_distance(p.position, a, b) <= p.radius for a, b in segments(polygon))
@@ -86,20 +85,20 @@ def test_people_are_clear_of_obstacles(simulation: ModuleType, seed: int) -> Non
     assert blocked == []
 
 
-def test_a_body_is_clear_when_farther_than_its_radius_from_a_corner(simulation: ModuleType) -> None:
+def test_a_body_is_clear_when_farther_than_its_radius_from_a_corner(placement: ModuleType) -> None:
     corner_x, corner_y = layout.obstacles[0].walls[0].start
     radius = Person((0, 0)).radius
     person = Person((corner_x - 0.5 * radius, corner_y - 1.2 * radius), radius)
-    assert simulation.is_clear(person, [])
+    assert placement.is_clear(person, [])
 
 
-def test_a_body_is_blocked_when_touching_a_corner(simulation: ModuleType) -> None:
+def test_a_body_is_blocked_when_touching_a_corner(placement: ModuleType) -> None:
     corner_x, corner_y = layout.obstacles[0].walls[0].start
     radius = Person((0, 0)).radius
     person = Person((corner_x - 0.6 * radius, corner_y - 0.6 * radius), radius)
-    assert not simulation.is_clear(person, [])
+    assert not placement.is_clear(person, [])
 
 
-def test_a_body_is_blocked_inside_an_obstacle(simulation: ModuleType) -> None:
+def test_a_body_is_blocked_inside_an_obstacle(placement: ModuleType) -> None:
     (ax, ay), (bx, by) = layout.obstacles[0].walls[0].start, layout.obstacles[0].walls[1].end
-    assert not simulation.is_clear(Person(((ax + bx) / 2, (ay + by) / 2)), [])
+    assert not placement.is_clear(Person(((ax + bx) / 2, (ay + by) / 2)), [])
