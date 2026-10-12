@@ -1,7 +1,17 @@
 from dataclasses import dataclass
 
 from crowdmovement import parameters as params
-from crowdmovement.geometry import Edge, Polygon, Vec, closest_point, distance, dot, scale, sub
+from crowdmovement.geometry import (
+    Edge,
+    Polygon,
+    Vec,
+    closest_point,
+    distance,
+    dot,
+    scale,
+    signed_distance,
+    sub,
+)
 from crowdmovement.person import Person
 
 
@@ -21,6 +31,9 @@ def push_off_walls(person: Person, polygon: Polygon) -> list[Push]:
     contacts: list[Vec] = []
     pushes: list[Push] = []
     for wall in polygon.walls:
+        # The wall is never closer than its line
+        if abs(signed_distance(person.position, wall)) >= person.radius:
+            continue
         closest = closest_point(person.position, wall)
         dist = distance(person.position, closest)
         overlap = person.radius - dist
