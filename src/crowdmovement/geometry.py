@@ -17,12 +17,15 @@ class Edge:
     end: Vec
     normal: Vec
     offset: float
+    span: Vec
+    squared_length: float
 
     @classmethod
     def between(cls, start: Vec, end: Vec) -> Self:
-        d_x, d_y = sub(end, start)
+        span = sub(end, start)
+        d_x, d_y = span
         normal = scale(1 / distance(start, end), (d_y, -d_x))
-        return cls(start, end, normal, dot(normal, start))
+        return cls(start, end, normal, dot(normal, start), span, dot(span, span))
 
 
 @dataclass(frozen=True)
@@ -35,11 +38,19 @@ class Polygon:
 
 def norm(a: Vec) -> float:
     x, y = a
-    return sqrt(x**2 + y**2)
+    return sqrt(x * x + y * y)
 
 
 def distance(a: Vec, b: Vec) -> float:
-    return norm(sub(a, b))
+    return sqrt(squared_distance(a, b))
+
+
+def squared_distance(a: Vec, b: Vec) -> float:
+    a_x, a_y = a
+    b_x, b_y = b
+    d_x = a_x - b_x
+    d_y = a_y - b_y
+    return d_x * d_x + d_y * d_y
 
 
 def dot(a: Vec, b: Vec) -> float:
@@ -55,7 +66,9 @@ def add(a: Vec, b: Vec) -> Vec:
 
 
 def sub(a: Vec, b: Vec) -> Vec:
-    return add(a, scale(-1, b))
+    a_x, a_y = a
+    b_x, b_y = b
+    return (a_x - b_x, a_y - b_y)
 
 
 def scale(k: float, a: Vec) -> Vec:
@@ -76,13 +89,12 @@ def signed_distance(pt: Vec, edge: Edge) -> float:
 
 def closest_point(pt: Vec, edge: Edge) -> Vec:
     """Closest point of the edge: one of its vertices when the projection falls outside it."""
-    span = sub(edge.end, edge.start)
-    along = dot(sub(pt, edge.start), span) / dot(span, span)
+    along = dot(sub(pt, edge.start), edge.span) / edge.squared_length
     if along <= 0:
         return edge.start
     if along >= 1:
         return edge.end
-    return add(edge.start, scale(along, span))
+    return add(edge.start, scale(along, edge.span))
 
 
 def closest_point_inset(pt: Vec, edge: Edge, inset: float) -> Vec:
@@ -90,11 +102,10 @@ def closest_point_inset(pt: Vec, edge: Edge, inset: float) -> Vec:
 
     The edge must be longer than twice the inset.
     """
-    span = sub(edge.end, edge.start)
-    length = norm(span)
-    along = dot(sub(pt, edge.start), span) / (length * length)
+    length = sqrt(edge.squared_length)
+    along = dot(sub(pt, edge.start), edge.span) / edge.squared_length
     along = min(1 - inset / length, max(inset / length, along))
-    return add(edge.start, scale(along, span))
+    return add(edge.start, scale(along, edge.span))
 
 
 def convex_polygon(vertices: list[Vec]) -> Polygon:

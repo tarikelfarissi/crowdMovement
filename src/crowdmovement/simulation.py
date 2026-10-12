@@ -18,19 +18,10 @@ def has_left(person: Person) -> bool:
 
 def move_people(people: list[Person]) -> list[Person]:
     """Advance everyone by one step and drop those who went through a door."""
-    next_people: list[Person] = []
-    for person in people:
-        if has_left(person):
-            continue
-        (x, y) = person.position
-        (v_x, v_y) = person.velocity
-        stress = max(0, min(person.stress - params.stress_decay * params.dt, params.max_stress))
-        next_people.append(
-            Person(
-                (x + v_x * params.dt, y + v_y * params.dt), person.radius, person.velocity, stress
-            )
-        )
-    return next_people
+    remaining = [person for person in people if not has_left(person)]
+    for person in remaining:
+        person.move()
+    return remaining
 
 
 @dataclass

@@ -2,7 +2,12 @@
 
 from crowdmovement.collisions import cell_size, new_collision_grid, record_collisions
 from crowdmovement.contact import Contact
+from crowdmovement.geometry import Vec
 from crowdmovement.person import Person
+
+
+def contact_at(point: Vec) -> Contact:
+    return Contact(Person(point), Person(point), (3, 4), point)
 
 
 def test_sums_contact_forces_in_their_cell() -> None:
@@ -10,13 +15,9 @@ def test_sums_contact_forces_in_their_cell() -> None:
     record_collisions(
         grid,
         [
-            Contact(Person((0, 0)), Person((0, 0)), (3, 4)),
-            Contact(
-                Person((cell_size - 0.1, cell_size - 0.1)),
-                Person((cell_size - 0.1, cell_size - 0.1)),
-                (3, 4),
-            ),
-            Contact(Person((cell_size, 2 * cell_size)), Person((cell_size, 2 * cell_size)), (3, 4)),
+            contact_at((0, 0)),
+            contact_at((cell_size - 0.1, cell_size - 0.1)),
+            contact_at((cell_size, 2 * cell_size)),
         ],
     )
     assert grid[0][0] == 10
