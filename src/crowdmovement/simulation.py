@@ -83,9 +83,7 @@ def push_off_walls(person: Person, polygon: Polygon) -> list[Push]:
         magnitude = person.mass * (
             params.wall_stiffness * overlap + params.wall_damping * approach_speed
         )
-        force = scale(magnitude, direction)
-        person.velocity = add(person.velocity, scale(params.dt / person.mass, force))
-        person.stress += params.stress_per_force * norm(force) * params.dt
+        person.apply_force(scale(magnitude, direction))
         pushes.append(Push(direction, wall))
     return pushes
 

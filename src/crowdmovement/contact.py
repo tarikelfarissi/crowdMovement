@@ -2,7 +2,7 @@ from dataclasses import dataclass
 from itertools import combinations
 
 from crowdmovement import parameters as params
-from crowdmovement.geometry import Vec, add, distance, dot, norm, scale, sub
+from crowdmovement.geometry import Vec, add, distance, dot, scale, sub
 from crowdmovement.person import Person
 
 
@@ -44,13 +44,6 @@ def push_people(people: list[Person]) -> list[Contact]:
         if in_contact(person, other)
     ]
     for contact in contacts:
-        contact.person.velocity = sub(
-            contact.person.velocity, scale(params.dt / contact.person.mass, contact.force)
-        )
-        contact.other.velocity = add(
-            contact.other.velocity, scale(params.dt / contact.other.mass, contact.force)
-        )
-        stress = params.stress_per_force * norm(contact.force) * params.dt
-        contact.person.stress += stress
-        contact.other.stress += stress
+        contact.person.apply_force(scale(-1, contact.force))
+        contact.other.apply_force(contact.force)
     return contacts
