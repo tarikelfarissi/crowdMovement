@@ -1,7 +1,6 @@
 import pygame
 
 from crowdmovement import layout
-from crowdmovement import parameters as params
 from crowdmovement.person import Person
 from crowdmovement.view import View
 
@@ -15,7 +14,7 @@ room_size = (layout.room_width, layout.room_height)
 
 
 def stress_color(stress: float) -> tuple[int, int, int]:
-    level = min(int(255 * stress / params.max_stress), 255)
+    level = min(int(255 * stress), 255)
     return (level // 2, level, level // 5)
 
 
