@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+from math import sqrt
 
 from crowdmovement import parameters as params
 from crowdmovement.geometry import (
@@ -6,10 +7,10 @@ from crowdmovement.geometry import (
     Polygon,
     Vec,
     closest_point,
-    distance,
     dot,
     scale,
     signed_distance,
+    squared_distance,
     sub,
 )
 from crowdmovement.person import Person
@@ -35,11 +36,12 @@ def push_off_walls(person: Person, polygon: Polygon) -> list[Push]:
         if abs(signed_distance(person.position, wall)) >= person.radius:
             continue
         closest = closest_point(person.position, wall)
-        dist = distance(person.position, closest)
-        overlap = person.radius - dist
-        if overlap <= 0 or closest in contacts:
+        squared_dist = squared_distance(person.position, closest)
+        if squared_dist >= person.radius * person.radius or closest in contacts:
             continue
         contacts.append(closest)
+        dist = sqrt(squared_dist)
+        overlap = person.radius - dist
         # A center on the wall has no direction to push along: the normal points to the people
         direction = scale(1 / dist, sub(person.position, closest)) if dist > 0 else wall.normal
         approach_speed = -dot(person.velocity, direction)
