@@ -17,12 +17,15 @@ class Edge:
     end: Vec
     normal: Vec
     offset: float
+    span: Vec
+    squared_length: float
 
     @classmethod
     def between(cls, start: Vec, end: Vec) -> Self:
-        d_x, d_y = sub(end, start)
+        span = sub(end, start)
+        d_x, d_y = span
         normal = scale(1 / distance(start, end), (d_y, -d_x))
-        return cls(start, end, normal, dot(normal, start))
+        return cls(start, end, normal, dot(normal, start), span, dot(span, span))
 
 
 @dataclass(frozen=True)
@@ -86,13 +89,12 @@ def signed_distance(pt: Vec, edge: Edge) -> float:
 
 def closest_point(pt: Vec, edge: Edge) -> Vec:
     """Closest point of the edge: one of its vertices when the projection falls outside it."""
-    span = sub(edge.end, edge.start)
-    along = dot(sub(pt, edge.start), span) / dot(span, span)
+    along = dot(sub(pt, edge.start), edge.span) / edge.squared_length
     if along <= 0:
         return edge.start
     if along >= 1:
         return edge.end
-    return add(edge.start, scale(along, span))
+    return add(edge.start, scale(along, edge.span))
 
 
 def closest_point_inset(pt: Vec, edge: Edge, inset: float) -> Vec:
@@ -100,11 +102,10 @@ def closest_point_inset(pt: Vec, edge: Edge, inset: float) -> Vec:
 
     The edge must be longer than twice the inset.
     """
-    span = sub(edge.end, edge.start)
-    length = norm(span)
-    along = dot(sub(pt, edge.start), span) / (length * length)
+    length = sqrt(edge.squared_length)
+    along = dot(sub(pt, edge.start), edge.span) / (length * length)
     along = min(1 - inset / length, max(inset / length, along))
-    return add(edge.start, scale(along, span))
+    return add(edge.start, scale(along, edge.span))
 
 
 def convex_polygon(vertices: list[Vec]) -> Polygon:
