@@ -22,6 +22,11 @@ class Person:
         self.velocity = add(self.velocity, scale(params.dt / self.mass, force))
         self.stress += params.stress_per_force * norm(force) * params.dt
 
+    def move(self) -> None:
+        """Travel one step at the current velocity while stress fades."""
+        self.position = add(self.position, scale(params.dt, self.velocity))
+        self.stress = max(0, min(self.stress - params.stress_decay * params.dt, 1))
+
     @classmethod
     def random(cls, width: float, height: float) -> Self:
         """A person at rest somewhere in a width by height space, with a random radius."""
