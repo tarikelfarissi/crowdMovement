@@ -35,6 +35,13 @@ def test_one_contact_per_overlapping_pair() -> None:
     assert len(push_people([Person((200, 0)), Person((240, 0))])) == 1
 
 
+def test_contact_point_stays_where_the_contact_happened() -> None:
+    person, other = Person((200, 0)), Person((240, 0))
+    (contact,) = push_people([person, other])
+    person.position = (0, 0)
+    assert contact.point == (220, 0)
+
+
 def test_stress_grows_with_the_contact_force() -> None:
     people = [Person((200, 0)), Person((240, 0))]
     (contact,) = push_people(people)
