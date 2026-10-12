@@ -11,7 +11,8 @@ from pathlib import Path
 
 from crowdmovement import parameters as params
 from crowdmovement.collisions import new_collision_grid, record_collisions
-from crowdmovement.simulation import Simulation, place_people
+from crowdmovement.placement import place_people
+from crowdmovement.simulation import Simulation
 
 GOLDEN = Path(__file__).parent / "golden.json"
 SEED = 42
