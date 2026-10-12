@@ -10,7 +10,7 @@ from crowdmovement.person import Person
 class Contact:
     person: Person
     other: Person
-    force: Vec = (0.0, 0.0)  # person on other
+    force: Vec  # person on other
 
     @property
     def point(self) -> Vec:
