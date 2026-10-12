@@ -19,9 +19,6 @@ class Person:
     def __post_init__(self) -> None:
         self.mass = ((self.radius / params.mean_radius) ** 2) * params.mean_mass
 
-    def speed(self) -> float:
-        return norm(self.velocity)
-
     def apply_force(self, force: Vec) -> None:
         """Undergo the force for one step: accelerate and build up stress."""
         self.velocity = add(self.velocity, scale(params.dt / self.mass, force))
