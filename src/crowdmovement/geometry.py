@@ -35,7 +35,7 @@ class Polygon:
 
 def norm(a: Vec) -> float:
     x, y = a
-    return sqrt(x**2 + y**2)
+    return sqrt(x * x + y * y)
 
 
 def distance(a: Vec, b: Vec) -> float:
