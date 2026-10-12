@@ -15,7 +15,7 @@ SEEDS = range(10)
 
 @pytest.fixture
 def simulation() -> ModuleType:
-    import crowdmovement.simulation as sim
+    import crowdmovement.placement as sim
 
     return sim
 
