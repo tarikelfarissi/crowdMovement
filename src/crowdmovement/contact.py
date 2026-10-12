@@ -11,10 +11,7 @@ class Contact:
     person: Person
     other: Person
     force: Vec  # person on other
-
-    @property
-    def point(self) -> Vec:
-        return scale(0.5, add(self.person.position, self.other.position))
+    point: Vec
 
 
 def in_contact(person: Person, other: Person) -> bool:
@@ -34,7 +31,8 @@ def contact_between(person: Person, other: Person) -> Contact:
     magnitude = reduced_mass * (
         params.contact_stiffness * overlap + params.contact_damping * approach_speed
     )
-    return Contact(person, other, scale(magnitude, direction))
+    point = scale(0.5, add(person.position, other.position))
+    return Contact(person, other, scale(magnitude, direction), point)
 
 
 def push_people(people: list[Person]) -> list[Contact]:
