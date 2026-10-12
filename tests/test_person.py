@@ -21,3 +21,7 @@ def test_a_force_stresses_by_its_magnitude_whatever_its_direction() -> None:
     expected = 1 + params.stress_per_force * 5 * params.dt
     assert pushed.stress == pytest.approx(expected)
     assert pulled.stress == pytest.approx(expected)
+
+
+def test_a_random_person_starts_at_rest() -> None:
+    assert Person.random(100, 100).velocity == (0.0, 0.0)
