@@ -39,7 +39,7 @@ def norm(a: Vec) -> float:
 
 
 def distance(a: Vec, b: Vec) -> float:
-    return norm(sub(a, b))
+    return sqrt(squared_distance(a, b))
 
 
 def squared_distance(a: Vec, b: Vec) -> float:
