@@ -5,7 +5,7 @@ from math import tau
 from typing import Self
 
 from crowdmovement import parameters as params
-from crowdmovement.geometry import Vec, norm
+from crowdmovement.geometry import Vec, add, norm, scale
 
 
 @dataclass(eq=False)
@@ -21,6 +21,11 @@ class Person:
 
     def speed(self) -> float:
         return norm(self.velocity)
+
+    def apply_force(self, force: Vec) -> None:
+        """Undergo the force for one step: accelerate and build up stress."""
+        self.velocity = add(self.velocity, scale(params.dt / self.mass, force))
+        self.stress += params.stress_per_force * norm(force) * params.dt
 
     @classmethod
     def random(cls, width: float, height: float) -> Self:
