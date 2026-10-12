@@ -103,7 +103,7 @@ def closest_point_inset(pt: Vec, edge: Edge, inset: float) -> Vec:
     The edge must be longer than twice the inset.
     """
     length = sqrt(edge.squared_length)
-    along = dot(sub(pt, edge.start), edge.span) / (length * length)
+    along = dot(sub(pt, edge.start), edge.span) / edge.squared_length
     along = min(1 - inset / length, max(inset / length, along))
     return add(edge.start, scale(along, edge.span))
 
