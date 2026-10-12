@@ -63,7 +63,9 @@ def add(a: Vec, b: Vec) -> Vec:
 
 
 def sub(a: Vec, b: Vec) -> Vec:
-    return add(a, scale(-1, b))
+    a_x, a_y = a
+    b_x, b_y = b
+    return (a_x - b_x, a_y - b_y)
 
 
 def scale(k: float, a: Vec) -> Vec:
