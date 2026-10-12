@@ -11,6 +11,7 @@ from crowdmovement.geometry import (
     convex_polygon,
     is_point_in_polygon,
     signed_distance,
+    squared_distance,
 )
 
 SQUARE = convex_polygon([(0, 0), (10, 0), (10, 10), (0, 10)])
@@ -85,6 +86,10 @@ def test_signed_distance_is_positive_outside() -> None:
     assert signed_distance((5, -3), bottom) == 3
     assert signed_distance((5, 4), bottom) == -4
     assert signed_distance((42, 0), bottom) == 0
+
+
+def test_squared_distance() -> None:
+    assert squared_distance((1, 2), (4, 6)) == 25
 
 
 def test_closest_point_is_clamped_to_the_wall() -> None:

@@ -2,7 +2,7 @@ from dataclasses import dataclass
 from itertools import combinations
 
 from crowdmovement import parameters as params
-from crowdmovement.geometry import Vec, add, distance, dot, scale, sub
+from crowdmovement.geometry import Vec, add, distance, dot, scale, squared_distance, sub
 from crowdmovement.person import Person
 
 
@@ -18,7 +18,8 @@ class Contact:
 
 
 def in_contact(person: Person, other: Person) -> bool:
-    return distance(person.position, other.position) < person.radius + other.radius
+    reach = person.radius + other.radius
+    return squared_distance(person.position, other.position) < reach * reach
 
 
 def contact_between(person: Person, other: Person) -> Contact:
