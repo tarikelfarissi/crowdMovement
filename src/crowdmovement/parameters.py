@@ -11,7 +11,6 @@ max_placement_resets = 5
 dt = 0.01  # time step (s)
 mean_radius = mean_diameter / 2
 radius_spread = mean_radius / 10
-max_speed = mean_diameter * 5
 max_stress = 255
 people_stress = 30  # per second, for a person pressed with the full drive force
 stress_decay = 150  # per second
