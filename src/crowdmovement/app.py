@@ -2,8 +2,9 @@ import pygame
 
 from crowdmovement import parameters as params
 from crowdmovement.collisions import new_collision_grid, record_collisions
+from crowdmovement.placement import place_people
 from crowdmovement.render import draw_people, draw_room
-from crowdmovement.simulation import Simulation, place_people
+from crowdmovement.simulation import Simulation
 
 window_size = (1920, 1080)
 fps = int(1 / params.dt)

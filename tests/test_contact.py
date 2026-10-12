@@ -3,9 +3,9 @@
 import pytest
 
 from crowdmovement import parameters as params
+from crowdmovement.contact import push_people
 from crowdmovement.geometry import TOLERANCE, Vec, add, norm, scale, sub
 from crowdmovement.person import Person
-from crowdmovement.simulation import push_people
 
 
 def momentum(people: list[Person]) -> Vec:

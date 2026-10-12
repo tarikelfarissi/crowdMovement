@@ -6,7 +6,9 @@ from crowdmovement import layout
 from crowdmovement import parameters as params
 from crowdmovement.geometry import TOLERANCE, Edge, norm, scale, sub
 from crowdmovement.person import Person
-from crowdmovement.simulation import Push, along_wall, has_left, walk_to_exit
+from crowdmovement.simulation import has_left
+from crowdmovement.walk import along_wall, walk_to_exit
+from crowdmovement.walls import Push
 
 STEP = params.max_acceleration * params.dt  # speed gained in one step from rest
 

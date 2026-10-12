@@ -5,7 +5,7 @@ import pytest
 from crowdmovement import layout
 from crowdmovement import parameters as params
 from crowdmovement.person import Person
-from crowdmovement.simulation import push_off_walls
+from crowdmovement.walls import push_off_walls
 
 OVERLAP = 5  # cm
 SPRING_KICK = params.dt * params.wall_stiffness * OVERLAP  # speed gained in one step from rest
