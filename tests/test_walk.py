@@ -23,7 +23,7 @@ def test_fast_person_slows_down_to_desired_speed() -> None:
     person = Person((500, 100), velocity=(0, 400))
     for _ in range(500):
         walk_to_exit(person, [])
-    assert abs(person.speed() - params.desired_speed) < 0.01 * params.desired_speed
+    assert abs(norm(person.velocity) - params.desired_speed) < 0.01 * params.desired_speed
 
 
 def test_heads_straight_when_facing_the_door() -> None:
