@@ -1,7 +1,12 @@
 from crowdmovement import layout
 from crowdmovement import parameters as params
 from crowdmovement.contact import in_contact
-from crowdmovement.geometry import closest_point, is_point_in_polygon, squared_distance
+from crowdmovement.geometry import (
+    closest_point,
+    is_point_in_polygon,
+    signed_distance,
+    squared_distance,
+)
 from crowdmovement.person import Person
 
 
@@ -13,6 +18,9 @@ def is_clear(person: Person, placed: list[Person]) -> bool:
         if is_point_in_polygon(person.position, polygon):
             return False
         for wall in polygon.walls:
+            # The wall is never closer than its line
+            if abs(signed_distance(person.position, wall)) > person.radius:
+                continue
             closest = closest_point(person.position, wall)
             if squared_distance(person.position, closest) <= person.radius * person.radius:
                 return False
