@@ -45,8 +45,9 @@ def push_off_walls(person: Person, polygon: Polygon) -> list[Push]:
         # A center on the wall has no direction to push along: the normal points to the people
         direction = scale(1 / dist, sub(person.position, closest)) if dist > 0 else wall.normal
         approach_speed = -dot(person.velocity, direction)
-        magnitude = person.mass * (
-            params.wall_stiffness * overlap + params.wall_damping * approach_speed
+        # A wall pushes, never pulls
+        magnitude = person.mass * max(
+            0.0, params.wall_stiffness * overlap + params.wall_damping * approach_speed
         )
         person.apply_force(scale(magnitude, direction))
         pushes.append(Push(direction, wall))

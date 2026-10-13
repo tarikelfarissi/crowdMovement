@@ -32,6 +32,13 @@ def test_damper_resists_the_approach() -> None:
     assert person.velocity == pytest.approx((-10 + SPRING_KICK + damper_kick, 0))
 
 
+def test_never_pulls_a_body_moving_away() -> None:
+    person = Person((person_radius() - 1, 300), velocity=(100, 0))
+    push_off_walls(person, layout.room)
+    assert person.velocity == (100, 0)
+    assert person.stress == 0
+
+
 def test_returns_the_pushes_with_their_wall() -> None:
     person = Person((person_radius() - OVERLAP, 300))
     (push,) = push_off_walls(person, layout.room)
