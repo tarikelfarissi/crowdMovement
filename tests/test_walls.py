@@ -4,6 +4,7 @@ import pytest
 
 from crowdmovement import layout
 from crowdmovement import parameters as params
+from crowdmovement.geometry import norm
 from crowdmovement.person import Person
 from crowdmovement.walls import push_off_walls
 
@@ -44,6 +45,13 @@ def test_returns_the_pushes_with_their_wall() -> None:
     (push,) = push_off_walls(person, layout.room)
     assert push.direction == pytest.approx((1, 0))
     assert push.wall == layout.room.walls[0]
+
+
+def test_returns_the_force_where_the_body_touches_the_wall() -> None:
+    person = Person((person_radius() - OVERLAP, 300))
+    (push,) = push_off_walls(person, layout.room)
+    assert norm(push.contact.force) == pytest.approx(person.mass * params.wall_stiffness * OVERLAP)
+    assert push.contact.point == pytest.approx((0, 300))
 
 
 def test_untouched_when_clear() -> None:

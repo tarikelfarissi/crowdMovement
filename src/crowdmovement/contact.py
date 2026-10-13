@@ -8,9 +8,9 @@ from crowdmovement.person import Person
 
 @dataclass
 class Contact:
-    person: Person
-    other: Person
-    force: Vec  # person on other
+    """Two bodies pressing on each other: the force on one of them and where they touch."""
+
+    force: Vec
     point: Vec
 
 
@@ -20,7 +20,7 @@ def in_contact(person: Person, other: Person) -> bool:
 
 
 def contact_between(person: Person, other: Person) -> Contact:
-    """Spring-damper contact between two touching people."""
+    """Spring-damper contact between two touching people, with the force on the other."""
     dist = distance(person.position, other.position)
     overlap = person.radius + other.radius - dist
     # Superposed people have no direction between them: push along x
@@ -33,17 +33,16 @@ def contact_between(person: Person, other: Person) -> Contact:
         0.0, params.contact_stiffness * overlap + params.contact_damping * approach_speed
     )
     point = scale(0.5, add(person.position, other.position))
-    return Contact(person, other, scale(magnitude, direction), point)
+    return Contact(scale(magnitude, direction), point)
 
 
 def push_people(people: list[Person]) -> list[Contact]:
     """Apply every contact of this step and return them."""
-    contacts = [
-        contact_between(person, other)
-        for person, other in combinations(people, 2)
-        if in_contact(person, other)
+    pairs = [
+        (person, other) for person, other in combinations(people, 2) if in_contact(person, other)
     ]
-    for contact in contacts:
-        contact.person.apply_force(scale(-1, contact.force))
-        contact.other.apply_force(contact.force)
+    contacts = [contact_between(person, other) for person, other in pairs]
+    for (person, other), contact in zip(pairs, contacts, strict=True):
+        person.apply_force(scale(-1, contact.force))
+        other.apply_force(contact.force)
     return contacts

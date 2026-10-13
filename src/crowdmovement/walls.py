@@ -2,6 +2,7 @@ from dataclasses import dataclass
 from math import sqrt
 
 from crowdmovement import parameters as params
+from crowdmovement.contact import Contact
 from crowdmovement.geometry import (
     Edge,
     Polygon,
@@ -18,10 +19,11 @@ from crowdmovement.person import Person
 
 @dataclass(frozen=True)
 class Push:
-    """A wall pushing a body: the unit direction of the push and the wall."""
+    """A wall pushing a body: the unit direction of the push, the wall and their contact."""
 
     direction: Vec
     wall: Edge
+    contact: Contact
 
 
 def push_off_walls(person: Person, polygon: Polygon) -> list[Push]:
@@ -49,6 +51,7 @@ def push_off_walls(person: Person, polygon: Polygon) -> list[Push]:
         magnitude = person.mass * max(
             0.0, params.wall_stiffness * overlap + params.wall_damping * approach_speed
         )
-        person.apply_force(scale(magnitude, direction))
-        pushes.append(Push(direction, wall))
+        force = scale(magnitude, direction)
+        person.apply_force(force)
+        pushes.append(Push(direction, wall, Contact(force, closest)))
     return pushes
