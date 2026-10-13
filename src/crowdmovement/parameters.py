@@ -3,9 +3,8 @@ people_count = 100
 mean_mass = 70  # kg
 mean_diameter = 50  # cm
 
-# Placement: consecutive failed draws before restarting, and restarts before giving up
-max_placement_failures = 50
-max_placement_resets = 5
+# Placement: consecutive failed draws before giving up
+max_placement_failures = 300
 
 # Simulation parameters (avoid changing unless tuning)
 dt = 0.01  # time step (s)

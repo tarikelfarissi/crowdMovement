@@ -1,8 +1,8 @@
 {
   "seed": 42,
   "people": 100,
-  "steps": 742,
-  "evacuation_time": 7.42,
-  "total_force": 1029048467.5442684,
-  "heatmap_sha256": "59011ae76435cfe57eee9514a0cc3586f2305ef35a59921f4e9d5882cbec27ff"
+  "steps": 733,
+  "evacuation_time": 7.33,
+  "total_force": 992399746.2305235,
+  "heatmap_sha256": "0af592aa29579e1fa34a5a7543e364ef971eec9f667f2d5615139f3bbc0b6c26"
 }
