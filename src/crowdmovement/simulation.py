@@ -18,10 +18,9 @@ def has_left(person: Person) -> bool:
 
 def move_people(people: list[Person]) -> list[Person]:
     """Advance everyone by one step and drop those who went through a door."""
-    remaining = [person for person in people if not has_left(person)]
-    for person in remaining:
+    for person in people:
         person.move()
-    return remaining
+    return [person for person in people if not has_left(person)]
 
 
 @dataclass
