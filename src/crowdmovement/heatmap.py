@@ -21,4 +21,4 @@ def record_contacts(heatmap: list[list[float]], contacts: list[Contact]) -> None
         x, y = contact.point
         column = int((x + margin) / cell_size)
         row = int((y + margin) / cell_size)
-        heatmap[column][row] += norm(contact.force)
+        heatmap[column][row] += norm(contact.force) * params.dt
