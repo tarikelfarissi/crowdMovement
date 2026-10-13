@@ -14,8 +14,8 @@ room_size = (layout.room_width, layout.room_height)
 
 
 def stress_color(stress: float) -> tuple[int, int, int]:
-    level = min(int(255 * stress), 255)
-    return (level // 2, level, level // 5)
+    level = min(int(100 * stress), 100)
+    return (100 + level, 100 - level, 100 - level)
 
 
 def draw_room(surface: pygame.Surface) -> None:
