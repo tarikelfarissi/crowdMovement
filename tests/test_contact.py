@@ -42,6 +42,16 @@ def test_contact_point_stays_where_the_contact_happened() -> None:
     assert contact.point == (220, 0)
 
 
+def test_never_pulls_people_moving_apart() -> None:
+    people = [
+        Person((200, 0), velocity=(-100, 0)),
+        Person((248, 0), velocity=(100, 0)),
+    ]
+    push_people(people)
+    assert [person.velocity for person in people] == [(-100, 0), (100, 0)]
+    assert [person.stress for person in people] == [0, 0]
+
+
 def test_stress_grows_with_the_contact_force() -> None:
     people = [Person((200, 0)), Person((240, 0))]
     (contact,) = push_people(people)

@@ -28,8 +28,9 @@ def contact_between(person: Person, other: Person) -> Contact:
     approach_speed = dot(sub(person.velocity, other.velocity), direction)
     # Scaled by the reduced mass so the gap between the discs follows the spring-damper law
     reduced_mass = person.mass * other.mass / (person.mass + other.mass)
-    magnitude = reduced_mass * (
-        params.contact_stiffness * overlap + params.contact_damping * approach_speed
+    # People push each other, never pull
+    magnitude = reduced_mass * max(
+        0.0, params.contact_stiffness * overlap + params.contact_damping * approach_speed
     )
     point = scale(0.5, add(person.position, other.position))
     return Contact(person, other, scale(magnitude, direction), point)
