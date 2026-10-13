@@ -4,7 +4,8 @@ import pytest
 
 from crowdmovement import layout
 from crowdmovement import parameters as params
-from crowdmovement.geometry import TOLERANCE, Edge, norm, scale, sub
+from crowdmovement.contact import Contact
+from crowdmovement.geometry import TOLERANCE, Edge, Vec, norm, scale, sub
 from crowdmovement.person import Person
 from crowdmovement.simulation import has_left
 from crowdmovement.walk import along_wall, walk_to_exit
@@ -55,8 +56,13 @@ def test_the_closest_door_wins(monkeypatch: pytest.MonkeyPatch) -> None:
     assert person.velocity == pytest.approx((0, -STEP))
 
 
+def push(direction: Vec, wall: Edge) -> Push:
+    """Only the direction and the wall steer the walk."""
+    return Push(direction, wall, Contact((0.0, 0.0), wall.start))
+
+
 WALL = Edge.between((0, 0), (10, 0))  # pushes toward negative y
-FROM_WALL = Push((0, -1), WALL)
+FROM_WALL = push((0, -1), WALL)
 
 
 def test_along_wall_takes_the_side_the_wish_leans_to() -> None:
@@ -76,22 +82,22 @@ def test_along_wall_heads_for_the_wall_start_when_both_ends_are_as_far() -> None
 def test_blocked_above_the_obstacle_goes_around_the_nearer_corner() -> None:
     top = layout.obstacles[0].walls[0]
     person = Person((450, 130))
-    walk_to_exit(person, [Push((0, -1), top)])
+    walk_to_exit(person, [push((0, -1), top)])
     assert person.velocity == pytest.approx((-STEP, 0))
     person = Person((550, 130))
-    walk_to_exit(person, [Push((0, -1), top)])
+    walk_to_exit(person, [push((0, -1), top)])
     assert person.velocity == pytest.approx((STEP, 0))
 
 
 def test_keeps_heading_when_pushed_from_behind() -> None:
     person = Person((layout.room_width / 2, 100))
-    walk_to_exit(person, [Push((0, 1), layout.room.walls[0])])
+    walk_to_exit(person, [push((0, 1), layout.room.walls[0])])
     assert person.velocity == pytest.approx((0, STEP))
 
 
 def test_walks_straight_out_whatever_the_pushes() -> None:
     person = Person((layout.room_width / 2, layout.room_height + 8))
-    walk_to_exit(person, [Push((0, -1), layout.room.walls[0])])
+    walk_to_exit(person, [push((0, -1), layout.room.walls[0])])
     assert person.velocity == pytest.approx((0, STEP))
 
 

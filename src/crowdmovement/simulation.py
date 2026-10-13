@@ -26,13 +26,14 @@ class Simulation:
         return not self.people
 
     def step(self) -> list[Contact]:
-        """Advance one time step and return the contacts between people."""
+        """Advance one time step and return its contacts, with people and with walls."""
         contacts = push_people(self.people)
         for person in self.people:
             pushes = push_off_walls(person, layout.room)
             for obstacle in layout.obstacles:
                 pushes += push_off_walls(person, obstacle)
             walk_to_exit(person, pushes)
+            contacts += [push.contact for push in pushes]
         for person in self.people:
             person.advance()
         self.people = [person for person in self.people if not has_left(person)]

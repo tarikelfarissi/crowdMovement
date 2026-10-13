@@ -7,11 +7,10 @@ from crowdmovement import parameters as params
 from crowdmovement.contact import Contact
 from crowdmovement.geometry import Vec
 from crowdmovement.heatmap import cell_size, margin, new_heatmap, record_contacts
-from crowdmovement.person import Person
 
 
 def contact_at(point: Vec) -> Contact:
-    return Contact(Person(point), Person(point), (3, 4), point)
+    return Contact((3, 4), point)
 
 
 def test_sums_contact_forces_over_time_in_their_cell() -> None:
