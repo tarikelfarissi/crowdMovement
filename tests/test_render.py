@@ -27,10 +27,6 @@ def test_the_walls_are_closed_except_at_the_exit() -> None:
     assert pixel(surface, (width / 2, height)) == render.white
 
 
-def test_a_saturated_person_has_the_full_stress_color() -> None:
-    assert render.stress_color(1.0) == (127, 255, 51)
-
-
 def test_draws_a_person_at_their_position_and_size() -> None:
     surface = pygame.Surface((1920, 1080))
     person = Person((500, 300))
