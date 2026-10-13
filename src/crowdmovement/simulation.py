@@ -34,7 +34,7 @@ class Simulation:
                 pushes += push_off_walls(person, obstacle)
             walk_to_exit(person, pushes)
         for person in self.people:
-            person.move()
+            person.advance()
         self.people = [person for person in self.people if not has_left(person)]
         self.steps += 1
         return contacts

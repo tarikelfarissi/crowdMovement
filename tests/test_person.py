@@ -25,19 +25,19 @@ def test_a_force_stresses_by_its_magnitude_whatever_its_direction() -> None:
 
 def test_moves_one_step_at_its_velocity() -> None:
     person = Person((0, 0), velocity=(100, -50))
-    person.move()
+    person.advance()
     assert person.position == pytest.approx((100 * params.dt, -50 * params.dt))
 
 
-def test_stress_fades_as_it_moves() -> None:
+def test_stress_fades_over_a_step() -> None:
     person = Person((0, 0), stress=0.5)
-    person.move()
+    person.advance()
     assert person.stress == pytest.approx(0.5 - params.stress_decay * params.dt)
 
 
 def test_stress_saturates_at_one() -> None:
     person = Person((0, 0), stress=5.0)
-    person.move()
+    person.advance()
     assert person.stress == 1.0
 
 
