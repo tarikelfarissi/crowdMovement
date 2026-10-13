@@ -30,14 +30,9 @@ def is_clear(person: Person, placed: list[Person]) -> bool:
 def place_people() -> list[Person]:
     initial_placement: list[Person] = []
     error_count = 0
-    reset_count = 0
     while len(initial_placement) < params.people_count:
         if error_count >= params.max_placement_failures:
-            if reset_count >= params.max_placement_resets:
-                break
-            reset_count += 1
-            error_count = 0
-            initial_placement = []
+            break
         person = Person.random(layout.room_width, layout.room_height)
         if is_clear(person, initial_placement):
             initial_placement.append(person)
