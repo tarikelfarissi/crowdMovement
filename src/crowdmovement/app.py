@@ -1,7 +1,7 @@
 import pygame
 
 from crowdmovement import parameters as params
-from crowdmovement.collisions import new_collision_grid, record_collisions
+from crowdmovement.heatmap import new_heatmap, record_contacts
 from crowdmovement.placement import place_people
 from crowdmovement.render import draw_people, draw_room
 from crowdmovement.simulation import Simulation
@@ -16,17 +16,17 @@ def game_loop() -> tuple[Simulation, list[list[float]]]:
     pygame.display.set_caption("Simulation")
     clock = pygame.time.Clock()
     simulation = Simulation(place_people())
-    collision_grid = new_collision_grid()
+    heatmap = new_heatmap()
     while not simulation.is_over:
         if any(event.type == pygame.QUIT for event in pygame.event.get()):
             break
         draw_room(window)
         draw_people(window, simulation.people)
-        record_collisions(collision_grid, simulation.step())
+        record_contacts(heatmap, simulation.step())
         pygame.display.update()
         clock.tick(fps)
     pygame.quit()
-    return simulation, collision_grid
+    return simulation, heatmap
 
 
 def main() -> None:

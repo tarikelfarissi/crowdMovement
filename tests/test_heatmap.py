@@ -1,8 +1,8 @@
-"""The collision grid sums the contact forces per cell."""
+"""The heatmap sums the contact forces per cell."""
 
-from crowdmovement.collisions import cell_size, new_collision_grid, record_collisions
 from crowdmovement.contact import Contact
 from crowdmovement.geometry import Vec
+from crowdmovement.heatmap import cell_size, new_heatmap, record_contacts
 from crowdmovement.person import Person
 
 
@@ -11,8 +11,8 @@ def contact_at(point: Vec) -> Contact:
 
 
 def test_sums_contact_forces_in_their_cell() -> None:
-    grid = new_collision_grid()
-    record_collisions(
+    grid = new_heatmap()
+    record_contacts(
         grid,
         [
             contact_at((0, 0)),

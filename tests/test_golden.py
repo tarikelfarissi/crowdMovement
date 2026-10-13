@@ -10,7 +10,7 @@ import random
 from pathlib import Path
 
 from crowdmovement import parameters as params
-from crowdmovement.collisions import new_collision_grid, record_collisions
+from crowdmovement.heatmap import new_heatmap, record_contacts
 from crowdmovement.placement import place_people
 from crowdmovement.simulation import Simulation
 
@@ -22,17 +22,17 @@ def run() -> dict[str, object]:
     random.seed(SEED)
     simulation = Simulation(place_people())
     people = len(simulation.people)
-    collision_grid = new_collision_grid()
+    heatmap = new_heatmap()
     while not simulation.is_over:
-        record_collisions(collision_grid, simulation.step())
-    grid = json.dumps(collision_grid).encode()
+        record_contacts(heatmap, simulation.step())
+    grid = json.dumps(heatmap).encode()
     return {
         "seed": SEED,
         "people": people,
         "steps": simulation.steps,
         "evacuation_time": simulation.steps * params.dt,
-        "total_force": sum(map(sum, collision_grid)),
-        "collision_grid_sha256": hashlib.sha256(grid).hexdigest(),
+        "total_force": sum(map(sum, heatmap)),
+        "heatmap_sha256": hashlib.sha256(grid).hexdigest(),
     }
 
 
