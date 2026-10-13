@@ -16,13 +16,6 @@ def has_left(person: Person) -> bool:
     )
 
 
-def move_people(people: list[Person]) -> list[Person]:
-    """Advance everyone by one step and drop those who went through a door."""
-    for person in people:
-        person.move()
-    return [person for person in people if not has_left(person)]
-
-
 @dataclass
 class Simulation:
     people: list[Person]
@@ -40,6 +33,8 @@ class Simulation:
             for obstacle in layout.obstacles:
                 pushes += push_off_walls(person, obstacle)
             walk_to_exit(person, pushes)
-        self.people = move_people(self.people)
+        for person in self.people:
+            person.move()
+        self.people = [person for person in self.people if not has_left(person)]
         self.steps += 1
         return contacts
