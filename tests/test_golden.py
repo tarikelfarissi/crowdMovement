@@ -31,7 +31,7 @@ def run() -> dict[str, object]:
         "people": people,
         "steps": simulation.steps,
         "evacuation_time": simulation.steps * params.dt,
-        "total_force": sum(map(sum, heatmap)),
+        "total_force_over_time": sum(map(sum, heatmap)),
         "heatmap_sha256": hashlib.sha256(grid).hexdigest(),
     }
 
