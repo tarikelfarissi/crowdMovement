@@ -22,6 +22,7 @@ def game_loop() -> Simulation:
             simulation.step()
         pygame.display.update()
         clock.tick(fps)
+    print(f"Evacuation time: {simulation.steps * params.dt:g} s")
     pygame.quit()
     return simulation
 
