@@ -23,5 +23,4 @@ def place_people() -> list[Person]:
             failures = 0
         else:
             failures += 1
-    print(f"Initialization completed: {len(placed)} people of {params.people_count}")
     return placed
