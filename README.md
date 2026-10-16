@@ -11,8 +11,9 @@ This project reworks and optimizes an old computer science school project.
 - Simulates each person as a disc with its own mass and velocity, pulled toward the exit.
 - Models collisions with other people, walls and polygonal obstacles.
 - Measures total evacuation time.
-- Sums contact forces over time into a heatmap to locate dangerous congestion zones.
-- Renders the simulation live with pygame.
+- Sums the contact forces people feel over time, from each other and from walls,
+  into a heatmap that locates dangerous congestion zones.
+- Renders the simulation live with pygame, then shows the heatmap once everyone has left.
 
 ## Goals of the rework
 
