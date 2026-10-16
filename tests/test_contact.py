@@ -68,7 +68,7 @@ def test_stress_grows_with_the_contact_force() -> None:
 
 
 OVERLAP = 5  # cm
-SPRING_KICK = params.dt * params.wall_stiffness * OVERLAP  # speed gained in one step from rest
+SPRING_KICK = params.dt * params.contact_stiffness * OVERLAP  # speed gained in one step from rest
 
 
 def test_pushed_along_the_normal_of_a_wall() -> None:
@@ -88,7 +88,7 @@ def test_pushed_away_from_a_corner() -> None:
 def test_damper_resists_the_approach() -> None:
     person = Person((person_radius() - OVERLAP, 300), velocity=(-10, 0))
     push_off_walls(person, layout.room, ignore)
-    damper_kick = params.dt * params.wall_damping * 10
+    damper_kick = params.dt * params.contact_damping * 10
     assert person.velocity == pytest.approx((-10 + SPRING_KICK + damper_kick, 0))
 
 
@@ -111,7 +111,7 @@ def test_records_the_force_on_the_body_where_it_stands() -> None:
     recorded: list[tuple[Vec, Vec]] = []
     push_off_walls(person, layout.room, lambda point, force: recorded.append((point, force)))
     ((point, force),) = recorded
-    assert norm(force) == pytest.approx(person.mass * params.wall_stiffness * OVERLAP)
+    assert norm(force) == pytest.approx(person.mass * params.contact_stiffness * OVERLAP)
     assert point == person.position
 
 
@@ -125,7 +125,7 @@ def test_untouched_when_clear() -> None:
 def test_stress_grows_with_the_wall_force() -> None:
     person = Person((person_radius() - OVERLAP, 300))
     push_off_walls(person, layout.room, ignore)
-    force = person.mass * params.wall_stiffness * OVERLAP
+    force = person.mass * params.contact_stiffness * OVERLAP
     assert person.stress == pytest.approx(params.stress_per_force * force * params.dt)
 
 

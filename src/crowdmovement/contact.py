@@ -101,7 +101,7 @@ def push_off_walls(person: Person, polygon: Polygon, record: Recorder) -> list[P
         approach_speed = -dot(person.velocity, direction)
         # A wall pushes, never pulls
         magnitude = person.mass * max(
-            0.0, params.wall_stiffness * overlap + params.wall_damping * approach_speed
+            0.0, params.contact_stiffness * overlap + params.contact_damping * approach_speed
         )
         force = scale(magnitude, direction)
         person.apply_force(force)
