@@ -16,6 +16,8 @@ def game_loop() -> tuple[Simulation, list[list[float]]]:
     pygame.display.set_caption("Simulation")
     clock = pygame.time.Clock()
     simulation = Simulation(place_people())
+    if len(simulation.people) < params.people_count:
+        print(f"Placed only {len(simulation.people)} of {params.people_count} people")
     heatmap = new_heatmap()
     while not simulation.is_over:
         if any(event.type == pygame.QUIT for event in pygame.event.get()):
