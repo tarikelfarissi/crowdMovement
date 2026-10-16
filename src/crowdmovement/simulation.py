@@ -17,15 +17,23 @@ def has_left(person: Person) -> bool:
     )
 
 
+def step_limit() -> int:
+    """Generous evacuation time in steps: walk along two walls, then file out in single file."""
+    path = layout.room_width + layout.room_height + params.people_count * params.mean_diameter
+    return int(path / params.desired_speed / params.dt)
+
+
 @dataclass
 class Simulation:
     people: list[Person] = field(default_factory=place_people)
     heatmap: Heatmap = field(default_factory=Heatmap.empty)
     steps: int = 0
+    max_steps: int = field(default_factory=step_limit)
 
     @property
     def is_over(self) -> bool:
-        return not self.people
+        """Everyone has left, or the run hit its step limit"""
+        return not self.people or self.steps >= self.max_steps
 
     def step(self) -> None:
         """Advance one time step and record its contact forces in the heatmap."""
