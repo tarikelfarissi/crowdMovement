@@ -1,5 +1,4 @@
 from dataclasses import dataclass
-from math import sqrt
 
 from crowdmovement import parameters as params
 from crowdmovement.contact import Contact
@@ -8,7 +7,9 @@ from crowdmovement.geometry import (
     Polygon,
     Vec,
     closest_point,
+    distance,
     dot,
+    is_point_in_polygon,
     scale,
     signed_distance,
     squared_distance,
@@ -26,6 +27,24 @@ class Push:
     contact: Contact
 
 
+def contact_point(person: Person, wall: Edge) -> Vec | None:
+    """The closest point of the wall when the body overlaps it."""
+    # The wall is never closer than its line
+    if abs(signed_distance(person.position, wall)) >= person.radius:
+        return None
+    closest = closest_point(person.position, wall)
+    if squared_distance(person.position, closest) >= person.radius * person.radius:
+        return None
+    return closest
+
+
+def overlaps_obstacle(person: Person, obstacle: Polygon) -> bool:
+    """Whether the body touches the obstacle or stands inside it."""
+    if is_point_in_polygon(person.position, obstacle):
+        return True
+    return any(contact_point(person, wall) is not None for wall in obstacle.walls)
+
+
 def push_off_walls(person: Person, polygon: Polygon) -> list[Push]:
     """Spring-damper push off every wall the body overlaps, away from its closest point.
 
@@ -34,15 +53,11 @@ def push_off_walls(person: Person, polygon: Polygon) -> list[Push]:
     contacts: list[Vec] = []
     pushes: list[Push] = []
     for wall in polygon.walls:
-        # The wall is never closer than its line
-        if abs(signed_distance(person.position, wall)) >= person.radius:
-            continue
-        closest = closest_point(person.position, wall)
-        squared_dist = squared_distance(person.position, closest)
-        if squared_dist >= person.radius * person.radius or closest in contacts:
+        closest = contact_point(person, wall)
+        if closest is None or closest in contacts:
             continue
         contacts.append(closest)
-        dist = sqrt(squared_dist)
+        dist = distance(person.position, closest)
         overlap = person.radius - dist
         # A center on the wall has no direction to push along: the normal points to the people
         direction = scale(1 / dist, sub(person.position, closest)) if dist > 0 else wall.normal

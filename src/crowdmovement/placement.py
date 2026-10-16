@@ -1,30 +1,15 @@
 from crowdmovement import layout
 from crowdmovement import parameters as params
 from crowdmovement.contact import in_contact
-from crowdmovement.geometry import (
-    closest_point,
-    is_point_in_polygon,
-    signed_distance,
-    squared_distance,
-)
 from crowdmovement.person import Person
+from crowdmovement.walls import overlaps_obstacle
 
 
 def is_clear(person: Person, placed: list[Person]) -> bool:
     """Whether the person overlaps nobody and keeps clear of every obstacle."""
     if any(in_contact(person, other) for other in placed):
         return False
-    for polygon in layout.obstacles:
-        if is_point_in_polygon(person.position, polygon):
-            return False
-        for wall in polygon.walls:
-            # The wall is never closer than its line
-            if abs(signed_distance(person.position, wall)) > person.radius:
-                continue
-            closest = closest_point(person.position, wall)
-            if squared_distance(person.position, closest) <= person.radius * person.radius:
-                return False
-    return True
+    return not any(overlaps_obstacle(person, obstacle) for obstacle in layout.obstacles)
 
 
 def place_people() -> list[Person]:

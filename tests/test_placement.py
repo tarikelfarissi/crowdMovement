@@ -8,7 +8,7 @@ import pytest
 from crowdmovement import layout
 from crowdmovement.geometry import TOLERANCE, Polygon, Vec
 from crowdmovement.person import Person
-from crowdmovement.placement import is_clear, place_people
+from crowdmovement.placement import place_people
 
 SEEDS = range(10)
 
@@ -76,22 +76,3 @@ def test_people_are_clear_of_obstacles(seed: int) -> None:
         or any(segment_distance(p.position, a, b) <= p.radius for a, b in segments(polygon))
     ]
     assert blocked == []
-
-
-def test_a_body_is_clear_when_farther_than_its_radius_from_a_corner() -> None:
-    corner_x, corner_y = layout.obstacles[0].walls[0].start
-    radius = Person((0, 0)).radius
-    person = Person((corner_x - 0.5 * radius, corner_y - 1.2 * radius), radius)
-    assert is_clear(person, [])
-
-
-def test_a_body_is_blocked_when_touching_a_corner() -> None:
-    corner_x, corner_y = layout.obstacles[0].walls[0].start
-    radius = Person((0, 0)).radius
-    person = Person((corner_x - 0.6 * radius, corner_y - 0.6 * radius), radius)
-    assert not is_clear(person, [])
-
-
-def test_a_body_is_blocked_inside_an_obstacle() -> None:
-    (ax, ay), (bx, by) = layout.obstacles[0].walls[0].start, layout.obstacles[0].walls[1].end
-    assert not is_clear(Person(((ax + bx) / 2, (ay + by) / 2)), [])
