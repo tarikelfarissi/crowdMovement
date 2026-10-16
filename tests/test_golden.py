@@ -10,7 +10,6 @@ import random
 from pathlib import Path
 
 from crowdmovement import parameters as params
-from crowdmovement.heatmap import new_heatmap, record_contacts
 from crowdmovement.simulation import Simulation
 
 GOLDEN = Path(__file__).parent / "golden.json"
@@ -21,16 +20,15 @@ def run() -> dict[str, object]:
     random.seed(SEED)
     simulation = Simulation()
     people = len(simulation.people)
-    heatmap = new_heatmap()
     while not simulation.is_over:
-        record_contacts(heatmap, simulation.step())
-    grid = json.dumps(heatmap).encode()
+        simulation.step()
+    grid = json.dumps(simulation.heatmap).encode()
     return {
         "seed": SEED,
         "people": people,
         "steps": simulation.steps,
         "evacuation_time": simulation.steps * params.dt,
-        "total_force_over_time": sum(map(sum, heatmap)),
+        "total_force_over_time": sum(map(sum, simulation.heatmap)),
         "heatmap_sha256": hashlib.sha256(grid).hexdigest(),
     }
 
