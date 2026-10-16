@@ -41,9 +41,7 @@ def force_between(person: Person, other: Person) -> Vec:
     # Superposed people have no direction between them: push along x
     direction = scale(1 / dist, sub(other.position, person.position)) if dist > 0 else (1.0, 0.0)
     approach_speed = dot(sub(person.velocity, other.velocity), direction)
-    # Scaled by the reduced mass so the gap between the discs follows the spring-damper law
     reduced_mass = person.mass * other.mass / (person.mass + other.mass)
-    # People push each other, never pull
     magnitude = reduced_mass * max(
         0.0, params.contact_stiffness * overlap + params.contact_damping * approach_speed
     )
@@ -84,7 +82,6 @@ def overlaps_obstacle(person: Person, obstacle: Polygon) -> bool:
 
 def push_off_walls(person: Person, polygon: Polygon, record: Recorder) -> list[Push]:
     """Spring-damper push off every wall the body overlaps, away from its closest point.
-
     Two walls meeting at a corner share their closest point: that is one contact, not two.
     """
     contacts: list[Vec] = []
@@ -96,10 +93,8 @@ def push_off_walls(person: Person, polygon: Polygon, record: Recorder) -> list[P
         contacts.append(closest)
         dist = distance(person.position, closest)
         overlap = person.radius - dist
-        # A center on the wall has no direction to push along: the normal points to the people
         direction = scale(1 / dist, sub(person.position, closest)) if dist > 0 else wall.normal
         approach_speed = -dot(person.velocity, direction)
-        # A wall pushes, never pulls
         magnitude = person.mass * max(
             0.0, params.contact_stiffness * overlap + params.contact_damping * approach_speed
         )
