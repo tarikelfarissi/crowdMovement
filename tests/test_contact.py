@@ -31,15 +31,17 @@ def test_conserves_momentum_with_unequal_masses() -> None:
     assert all(abs(d) < TOLERANCE for d in sub(momentum(people), before))
 
 
-def test_one_contact_per_overlapping_pair() -> None:
-    assert len(push_people([Person((200, 0)), Person((240, 0))])) == 1
+def test_each_person_of_a_pair_is_pressed_where_they_stand_in_opposite_ways() -> None:
+    first, second = push_people([Person((200, 0)), Person((240, 0))])
+    assert (first.point, second.point) == ((200, 0), (240, 0))
+    assert first.force == scale(-1, second.force)
 
 
 def test_contact_point_stays_where_the_contact_happened() -> None:
     person, other = Person((200, 0)), Person((240, 0))
-    (contact,) = push_people([person, other])
+    contact, _ = push_people([person, other])
     person.position = (0, 0)
-    assert contact.point == (220, 0)
+    assert contact.point == (200, 0)
 
 
 def test_never_pulls_people_moving_apart() -> None:
@@ -54,6 +56,6 @@ def test_never_pulls_people_moving_apart() -> None:
 
 def test_stress_grows_with_the_contact_force() -> None:
     people = [Person((200, 0)), Person((240, 0))]
-    (contact,) = push_people(people)
+    contact, _ = push_people(people)
     expected = params.stress_per_force * norm(contact.force) * params.dt
     assert [person.stress for person in people] == pytest.approx([expected, expected])
