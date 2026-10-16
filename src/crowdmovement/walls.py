@@ -20,7 +20,7 @@ from crowdmovement.person import Person
 
 @dataclass(frozen=True)
 class Push:
-    """A wall pushing a body: the unit direction of the push, the wall and their contact."""
+    """A wall pushing a body."""
 
     direction: Vec
     wall: Edge
@@ -28,7 +28,7 @@ class Push:
 
 
 def contact_point(person: Person, wall: Edge) -> Vec | None:
-    """The closest point of the wall when the body overlaps it."""
+    """Where the body overlaps the wall, if it does."""
     # The wall is never closer than its line
     if abs(signed_distance(person.position, wall)) >= person.radius:
         return None

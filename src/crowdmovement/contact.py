@@ -8,7 +8,7 @@ from crowdmovement.person import Person
 
 @dataclass
 class Contact:
-    """Two bodies pressing on each other: the force on one of them and where they touch."""
+    """Where two bodies touch and how hard they press."""
 
     force: Vec
     point: Vec
@@ -20,7 +20,7 @@ def in_contact(person: Person, other: Person) -> bool:
 
 
 def contact_between(person: Person, other: Person) -> Contact:
-    """Spring-damper contact between two touching people, with the force on the other."""
+    """Spring-damper contact between two touching people, pushing other away."""
     dist = distance(person.position, other.position)
     overlap = person.radius + other.radius - dist
     # Superposed people have no direction between them: push along x

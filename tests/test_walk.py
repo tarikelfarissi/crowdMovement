@@ -57,7 +57,6 @@ def test_the_closest_door_wins(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def push(direction: Vec, wall: Edge) -> Push:
-    """Only the direction and the wall steer the walk."""
     return Push(direction, wall, Contact((0.0, 0.0), wall.start))
 
 
