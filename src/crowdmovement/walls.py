@@ -68,5 +68,5 @@ def push_off_walls(person: Person, polygon: Polygon) -> list[Push]:
         )
         force = scale(magnitude, direction)
         person.apply_force(force)
-        pushes.append(Push(direction, wall, Contact(force, closest)))
+        pushes.append(Push(direction, wall, Contact(force, person.position)))
     return pushes

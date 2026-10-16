@@ -47,11 +47,11 @@ def test_returns_the_pushes_with_their_wall() -> None:
     assert push.wall == layout.room.walls[0]
 
 
-def test_returns_the_force_where_the_body_touches_the_wall() -> None:
+def test_returns_the_force_on_the_body_where_it_stands() -> None:
     person = Person((person_radius() - OVERLAP, 300))
     (push,) = push_off_walls(person, layout.room)
     assert norm(push.contact.force) == pytest.approx(person.mass * params.wall_stiffness * OVERLAP)
-    assert push.contact.point == pytest.approx((0, 300))
+    assert push.contact.point == person.position
 
 
 def test_untouched_when_clear() -> None:

@@ -2,13 +2,13 @@ from dataclasses import dataclass
 from itertools import combinations
 
 from crowdmovement import parameters as params
-from crowdmovement.geometry import Vec, add, distance, dot, scale, squared_distance, sub
+from crowdmovement.geometry import Vec, distance, dot, scale, squared_distance, sub
 from crowdmovement.person import Person
 
 
 @dataclass
 class Contact:
-    """Where two bodies touch and how hard they press."""
+    """A body pressed: how hard and where it stands."""
 
     force: Vec
     point: Vec
@@ -19,8 +19,8 @@ def in_contact(person: Person, other: Person) -> bool:
     return squared_distance(person.position, other.position) < reach * reach
 
 
-def contact_between(person: Person, other: Person) -> Contact:
-    """Spring-damper contact between two touching people, pushing other away."""
+def force_between(person: Person, other: Person) -> Vec:
+    """Spring-damper force between two touching people, pushing other away."""
     dist = distance(person.position, other.position)
     overlap = person.radius + other.radius - dist
     # Superposed people have no direction between them: push along x
@@ -32,17 +32,19 @@ def contact_between(person: Person, other: Person) -> Contact:
     magnitude = reduced_mass * max(
         0.0, params.contact_stiffness * overlap + params.contact_damping * approach_speed
     )
-    point = scale(0.5, add(person.position, other.position))
-    return Contact(scale(magnitude, direction), point)
+    return scale(magnitude, direction)
 
 
 def push_people(people: list[Person]) -> list[Contact]:
-    """Apply every contact of this step and return them."""
+    """Apply every contact of this step and return them, one per pressed person."""
     pairs = [
         (person, other) for person, other in combinations(people, 2) if in_contact(person, other)
     ]
-    contacts = [contact_between(person, other) for person, other in pairs]
-    for (person, other), contact in zip(pairs, contacts, strict=True):
-        person.apply_force(scale(-1, contact.force))
-        other.apply_force(contact.force)
+    forces = [force_between(person, other) for person, other in pairs]
+    contacts: list[Contact] = []
+    for (person, other), force in zip(pairs, forces, strict=True):
+        on_person = scale(-1, force)
+        person.apply_force(on_person)
+        other.apply_force(force)
+        contacts += [Contact(on_person, person.position), Contact(force, other.position)]
     return contacts
