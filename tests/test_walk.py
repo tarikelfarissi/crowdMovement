@@ -4,7 +4,7 @@ import pytest
 
 from crowdmovement import layout
 from crowdmovement import parameters as params
-from crowdmovement.contact import Contact, Push
+from crowdmovement.contact import Push
 from crowdmovement.geometry import TOLERANCE, Edge, Vec, norm, scale, sub
 from crowdmovement.person import Person
 from crowdmovement.simulation import has_left
@@ -56,7 +56,7 @@ def test_the_closest_door_wins(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def push(direction: Vec, wall: Edge) -> Push:
-    return Push(direction, wall, Contact((0.0, 0.0), wall.start))
+    return Push(direction, wall)
 
 
 WALL = Edge.between((0, 0), (10, 0))  # pushes toward negative y

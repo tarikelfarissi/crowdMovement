@@ -28,15 +28,14 @@ class Simulation:
         return not self.people
 
     def step(self) -> None:
-        """Advance one time step and record its contacts in the heatmap."""
-        contacts = push_people(self.people)
+        """Advance one time step and record its contact forces in the heatmap."""
+        record = self.heatmap.record
+        push_people(self.people, record)
         for person in self.people:
-            pushes = push_off_walls(person, layout.room)
+            pushes = push_off_walls(person, layout.room, record)
             for obstacle in layout.obstacles:
-                pushes += push_off_walls(person, obstacle)
+                pushes += push_off_walls(person, obstacle, record)
             walk_to_exit(person, pushes)
-            contacts += [push.contact for push in pushes]
-        self.heatmap.record(contacts)
         for person in self.people:
             person.advance()
         self.people = [person for person in self.people if not has_left(person)]

@@ -1,3 +1,4 @@
+from collections.abc import Callable
 from dataclasses import dataclass
 from itertools import combinations
 
@@ -17,13 +18,7 @@ from crowdmovement.geometry import (
 )
 from crowdmovement.person import Person
 
-
-@dataclass
-class Contact:
-    """A body pressed: how hard and where it stands."""
-
-    force: Vec
-    point: Vec
+type Recorder = Callable[[Vec, Vec], None]
 
 
 @dataclass(frozen=True)
@@ -32,7 +27,6 @@ class Push:
 
     direction: Vec
     wall: Edge
-    contact: Contact
 
 
 def in_contact(person: Person, other: Person) -> bool:
@@ -56,19 +50,18 @@ def force_between(person: Person, other: Person) -> Vec:
     return scale(magnitude, direction)
 
 
-def push_people(people: list[Person]) -> list[Contact]:
-    """Apply every contact of this step and return them, one per pressed person."""
+def push_people(people: list[Person], record: Recorder) -> None:
+    """Apply every contact of this step and record the force on each person."""
     pairs = [
         (person, other) for person, other in combinations(people, 2) if in_contact(person, other)
     ]
     forces = [force_between(person, other) for person, other in pairs]
-    contacts: list[Contact] = []
     for (person, other), force in zip(pairs, forces, strict=True):
         on_person = scale(-1, force)
         person.apply_force(on_person)
         other.apply_force(force)
-        contacts += [Contact(on_person, person.position), Contact(force, other.position)]
-    return contacts
+        record(person.position, on_person)
+        record(other.position, force)
 
 
 def contact_point(person: Person, wall: Edge) -> Vec | None:
@@ -89,7 +82,7 @@ def overlaps_obstacle(person: Person, obstacle: Polygon) -> bool:
     return any(contact_point(person, wall) is not None for wall in obstacle.walls)
 
 
-def push_off_walls(person: Person, polygon: Polygon) -> list[Push]:
+def push_off_walls(person: Person, polygon: Polygon, record: Recorder) -> list[Push]:
     """Spring-damper push off every wall the body overlaps, away from its closest point.
 
     Two walls meeting at a corner share their closest point: that is one contact, not two.
@@ -112,5 +105,6 @@ def push_off_walls(person: Person, polygon: Polygon) -> list[Push]:
         )
         force = scale(magnitude, direction)
         person.apply_force(force)
-        pushes.append(Push(direction, wall, Contact(force, person.position)))
+        record(person.position, force)
+        pushes.append(Push(direction, wall))
     return pushes
