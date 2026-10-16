@@ -2,7 +2,6 @@ import pygame
 
 from crowdmovement import parameters as params
 from crowdmovement.heatmap import new_heatmap, record_contacts
-from crowdmovement.placement import place_people
 from crowdmovement.render import draw_people, draw_room
 from crowdmovement.simulation import Simulation
 
@@ -15,7 +14,7 @@ def game_loop() -> tuple[Simulation, list[list[float]]]:
     window = pygame.display.set_mode(window_size, pygame.RESIZABLE)
     pygame.display.set_caption("Simulation")
     clock = pygame.time.Clock()
-    simulation = Simulation(place_people())
+    simulation = Simulation()
     if len(simulation.people) < params.people_count:
         print(f"Placed only {len(simulation.people)} of {params.people_count} people")
     heatmap = new_heatmap()
