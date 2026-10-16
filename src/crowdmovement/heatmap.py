@@ -4,8 +4,7 @@ from typing import Self
 
 from crowdmovement import layout
 from crowdmovement import parameters as params
-from crowdmovement.contact import Contact
-from crowdmovement.geometry import norm
+from crowdmovement.geometry import Vec, norm
 
 cell_size = 5  # heatmap cell side (cm)
 margin = params.distance_outside  # people stay up to this far past a door
@@ -23,9 +22,9 @@ class Heatmap:
         rows = ceil((layout.room_height + 2 * margin) / cell_size)
         return cls([[0.0 for _ in range(rows)] for _ in range(columns)])
 
-    def record(self, contacts: list[Contact]) -> None:
-        for contact in contacts:
-            x, y = contact.point
-            column = int((x + margin) / cell_size)
-            row = int((y + margin) / cell_size)
-            self.cells[column][row] += norm(contact.force) * params.dt
+    def record(self, point: Vec, force: Vec) -> None:
+        """Add the force, over one step, to the cell holding the point."""
+        x, y = point
+        column = int((x + margin) / cell_size)
+        row = int((y + margin) / cell_size)
+        self.cells[column][row] += norm(force) * params.dt

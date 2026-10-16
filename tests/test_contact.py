@@ -9,6 +9,10 @@ from crowdmovement.geometry import TOLERANCE, Vec, add, norm, scale, sub
 from crowdmovement.person import Person
 
 
+def ignore(point: Vec, force: Vec) -> None:
+    pass
+
+
 def momentum(people: list[Person]) -> Vec:
     total: Vec = (0.0, 0.0)
     for person in people:
@@ -18,7 +22,9 @@ def momentum(people: list[Person]) -> Vec:
 
 def test_no_force_without_overlap() -> None:
     people = [Person((100, 0)), Person((100 + 2 * params.mean_radius + 1, 0))]
-    assert push_people(people) == []
+    recorded: list[tuple[Vec, Vec]] = []
+    push_people(people, lambda point, force: recorded.append((point, force)))
+    assert recorded == []
     assert all(person.velocity == (0, 0) for person in people)
 
 
@@ -28,21 +34,18 @@ def test_conserves_momentum_with_unequal_masses() -> None:
         Person((145, 0), 30, velocity=(-30, 0)),
     ]
     before = momentum(people)
-    push_people(people)
+    push_people(people, ignore)
     assert all(abs(d) < TOLERANCE for d in sub(momentum(people), before))
 
 
 def test_each_person_of_a_pair_is_pressed_where_they_stand_in_opposite_ways() -> None:
-    first, second = push_people([Person((200, 0)), Person((240, 0))])
-    assert (first.point, second.point) == ((200, 0), (240, 0))
-    assert first.force == scale(-1, second.force)
-
-
-def test_contact_point_stays_where_the_contact_happened() -> None:
-    person, other = Person((200, 0)), Person((240, 0))
-    contact, _ = push_people([person, other])
-    person.position = (0, 0)
-    assert contact.point == (200, 0)
+    recorded: list[tuple[Vec, Vec]] = []
+    push_people(
+        [Person((200, 0)), Person((240, 0))], lambda point, force: recorded.append((point, force))
+    )
+    (first_point, first_force), (second_point, second_force) = recorded
+    assert (first_point, second_point) == ((200, 0), (240, 0))
+    assert first_force == scale(-1, second_force)
 
 
 def test_never_pulls_people_moving_apart() -> None:
@@ -50,15 +53,17 @@ def test_never_pulls_people_moving_apart() -> None:
         Person((200, 0), velocity=(-100, 0)),
         Person((248, 0), velocity=(100, 0)),
     ]
-    push_people(people)
+    push_people(people, ignore)
     assert [person.velocity for person in people] == [(-100, 0), (100, 0)]
     assert [person.stress for person in people] == [0, 0]
 
 
 def test_stress_grows_with_the_contact_force() -> None:
     people = [Person((200, 0)), Person((240, 0))]
-    contact, _ = push_people(people)
-    expected = params.stress_per_force * norm(contact.force) * params.dt
+    recorded: list[tuple[Vec, Vec]] = []
+    push_people(people, lambda point, force: recorded.append((point, force)))
+    (_, force), _ = recorded
+    expected = params.stress_per_force * norm(force) * params.dt
     assert [person.stress for person in people] == pytest.approx([expected, expected])
 
 
@@ -68,7 +73,7 @@ SPRING_KICK = params.dt * params.wall_stiffness * OVERLAP  # speed gained in one
 
 def test_pushed_along_the_normal_of_a_wall() -> None:
     person = Person((person_radius() - OVERLAP, 300))
-    push_off_walls(person, layout.room)
+    push_off_walls(person, layout.room, ignore)
     assert person.velocity == pytest.approx((SPRING_KICK, 0))
 
 
@@ -76,55 +81,57 @@ def test_pushed_away_from_a_corner() -> None:
     corner_x, corner_y = layout.obstacles[0].walls[0].start
     away = person_radius() - OVERLAP
     person = Person((corner_x - 0.6 * away, corner_y - 0.8 * away))
-    push_off_walls(person, layout.obstacles[0])
+    push_off_walls(person, layout.obstacles[0], ignore)
     assert person.velocity == pytest.approx((-0.6 * SPRING_KICK, -0.8 * SPRING_KICK))
 
 
 def test_damper_resists_the_approach() -> None:
     person = Person((person_radius() - OVERLAP, 300), velocity=(-10, 0))
-    push_off_walls(person, layout.room)
+    push_off_walls(person, layout.room, ignore)
     damper_kick = params.dt * params.wall_damping * 10
     assert person.velocity == pytest.approx((-10 + SPRING_KICK + damper_kick, 0))
 
 
 def test_never_pulls_a_body_moving_away() -> None:
     person = Person((person_radius() - 1, 300), velocity=(100, 0))
-    push_off_walls(person, layout.room)
+    push_off_walls(person, layout.room, ignore)
     assert person.velocity == (100, 0)
     assert person.stress == 0
 
 
 def test_returns_the_pushes_with_their_wall() -> None:
     person = Person((person_radius() - OVERLAP, 300))
-    (push,) = push_off_walls(person, layout.room)
+    (push,) = push_off_walls(person, layout.room, ignore)
     assert push.direction == pytest.approx((1, 0))
     assert push.wall == layout.room.walls[0]
 
 
-def test_returns_the_force_on_the_body_where_it_stands() -> None:
+def test_records_the_force_on_the_body_where_it_stands() -> None:
     person = Person((person_radius() - OVERLAP, 300))
-    (push,) = push_off_walls(person, layout.room)
-    assert norm(push.contact.force) == pytest.approx(person.mass * params.wall_stiffness * OVERLAP)
-    assert push.contact.point == person.position
+    recorded: list[tuple[Vec, Vec]] = []
+    push_off_walls(person, layout.room, lambda point, force: recorded.append((point, force)))
+    ((point, force),) = recorded
+    assert norm(force) == pytest.approx(person.mass * params.wall_stiffness * OVERLAP)
+    assert point == person.position
 
 
 def test_untouched_when_clear() -> None:
     person = Person((300, 300), velocity=(3, 4))
-    assert push_off_walls(person, layout.room) == []
-    assert push_off_walls(person, layout.obstacles[0]) == []
+    assert push_off_walls(person, layout.room, ignore) == []
+    assert push_off_walls(person, layout.obstacles[0], ignore) == []
     assert person.velocity == (3, 4)
 
 
 def test_stress_grows_with_the_wall_force() -> None:
     person = Person((person_radius() - OVERLAP, 300))
-    push_off_walls(person, layout.room)
+    push_off_walls(person, layout.room, ignore)
     force = person.mass * params.wall_stiffness * OVERLAP
     assert person.stress == pytest.approx(params.stress_per_force * force * params.dt)
 
 
 def test_no_stress_when_clear() -> None:
     person = Person((300, 300))
-    push_off_walls(person, layout.room)
+    push_off_walls(person, layout.room, ignore)
     assert person.stress == 0
 
 
