@@ -5,6 +5,7 @@ import pygame
 from crowdmovement import layout
 from crowdmovement.heatmap import Heatmap, cell_size, margin
 from crowdmovement.person import Person
+from crowdmovement.simulation import Simulation
 from crowdmovement.view import View
 
 # TODO evaluate Dear PyGui for rendering
@@ -27,9 +28,18 @@ def heat_color(force: float, hottest: float) -> tuple[int, int, int]:
     return (255, 255 - level, 255 - level)
 
 
+def draw_frame(surface: pygame.Surface, simulation: Simulation) -> None:
+    """The people while anyone is inside, then the heatmap they left."""
+    surface.fill(white)
+    if simulation.is_over:
+        draw_heatmap(surface, simulation.heatmap)
+    else:
+        draw_people(surface, simulation.people)
+    draw_room(surface)
+
+
 def draw_room(surface: pygame.Surface) -> None:
     view = View.fit(surface.get_size(), room_size)
-    surface.fill(white)
     for wall in layout.room.walls:
         pygame.draw.line(
             surface, black, view.to_pixels(wall.start), view.to_pixels(wall.end), wall_width

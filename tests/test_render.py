@@ -7,6 +7,7 @@ from crowdmovement import layout
 from crowdmovement.geometry import Vec
 from crowdmovement.heatmap import Heatmap, cell_size, margin
 from crowdmovement.person import Person
+from crowdmovement.simulation import Simulation
 from crowdmovement.view import View
 
 
@@ -16,10 +17,15 @@ def pixel(surface: pygame.Surface, point: Vec) -> tuple[int, int, int]:
     return (r, g, b)
 
 
-def test_the_walls_are_closed_except_at_the_exit() -> None:
+def frame(simulation: Simulation) -> pygame.Surface:
     surface = pygame.Surface((1920, 1080))
+    render.draw_frame(surface, simulation)
+    return surface
+
+
+def test_the_walls_are_closed_except_at_the_exit() -> None:
+    surface = frame(Simulation([]))
     width, height = render.room_size
-    render.draw_room(surface)
 
     assert pixel(surface, (width / 2, 0)) == render.black
     assert pixel(surface, (0, height / 2)) == render.black
@@ -29,11 +35,8 @@ def test_the_walls_are_closed_except_at_the_exit() -> None:
 
 
 def test_draws_a_person_at_their_position_and_size() -> None:
-    surface = pygame.Surface((1920, 1080))
     person = Person((500, 300))
-
-    render.draw_room(surface)
-    render.draw_people(surface, [person])
+    surface = frame(Simulation([person]))
 
     x, y = person.position
     assert pixel(surface, (x, y)) != render.white
@@ -49,26 +52,36 @@ def cell_center(cell: tuple[int, int]) -> Vec:
     return ((column + 0.5) * cell_size - margin, (row + 0.5) * cell_size - margin)
 
 
-def drawn_heatmap() -> pygame.Surface:
+def two_hot_cells() -> Heatmap:
     heatmap = Heatmap.empty()
     for (column, row), force in [(HOTTEST, 100.0), (WEAKER, 25.0)]:
         heatmap.cells[column][row] = force
-    surface = pygame.Surface((1920, 1080))
-    render.draw_room(surface)
-    render.draw_heatmap(surface, heatmap)
-    return surface
+    return heatmap
 
 
 def test_the_hottest_cell_is_fully_red() -> None:
-    assert pixel(drawn_heatmap(), cell_center(HOTTEST)) == (255, 0, 0)
+    surface = frame(Simulation([], two_hot_cells()))
+    assert pixel(surface, cell_center(HOTTEST)) == (255, 0, 0)
 
 
 def test_a_weaker_cell_is_lighter() -> None:
-    surface = drawn_heatmap()
+    surface = frame(Simulation([], two_hot_cells()))
     _, hottest_green, _ = pixel(surface, cell_center(HOTTEST))
     _, weaker_green, _ = pixel(surface, cell_center(WEAKER))
     assert hottest_green < weaker_green < 255
 
 
 def test_an_empty_cell_leaves_the_room_white() -> None:
-    assert pixel(drawn_heatmap(), cell_center(EMPTY)) == render.white
+    surface = frame(Simulation([], two_hot_cells()))
+    assert pixel(surface, cell_center(EMPTY)) == render.white
+
+
+def test_the_heatmap_is_hidden_while_anyone_is_inside() -> None:
+    surface = frame(Simulation([Person((700, 400))], two_hot_cells()))
+    assert pixel(surface, cell_center(HOTTEST)) == render.white
+
+
+def test_the_walls_stay_over_the_heatmap() -> None:
+    hot_everywhere = Heatmap([[1.0] * len(column) for column in Heatmap.empty().cells])
+    width, _ = render.room_size
+    assert pixel(frame(Simulation([], hot_everywhere)), (width / 2, 0)) == render.black

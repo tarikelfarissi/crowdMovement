@@ -1,7 +1,7 @@
 import pygame
 
 from crowdmovement import parameters as params
-from crowdmovement.render import draw_people, draw_room
+from crowdmovement.render import draw_frame
 from crowdmovement.simulation import Simulation
 
 window_size = (1920, 1080)
@@ -16,12 +16,10 @@ def game_loop() -> Simulation:
     simulation = Simulation()
     if len(simulation.people) < params.people_count:
         print(f"Placed only {len(simulation.people)} of {params.people_count} people")
-    while not simulation.is_over:
-        if any(event.type == pygame.QUIT for event in pygame.event.get()):
-            break
-        draw_room(window)
-        draw_people(window, simulation.people)
-        simulation.step()
+    while not any(event.type == pygame.QUIT for event in pygame.event.get()):
+        draw_frame(window, simulation)
+        if not simulation.is_over:
+            simulation.step()
         pygame.display.update()
         clock.tick(fps)
     pygame.quit()
