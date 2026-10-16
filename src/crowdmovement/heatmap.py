@@ -6,8 +6,8 @@ from crowdmovement import layout
 from crowdmovement import parameters as params
 from crowdmovement.geometry import Vec, norm
 
-cell_size = 5  # heatmap cell side (cm)
-margin = params.distance_outside  # people stay up to this far past a door
+cell_size = params.mean_radius  # heatmap cell side
+margin = params.distance_outside  # people outside after margin
 
 
 @dataclass
