@@ -13,16 +13,15 @@ def is_clear(person: Person, placed: list[Person]) -> bool:
 
 
 def place_people() -> list[Person]:
-    initial_placement: list[Person] = []
-    error_count = 0
-    while len(initial_placement) < params.people_count:
-        if error_count >= params.max_placement_failures:
-            break
+    """Place people at random where they fit, giving up after too many failures in a row."""
+    placed: list[Person] = []
+    failures = 0
+    while len(placed) < params.people_count and failures < params.max_placement_failures:
         person = Person.random(layout.room_width, layout.room_height)
-        if is_clear(person, initial_placement):
-            initial_placement.append(person)
-            error_count = 0
+        if is_clear(person, placed):
+            placed.append(person)
+            failures = 0
         else:
-            error_count += 1
-    print(f"Initialization completed: {len(initial_placement)} people of {params.people_count}")
-    return initial_placement
+            failures += 1
+    print(f"Initialization completed: {len(placed)} people of {params.people_count}")
+    return placed
