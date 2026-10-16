@@ -8,7 +8,7 @@ window_size = (1920, 1080)
 fps = int(1 / params.dt)
 
 
-def game_loop() -> Simulation:
+def main() -> None:
     pygame.init()
     window = pygame.display.set_mode(window_size, pygame.RESIZABLE)
     pygame.display.set_caption("Simulation")
@@ -24,11 +24,6 @@ def game_loop() -> Simulation:
         clock.tick(fps)
     print(f"Evacuation time: {simulation.steps * params.dt:g} s")
     pygame.quit()
-    return simulation
-
-
-def main() -> None:
-    game_loop()
 
 
 if __name__ == "__main__":
