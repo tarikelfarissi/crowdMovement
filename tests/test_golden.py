@@ -22,13 +22,13 @@ def run() -> dict[str, object]:
     people = len(simulation.people)
     while not simulation.is_over:
         simulation.step()
-    grid = json.dumps(simulation.heatmap).encode()
+    grid = json.dumps(simulation.heatmap.cells).encode()
     return {
         "seed": SEED,
         "people": people,
         "steps": simulation.steps,
         "evacuation_time": simulation.steps * params.dt,
-        "total_force_over_time": sum(map(sum, simulation.heatmap)),
+        "total_force_over_time": sum(map(sum, simulation.heatmap.cells)),
         "heatmap_sha256": hashlib.sha256(grid).hexdigest(),
     }
 
