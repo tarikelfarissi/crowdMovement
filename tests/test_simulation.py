@@ -1,4 +1,4 @@
-"""People leave once far enough past a door; a step returns every contact, walls included."""
+"""People leave once far enough past a door."""
 
 import pytest
 

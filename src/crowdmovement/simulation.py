@@ -26,7 +26,7 @@ class Simulation:
         return not self.people
 
     def step(self) -> list[Contact]:
-        """Advance one time step and return its contacts, with people and with walls."""
+        """Advance one time step and return its contacts."""
         contacts = push_people(self.people)
         for person in self.people:
             pushes = push_off_walls(person, layout.room)
