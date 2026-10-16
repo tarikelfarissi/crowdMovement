@@ -1,9 +1,10 @@
-"""Contact between two people: one shared spring-damper force along the line of centers."""
+"""Spring-damper contacts: between people along the line of centers, off walls from their closest point."""
 
 import pytest
 
+from crowdmovement import layout
 from crowdmovement import parameters as params
-from crowdmovement.contact import push_people
+from crowdmovement.contact import push_off_walls, push_people
 from crowdmovement.geometry import TOLERANCE, Vec, add, norm, scale, sub
 from crowdmovement.person import Person
 
@@ -59,3 +60,73 @@ def test_stress_grows_with_the_contact_force() -> None:
     contact, _ = push_people(people)
     expected = params.stress_per_force * norm(contact.force) * params.dt
     assert [person.stress for person in people] == pytest.approx([expected, expected])
+
+
+OVERLAP = 5  # cm
+SPRING_KICK = params.dt * params.wall_stiffness * OVERLAP  # speed gained in one step from rest
+
+
+def test_pushed_along_the_normal_of_a_wall() -> None:
+    person = Person((person_radius() - OVERLAP, 300))
+    push_off_walls(person, layout.room)
+    assert person.velocity == pytest.approx((SPRING_KICK, 0))
+
+
+def test_pushed_away_from_a_corner() -> None:
+    corner_x, corner_y = layout.obstacles[0].walls[0].start
+    away = person_radius() - OVERLAP
+    person = Person((corner_x - 0.6 * away, corner_y - 0.8 * away))
+    push_off_walls(person, layout.obstacles[0])
+    assert person.velocity == pytest.approx((-0.6 * SPRING_KICK, -0.8 * SPRING_KICK))
+
+
+def test_damper_resists_the_approach() -> None:
+    person = Person((person_radius() - OVERLAP, 300), velocity=(-10, 0))
+    push_off_walls(person, layout.room)
+    damper_kick = params.dt * params.wall_damping * 10
+    assert person.velocity == pytest.approx((-10 + SPRING_KICK + damper_kick, 0))
+
+
+def test_never_pulls_a_body_moving_away() -> None:
+    person = Person((person_radius() - 1, 300), velocity=(100, 0))
+    push_off_walls(person, layout.room)
+    assert person.velocity == (100, 0)
+    assert person.stress == 0
+
+
+def test_returns_the_pushes_with_their_wall() -> None:
+    person = Person((person_radius() - OVERLAP, 300))
+    (push,) = push_off_walls(person, layout.room)
+    assert push.direction == pytest.approx((1, 0))
+    assert push.wall == layout.room.walls[0]
+
+
+def test_returns_the_force_on_the_body_where_it_stands() -> None:
+    person = Person((person_radius() - OVERLAP, 300))
+    (push,) = push_off_walls(person, layout.room)
+    assert norm(push.contact.force) == pytest.approx(person.mass * params.wall_stiffness * OVERLAP)
+    assert push.contact.point == person.position
+
+
+def test_untouched_when_clear() -> None:
+    person = Person((300, 300), velocity=(3, 4))
+    assert push_off_walls(person, layout.room) == []
+    assert push_off_walls(person, layout.obstacles[0]) == []
+    assert person.velocity == (3, 4)
+
+
+def test_stress_grows_with_the_wall_force() -> None:
+    person = Person((person_radius() - OVERLAP, 300))
+    push_off_walls(person, layout.room)
+    force = person.mass * params.wall_stiffness * OVERLAP
+    assert person.stress == pytest.approx(params.stress_per_force * force * params.dt)
+
+
+def test_no_stress_when_clear() -> None:
+    person = Person((300, 300))
+    push_off_walls(person, layout.room)
+    assert person.stress == 0
+
+
+def person_radius() -> float:
+    return Person((0, 0)).radius
