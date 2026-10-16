@@ -1,10 +1,11 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from crowdmovement import layout
 from crowdmovement import parameters as params
 from crowdmovement.contact import Contact, push_people
 from crowdmovement.geometry import signed_distance
 from crowdmovement.person import Person
+from crowdmovement.placement import place_people
 from crowdmovement.walk import walk_to_exit
 from crowdmovement.walls import push_off_walls
 
@@ -18,7 +19,7 @@ def has_left(person: Person) -> bool:
 
 @dataclass
 class Simulation:
-    people: list[Person]
+    people: list[Person] = field(default_factory=place_people)
     steps: int = 0
 
     @property

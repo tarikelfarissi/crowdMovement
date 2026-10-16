@@ -11,7 +11,6 @@ from pathlib import Path
 
 from crowdmovement import parameters as params
 from crowdmovement.heatmap import new_heatmap, record_contacts
-from crowdmovement.placement import place_people
 from crowdmovement.simulation import Simulation
 
 GOLDEN = Path(__file__).parent / "golden.json"
@@ -20,7 +19,7 @@ SEED = 42
 
 def run() -> dict[str, object]:
     random.seed(SEED)
-    simulation = Simulation(place_people())
+    simulation = Simulation()
     people = len(simulation.people)
     heatmap = new_heatmap()
     while not simulation.is_over:
