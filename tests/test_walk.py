@@ -4,12 +4,11 @@ import pytest
 
 from crowdmovement import layout
 from crowdmovement import parameters as params
-from crowdmovement.contact import Contact
+from crowdmovement.contact import Contact, Push
 from crowdmovement.geometry import TOLERANCE, Edge, Vec, norm, scale, sub
 from crowdmovement.person import Person
 from crowdmovement.simulation import has_left
 from crowdmovement.walk import along_wall, walk_to_exit
-from crowdmovement.walls import Push
 
 STEP = params.max_acceleration * params.dt  # speed gained in one step from rest
 

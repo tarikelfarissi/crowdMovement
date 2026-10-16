@@ -1,8 +1,7 @@
 from crowdmovement import layout
 from crowdmovement import parameters as params
-from crowdmovement.contact import in_contact
+from crowdmovement.contact import in_contact, overlaps_obstacle
 from crowdmovement.person import Person
-from crowdmovement.walls import overlaps_obstacle
 
 
 def is_clear(person: Person, placed: list[Person]) -> bool:

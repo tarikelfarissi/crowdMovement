@@ -1,5 +1,6 @@
 from crowdmovement import layout
 from crowdmovement import parameters as params
+from crowdmovement.contact import Push
 from crowdmovement.geometry import (
     Edge,
     Vec,
@@ -14,7 +15,6 @@ from crowdmovement.geometry import (
     sub,
 )
 from crowdmovement.person import Person
-from crowdmovement.walls import Push
 
 
 def closest_door(position: Vec) -> Edge:

@@ -2,13 +2,12 @@ from dataclasses import dataclass, field
 
 from crowdmovement import layout
 from crowdmovement import parameters as params
-from crowdmovement.contact import push_people
+from crowdmovement.contact import push_off_walls, push_people
 from crowdmovement.geometry import signed_distance
 from crowdmovement.heatmap import Heatmap
 from crowdmovement.person import Person
 from crowdmovement.placement import place_people
 from crowdmovement.walk import walk_to_exit
-from crowdmovement.walls import push_off_walls
 
 
 def has_left(person: Person) -> bool:
