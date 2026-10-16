@@ -4,13 +4,12 @@ from crowdmovement import parameters as params
 from crowdmovement.render import draw_frame
 from crowdmovement.simulation import Simulation
 
-window_size = (1920, 1080)
 fps = int(1 / params.dt)
 
 
 def main() -> None:
     pygame.init()
-    window = pygame.display.set_mode(window_size, pygame.RESIZABLE)
+    window = pygame.display.set_mode((0, 0), pygame.RESIZABLE)
     pygame.display.set_caption("Simulation")
     clock = pygame.time.Clock()
     simulation = Simulation()
