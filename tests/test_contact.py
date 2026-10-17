@@ -4,7 +4,7 @@ import pytest
 
 from crowdmovement import layout
 from crowdmovement import parameters as params
-from crowdmovement.contact import along_wall, push_off_walls, push_people
+from crowdmovement.contact import along_wall, push_off_polygon, push_people
 from crowdmovement.geometry import TOLERANCE, Edge, Vec, add, norm, scale, sub
 from crowdmovement.person import Person
 
@@ -74,7 +74,7 @@ NO_WISH = (0.0, 0.0)
 
 def test_pushed_along_the_normal_of_a_wall() -> None:
     person = Person((person_radius() - OVERLAP, 300))
-    push_off_walls(person, layout.room, ignore, NO_WISH)
+    push_off_polygon(person, layout.room, ignore, NO_WISH)
     assert person.velocity == pytest.approx((SPRING_KICK, 0))
 
 
@@ -82,20 +82,20 @@ def test_pushed_away_from_a_corner() -> None:
     corner_x, corner_y = layout.obstacles[0].walls[0].start
     away = person_radius() - OVERLAP
     person = Person((corner_x - 0.6 * away, corner_y - 0.8 * away))
-    push_off_walls(person, layout.obstacles[0], ignore, NO_WISH)
+    push_off_polygon(person, layout.obstacles[0], ignore, NO_WISH)
     assert person.velocity == pytest.approx((-0.6 * SPRING_KICK, -0.8 * SPRING_KICK))
 
 
 def test_damper_resists_the_approach() -> None:
     person = Person((person_radius() - OVERLAP, 300), velocity=(-10, 0))
-    push_off_walls(person, layout.room, ignore, NO_WISH)
+    push_off_polygon(person, layout.room, ignore, NO_WISH)
     damper_kick = params.dt * params.contact_damping * 10
     assert person.velocity == pytest.approx((-10 + SPRING_KICK + damper_kick, 0))
 
 
 def test_never_pulls_a_body_moving_away() -> None:
     person = Person((person_radius() - 1, 300), velocity=(100, 0))
-    push_off_walls(person, layout.room, ignore, NO_WISH)
+    push_off_polygon(person, layout.room, ignore, NO_WISH)
     assert person.velocity == (100, 0)
     assert person.stress == 0
 
@@ -103,7 +103,7 @@ def test_never_pulls_a_body_moving_away() -> None:
 def test_records_the_force_on_the_body_where_it_stands() -> None:
     person = Person((person_radius() - OVERLAP, 300))
     recorded: list[tuple[Vec, Vec]] = []
-    push_off_walls(
+    push_off_polygon(
         person, layout.room, lambda point, force: recorded.append((point, force)), NO_WISH
     )
     ((point, force),) = recorded
@@ -113,38 +113,38 @@ def test_records_the_force_on_the_body_where_it_stands() -> None:
 
 def test_untouched_when_clear() -> None:
     person = Person((300, 300), velocity=(3, 4))
-    assert push_off_walls(person, layout.room, ignore, (0.6, 0.8)) == (0.6, 0.8)
-    assert push_off_walls(person, layout.obstacles[0], ignore, (0.6, 0.8)) == (0.6, 0.8)
+    assert push_off_polygon(person, layout.room, ignore, (0.6, 0.8)) == (0.6, 0.8)
+    assert push_off_polygon(person, layout.obstacles[0], ignore, (0.6, 0.8)) == (0.6, 0.8)
     assert person.velocity == (3, 4)
 
 
 def test_stress_grows_with_the_wall_force() -> None:
     person = Person((person_radius() - OVERLAP, 300))
-    push_off_walls(person, layout.room, ignore, NO_WISH)
+    push_off_polygon(person, layout.room, ignore, NO_WISH)
     force = person.mass * params.contact_stiffness * OVERLAP
     assert person.stress == pytest.approx(params.stress_per_force * force * params.dt)
 
 
 def test_no_stress_when_clear() -> None:
     person = Person((300, 300))
-    push_off_walls(person, layout.room, ignore, NO_WISH)
+    push_off_polygon(person, layout.room, ignore, NO_WISH)
     assert person.stress == 0
 
 
 def test_a_wish_into_a_wall_turns_along_it() -> None:
     person = Person((person_radius() - OVERLAP, 300))
-    assert push_off_walls(person, layout.room, ignore, (-0.6, 0.8)) == pytest.approx((0, 1))
+    assert push_off_polygon(person, layout.room, ignore, (-0.6, 0.8)) == pytest.approx((0, 1))
 
 
 def test_a_wish_away_from_a_wall_is_kept() -> None:
     person = Person((person_radius() - OVERLAP, 300))
-    assert push_off_walls(person, layout.room, ignore, (0.6, 0.8)) == (0.6, 0.8)
+    assert push_off_polygon(person, layout.room, ignore, (0.6, 0.8)) == (0.6, 0.8)
 
 
 def test_a_wish_straight_into_the_obstacle_turns_toward_its_nearer_corner() -> None:
     obstacle = layout.obstacles[0]
-    assert push_off_walls(Person((450, 130)), obstacle, ignore, (0, 1)) == pytest.approx((-1, 0))
-    assert push_off_walls(Person((550, 130)), obstacle, ignore, (0, 1)) == pytest.approx((1, 0))
+    assert push_off_polygon(Person((450, 130)), obstacle, ignore, (0, 1)) == pytest.approx((-1, 0))
+    assert push_off_polygon(Person((550, 130)), obstacle, ignore, (0, 1)) == pytest.approx((1, 0))
 
 
 WALL = Edge.between((0, 0), (10, 0))

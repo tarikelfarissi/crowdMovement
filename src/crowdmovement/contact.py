@@ -73,7 +73,7 @@ def along_wall(position: Vec, wish: Vec, push: Vec, wall: Edge) -> Vec:
     return along if lean >= 0 else scale(-1, along)
 
 
-def push_off_walls(person: Person, polygon: Polygon, record: Recorder, wish: Vec) -> Vec:
+def push_off_polygon(person: Person, polygon: Polygon, record: Recorder, wish: Vec) -> Vec:
     """Push the body off the walls it overlaps; return the wish slid along those it runs into.
 
     A corner shared by two walls counts as one contact.
