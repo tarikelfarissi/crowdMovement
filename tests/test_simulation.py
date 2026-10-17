@@ -1,5 +1,7 @@
 """People leave once far enough past a door; their contacts heat the heatmap."""
 
+import pytest
+
 from crowdmovement import parameters as params
 from crowdmovement.geometry import convex_polygon
 from crowdmovement.heatmap import Heatmap
@@ -22,18 +24,14 @@ def test_people_crossing_the_exit_line_leave_in_the_same_step() -> None:
     assert simulation.is_over
 
 
-def test_a_run_without_a_door_still_ends_with_everyone_inside() -> None:
+def test_a_run_where_nobody_leaves_stops_after_the_walk_and_the_stall_time() -> None:
     closed = Layout.of(convex_polygon([(0, 0), (0, 600), (1000, 600), (1000, 0)]), [])
     simulation = simulation_of([Person((500, 300))], closed)
     while not simulation.is_over:
         simulation.step()
+    walk = (1000 + 600) / params.desired_speed
     assert len(simulation.people) == 1
-
-
-def test_more_people_get_more_steps_to_evacuate() -> None:
-    alone = simulation_of([Person((500, 300))])
-    pair = simulation_of([Person((500, 300)), Person((600, 300))])
-    assert pair.max_steps > alone.max_steps
+    assert simulation.steps * params.dt == pytest.approx(walk + params.stall_time)
 
 
 def test_a_body_against_a_wall_heats_the_heatmap() -> None:
