@@ -2,7 +2,6 @@ from dataclasses import dataclass
 from math import ceil
 from typing import Self
 
-from crowdmovement import layout
 from crowdmovement import parameters as params
 from crowdmovement.geometry import Vec, norm
 
@@ -17,9 +16,10 @@ class Heatmap:
     cells: list[list[float]]  # [column][row], cell [0][0] starts at (-margin, -margin)
 
     @classmethod
-    def empty(cls) -> Self:
-        columns = ceil((layout.room_width + 2 * margin) / cell_size)
-        rows = ceil((layout.room_height + 2 * margin) / cell_size)
+    def empty(cls, width: float, height: float) -> Self:
+        """No force yet over a width by height room and its margin."""
+        columns = ceil((width + 2 * margin) / cell_size)
+        rows = ceil((height + 2 * margin) / cell_size)
         return cls([[0.0 for _ in range(rows)] for _ in range(columns)])
 
     def record(self, point: Vec, force: Vec) -> None:
