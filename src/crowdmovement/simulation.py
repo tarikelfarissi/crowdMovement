@@ -7,7 +7,7 @@ from crowdmovement.geometry import signed_distance
 from crowdmovement.heatmap import Heatmap
 from crowdmovement.person import Person
 from crowdmovement.placement import place_people
-from crowdmovement.walk import accelerate, exit_direction
+from crowdmovement.walk import exit_direction
 
 
 def has_left(person: Person) -> bool:
@@ -44,7 +44,7 @@ class Simulation:
             wish = push_off_walls(person, layout.room, record, wish)
             for obstacle in layout.obstacles:
                 wish = push_off_walls(person, obstacle, record, wish)
-            accelerate(person, wish)
+            person.accelerate_to_exit(wish)
         for person in self.people:
             person.advance()
         self.people = [person for person in self.people if not has_left(person)]
