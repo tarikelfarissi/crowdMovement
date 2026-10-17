@@ -15,11 +15,12 @@ from crowdmovement.simulation import Simulation
 
 GOLDEN = Path(__file__).parent / "golden.json"
 SEED = 42
+CROWD_SIZE = 100
 
 
 def run() -> dict[str, object]:
     random.seed(SEED)
-    simulation = Simulation.start(layout.central_obstacle, params.crowd_size)
+    simulation = Simulation.start(layout.central_obstacle, CROWD_SIZE)
     people = len(simulation.people)
     while not simulation.is_over:
         simulation.step()
