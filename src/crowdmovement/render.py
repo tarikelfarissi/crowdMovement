@@ -2,7 +2,7 @@ from math import sqrt
 
 import pygame
 
-from crowdmovement.heatmap import Heatmap, cell_size, margin
+from crowdmovement.heatmap import Heatmap, cell_size
 from crowdmovement.layout import Layout
 from crowdmovement.person import Person
 from crowdmovement.simulation import Simulation
@@ -74,4 +74,4 @@ def draw_heatmap(surface: pygame.Surface, view: View, heatmap: Heatmap) -> None:
                 cells.set_at((column, row), heat_color(force, hottest))
     cell_pixels = cell_size * view.scale
     size = (round(columns * cell_pixels), round(rows * cell_pixels))
-    surface.blit(pygame.transform.scale(cells, size), view.to_pixels((-margin, -margin)))
+    surface.blit(pygame.transform.scale(cells, size), view.to_pixels((0, 0)))

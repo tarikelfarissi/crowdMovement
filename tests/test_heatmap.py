@@ -1,9 +1,9 @@
-"""The heatmap sums the contact forces over time per cell, inside the room and up to a margin past its walls."""
+"""The heatmap sums the contact forces over time per cell of the room."""
 
 import pytest
 
 from crowdmovement import parameters as params
-from crowdmovement.heatmap import Heatmap, cell_size, margin
+from crowdmovement.heatmap import Heatmap, cell_size
 
 WIDTH, HEIGHT = 300, 200
 FORCE = (3, 4)
@@ -18,10 +18,9 @@ def test_sums_contact_forces_over_time_in_their_cell() -> None:
     assert forces == pytest.approx([5 * params.dt, 10 * params.dt])
 
 
-def test_covers_the_margin_on_every_side() -> None:
+def test_covers_the_room_from_corner_to_corner() -> None:
     heatmap = Heatmap.empty(WIDTH, HEIGHT)
-    near = margin - 0.1
-    heatmap.record((-near, -near), FORCE)
-    heatmap.record((WIDTH + near, HEIGHT + near), FORCE)
+    heatmap.record((0, 0), FORCE)
+    heatmap.record((WIDTH - 0.1, HEIGHT - 0.1), FORCE)
     assert heatmap.cells[0][0] > 0
     assert heatmap.cells[-1][-1] > 0
