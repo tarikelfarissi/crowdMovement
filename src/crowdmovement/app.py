@@ -13,8 +13,8 @@ def main() -> None:
     pygame.display.set_caption("crowdMovement")
     clock = pygame.time.Clock()
     simulation = Simulation()
-    if len(simulation.people) < params.people_count:
-        print(f"Placed only {len(simulation.people)} of {params.people_count} people")
+    if len(simulation.people) < params.crowd_size:
+        print(f"Placed only {len(simulation.people)} of {params.crowd_size} people")
     while not any(event.type == pygame.QUIT for event in pygame.event.get()):
         draw_frame(window, simulation)
         if not simulation.is_over:
