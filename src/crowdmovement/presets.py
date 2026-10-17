@@ -66,8 +66,43 @@ def _bottleneck() -> Layout:
     return Layout.of(room, [])
 
 
+def _exit_pillar() -> Layout:
+    side = 800
+    corner_cut = 240
+    door_width = 200
+    room = convex_polygon(
+        [
+            (corner_cut, 0),
+            (0, corner_cut),
+            (0, side - corner_cut),
+            (corner_cut, side),
+            (side / 2 - door_width / 2, side),
+            (side / 2 + door_width / 2, side),
+            (side - corner_cut, side),
+            (side, side - corner_cut),
+            (side, corner_cut),
+            (side - corner_cut, 0),
+        ]
+    )
+    pillar_side = 60
+    gap_to_door = 100
+    off_centre = 40
+    pillar_x = side / 2 - pillar_side / 2 + off_centre
+    pillar_y = side - gap_to_door - pillar_side
+    pillar = convex_polygon(
+        [
+            (pillar_x, pillar_y),
+            (pillar_x + pillar_side, pillar_y),
+            (pillar_x + pillar_side, pillar_y + pillar_side),
+            (pillar_x, pillar_y + pillar_side),
+        ]
+    )
+    return Layout.of(room, [pillar])
+
+
 PRESETS: dict[str, Layout] = {
     "central-obstacle": _central_obstacle(),
     "empty-room": _empty_room(),
     "bottleneck": _bottleneck(),
+    "exit-pillar": _exit_pillar(),
 }
