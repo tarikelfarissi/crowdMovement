@@ -33,4 +33,23 @@ def _central_obstacle() -> Layout:
     return Layout.of(room, [obstacle])
 
 
-PRESETS: dict[str, Layout] = {"central-obstacle": _central_obstacle()}
+def _empty_room() -> Layout:
+    side = 800
+    door_width = 200
+    room = convex_polygon(
+        [
+            (0, 0),
+            (0, side),
+            (side / 2 - door_width / 2, side),
+            (side / 2 + door_width / 2, side),
+            (side, side),
+            (side, 0),
+        ]
+    )
+    return Layout.of(room, [])
+
+
+PRESETS: dict[str, Layout] = {
+    "central-obstacle": _central_obstacle(),
+    "empty-room": _empty_room(),
+}
