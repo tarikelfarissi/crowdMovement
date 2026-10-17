@@ -6,7 +6,7 @@ from crowdmovement import parameters as params
 from crowdmovement.geometry import Vec, norm
 
 cell_size = params.mean_radius  # heatmap cell side
-margin = params.distance_outside  # people outside after margin
+margin = 4 * params.mean_radius  # past the walls
 
 
 @dataclass

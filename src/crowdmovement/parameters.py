@@ -29,5 +29,4 @@ wall_damping = 2 * contact_damping  # kg/s
 desired_speed = 150  # cm/s
 relaxation_time = 0.5  # s, time to close 63% of the gap to the desired speed
 stress_per_force = stress_growth * relaxation_time / (mean_mass * desired_speed)
-distance_outside = 4 * mean_radius  # cm past a door
 stall_time = 10  # s : before a run counts as blocked
