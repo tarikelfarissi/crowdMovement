@@ -14,6 +14,7 @@ NAMES = [
     "bottleneck",
     "exit-pillar",
     "two-doors",
+    "funnel",
 ]
 
 
