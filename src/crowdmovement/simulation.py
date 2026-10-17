@@ -11,7 +11,9 @@ from crowdmovement.placement import place_people
 
 @dataclass
 class Simulation:
-    people: list[Person] = field(default_factory=place_people)
+    people: list[Person] = field(
+        default_factory=lambda: place_people(layout.central_obstacle, params.crowd_size)
+    )
     heatmap: Heatmap = field(default_factory=Heatmap.empty)
     steps: int = 0
     max_steps: int = field(init=False)
