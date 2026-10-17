@@ -25,6 +25,12 @@ def test_a_run_without_a_door_still_ends_with_everyone_inside(
     assert len(simulation.people) == 1
 
 
+def test_more_people_get_more_steps_to_evacuate() -> None:
+    alone = Simulation([Person((500, 300))])
+    pair = Simulation([Person((500, 300)), Person((600, 300))])
+    assert pair.max_steps > alone.max_steps
+
+
 def test_a_body_against_a_wall_heats_the_heatmap() -> None:
     simulation = Simulation([Person((params.mean_radius - 5, 300))])
     simulation.step()

@@ -9,18 +9,17 @@ from crowdmovement.person import Person
 from crowdmovement.placement import place_people
 
 
-def step_limit() -> int:
-    """Generous evacuation time in steps: walk along two walls, then file out in single file."""
-    path = layout.room_width + layout.room_height + params.people_count * params.mean_diameter
-    return int(path / params.desired_speed / params.dt)
-
-
 @dataclass
 class Simulation:
     people: list[Person] = field(default_factory=place_people)
     heatmap: Heatmap = field(default_factory=Heatmap.empty)
     steps: int = 0
-    max_steps: int = field(default_factory=step_limit)
+    max_steps: int = field(init=False)
+
+    def __post_init__(self) -> None:
+        """Allow generous evacuation time: walk along two walls, then file out in single file."""
+        path = layout.room_width + layout.room_height + len(self.people) * params.mean_diameter
+        self.max_steps = int(path / params.desired_speed / params.dt)
 
     @property
     def is_over(self) -> bool:
