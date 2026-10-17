@@ -82,7 +82,7 @@ def test_stress_grows_with_the_contact_force() -> None:
 
 
 OVERLAP = 5  # cm
-SPRING = params.contact_stiffness * OVERLAP  # push of the squeeze
+SPRING = params.wall_stiffness * OVERLAP  # push of the squeeze
 SPRING_KICK = SPRING * params.dt / params.mean_mass  # speed it gives a mean person in one step
 NO_WISH = (0.0, 0.0)
 
@@ -115,7 +115,7 @@ def test_damper_resists_the_approach() -> None:
     person = Person((person_radius() - OVERLAP, 300), velocity=(-10, 0))
     push_off_polygon(person, layout.room, ignore, NO_WISH)
     person.move()
-    damper_kick = params.contact_damping * 10 * params.dt / params.mean_mass
+    damper_kick = params.wall_damping * 10 * params.dt / params.mean_mass
     assert person.velocity == pytest.approx((-10 + SPRING_KICK + damper_kick, 0))
 
 
