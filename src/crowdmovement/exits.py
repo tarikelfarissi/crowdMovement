@@ -21,7 +21,11 @@ def _closest_door(position: Vec) -> Edge:
 
 
 def exit_direction(person: Person) -> Vec:
-    """To the nearest point of the door the body fits through, or straight out once past it."""
+    """To the nearest point of the door the body fits through, straight out once past it,
+    nowhere if the room has no door.
+    """
+    if not layout.doors:
+        return (0.0, 0.0)
     door = _closest_door(person.position)
     if signed_distance(person.position, door) <= 0:
         return scale(-1, door.normal)

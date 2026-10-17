@@ -34,6 +34,11 @@ def test_the_closest_door_wins(monkeypatch: pytest.MonkeyPatch) -> None:
     assert exit_direction(Person((50, 50))) == pytest.approx((0, -1))
 
 
+def test_stays_put_without_a_door(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(layout, "doors", [])
+    assert exit_direction(Person((50, 50))) == (0, 0)
+
+
 def test_left_once_far_enough_past_the_door() -> None:
     person = Person((layout.room_width / 2, layout.room_height + params.distance_outside + 1))
     assert has_left(person)
