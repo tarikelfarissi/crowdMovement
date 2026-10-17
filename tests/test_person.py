@@ -3,10 +3,9 @@
 import pytest
 
 from crowdmovement import parameters as params
-from crowdmovement.geometry import TOLERANCE, add, norm, scale
+from crowdmovement.geometry import add, norm, scale
 from crowdmovement.person import Person
 
-STEP = params.max_acceleration * params.dt  # speed gained in one step from rest
 DOWN = (0, 1)
 
 
@@ -14,7 +13,25 @@ DOWN = (0, 1)
 def test_a_force_changes_velocity_inversely_to_mass(radius: float) -> None:
     person = Person((0, 0), radius, velocity=(1, 1))
     person.get_pushed((3, -4))
+    person.move()
     assert person.velocity == pytest.approx(add((1, 1), scale(params.dt / person.mass, (3, -4))))
+
+
+def test_forces_of_a_step_add_up() -> None:
+    person = Person((0, 0))
+    person.get_pushed((3, -4))
+    person.get_pushed((1, 2))
+    person.move()
+    assert person.velocity == pytest.approx(scale(params.dt / person.mass, (4, -2)))
+
+
+def test_a_move_spends_the_force() -> None:
+    person = Person((0, 0))
+    person.get_pushed((3, -4))
+    person.move()
+    velocity = person.velocity
+    person.move()
+    assert person.velocity == velocity
 
 
 def test_a_force_stresses_by_its_magnitude_whatever_its_direction() -> None:
@@ -26,16 +43,19 @@ def test_a_force_stresses_by_its_magnitude_whatever_its_direction() -> None:
     assert pulled.stress == pytest.approx(expected)
 
 
-def test_acceleration_to_the_exit_is_capped() -> None:
+def test_closes_the_gap_to_the_desired_velocity_over_the_relaxation_time() -> None:
     person = Person((500, 100), velocity=(0, -100))
     person.walk_to_exit(DOWN)
-    assert abs(person.velocity[1] - (-100.0 + STEP)) < TOLERANCE
+    person.move()
+    gap = params.desired_speed + 100
+    assert person.velocity == pytest.approx((0, -100 + gap * params.dt / params.relaxation_time))
 
 
 def test_fast_person_slows_down_to_desired_speed() -> None:
     person = Person((500, 100), velocity=(0, 400))
     for _ in range(500):
         person.walk_to_exit(DOWN)
+        person.move()
     assert abs(norm(person.velocity) - params.desired_speed) < 0.01 * params.desired_speed
 
 
