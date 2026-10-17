@@ -3,10 +3,9 @@
 import pytest
 
 from crowdmovement import parameters as params
-from crowdmovement.geometry import TOLERANCE, add, norm, scale
+from crowdmovement.geometry import add, norm, scale
 from crowdmovement.person import Person
 
-STEP = params.max_acceleration * params.dt  # speed gained in one step from rest
 DOWN = (0, 1)
 
 
@@ -44,11 +43,12 @@ def test_a_force_stresses_by_its_magnitude_whatever_its_direction() -> None:
     assert pulled.stress == pytest.approx(expected)
 
 
-def test_acceleration_to_the_exit_is_capped() -> None:
+def test_closes_the_gap_to_the_desired_velocity_over_the_relaxation_time() -> None:
     person = Person((500, 100), velocity=(0, -100))
     person.walk_to_exit(DOWN)
     person.move()
-    assert abs(person.velocity[1] - (-100.0 + STEP)) < TOLERANCE
+    gap = params.desired_speed + 100
+    assert person.velocity == pytest.approx((0, -100 + gap * params.dt / params.relaxation_time))
 
 
 def test_fast_person_slows_down_to_desired_speed() -> None:

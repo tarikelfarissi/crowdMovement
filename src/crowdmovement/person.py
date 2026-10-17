@@ -37,15 +37,10 @@ class Person:
         self.stress += params.stress_per_force * norm(force) * params.dt
 
     def walk_to_exit(self, direction: Vec) -> None:
-        """Pull toward the desired speed in this direction, within the max acceleration."""
+        """Pull toward the desired speed in this direction, reached over the relaxation time."""
         desired = scale(params.desired_speed, direction)
-        acceleration = scale(
-            params.max_acceleration / params.desired_speed, sub(desired, self.velocity)
-        )
-        magnitude = norm(acceleration)
-        if magnitude > params.max_acceleration:
-            acceleration = scale(params.max_acceleration / magnitude, acceleration)
-        self._add_force(scale(self.mass, acceleration))
+        gap = sub(desired, self.velocity)
+        self._add_force(scale(self.mass / params.relaxation_time, gap))
 
     def move(self) -> None:
         """Accelerate by the forces of the step, then travel one step while stress fades."""
