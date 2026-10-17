@@ -15,6 +15,8 @@ This project reworks and optimizes an old computer science school project.
   into a heatmap that locates dangerous congestion zones.
 - Renders the simulation live with pygame, then shows the heatmap once everyone has left.
 
+The forces, their values and their sources are in [docs/model.md](docs/model.md).
+
 ## Goals of the rework
 
 - Make the code readable: English names, type hints, a clear module structure.
