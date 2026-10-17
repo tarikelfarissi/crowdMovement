@@ -6,16 +6,18 @@ from math import hypot
 import pytest
 
 from crowdmovement import layout
-from crowdmovement.geometry import TOLERANCE, Polygon, Vec
+from crowdmovement.geometry import TOLERANCE, Polygon, Vec, convex_polygon
+from crowdmovement.layout import Layout
 from crowdmovement.person import Person
 from crowdmovement.placement import place_people
 
 SEEDS = range(10)
+ROOM = layout.central_obstacle
 
 
 def placed(seed: int) -> list[Person]:
     random.seed(seed)
-    return place_people()
+    return place_people(ROOM, 100)
 
 
 def segment_distance(p: Vec, a: Vec, b: Vec) -> float:
@@ -58,10 +60,7 @@ def test_people_are_inside_the_room(seed: int) -> None:
         (x, y, p.radius)
         for p in placed(seed)
         for x, y in [p.position]
-        if not (
-            p.radius <= x <= layout.room_width - p.radius
-            and p.radius <= y <= layout.room_height - p.radius
-        )
+        if not (p.radius <= x <= ROOM.width - p.radius and p.radius <= y <= ROOM.height - p.radius)
     ]
     assert outside == []
 
@@ -71,8 +70,18 @@ def test_people_are_clear_of_obstacles(seed: int) -> None:
     blocked = [
         p.position
         for p in placed(seed)
-        for polygon in layout.obstacles
+        for polygon in ROOM.obstacles
         if inside(p.position, polygon)
         or any(segment_distance(p.position, a, b) <= p.radius for a, b in segments(polygon))
     ]
     assert blocked == []
+
+
+def test_places_the_whole_crowd_when_it_fits() -> None:
+    hall = Layout.of(convex_polygon([(0, 0), (0, 500), (500, 500), (500, 0)]), [])
+    assert len(place_people(hall, 5)) == 5
+
+
+def test_gives_up_when_the_crowd_does_not_fit() -> None:
+    booth = Layout.of(convex_polygon([(0, 0), (0, 60), (60, 60), (60, 0)]), [])
+    assert len(place_people(booth, 3)) == 1
