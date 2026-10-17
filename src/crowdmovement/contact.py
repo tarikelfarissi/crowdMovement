@@ -24,19 +24,19 @@ def in_contact(person: Person, other: Person) -> bool:
     return squared_distance(person.position, other.position) < reach * reach
 
 
-def push_magnitude(overlap: float, approach_speed: float) -> float:
-    """Linear spring-dashpot push, k·overlap + c·approach_speed, never a pull."""
-    return max(0.0, params.contact_stiffness * overlap + params.contact_damping * approach_speed)
+def spring_dashpot(overlap: float, approach_speed: float) -> float:
+    """Linear spring-dashpot force"""
+    return params.contact_stiffness * overlap + params.contact_damping * approach_speed
 
 
 def force_between(person: Person, other: Person) -> Vec:
-    """Spring-dashpot force between two touching people, pushing other away."""
+    """Spring-dashpot force between two touching people"""
     dist = distance(person.position, other.position)
     overlap = person.radius + other.radius - dist
     # Superposed people have no direction between them: push along x
     direction = scale(1 / dist, sub(other.position, person.position)) if dist > 0 else (1.0, 0.0)
     approach_speed = dot(sub(person.velocity, other.velocity), direction)
-    return scale(push_magnitude(overlap, approach_speed), direction)
+    return scale(spring_dashpot(overlap, approach_speed), direction)
 
 
 def push_people(people: list[Person], record: Recorder) -> None:
@@ -79,7 +79,7 @@ def nearest_wall(person: Person, polygon: Polygon) -> Edge | None:
 
 
 def push_off_polygon(person: Person, polygon: Polygon, record: Recorder, wish: Vec) -> Vec:
-    """Push the body back from the polygon, and turn its wish along the wall it walks into."""
+    """Push the body away from the polygon, and turn its wish along the wall it walks into."""
     wall = nearest_wall(person, polygon)
     if wall is None:
         return wish
@@ -88,7 +88,7 @@ def push_off_polygon(person: Person, polygon: Polygon, record: Recorder, wish: V
     overlap = person.radius - dist
     direction = scale(1 / dist, sub(person.position, closest)) if dist > 0 else wall.normal
     approach_speed = -dot(person.velocity, direction)
-    force = scale(push_magnitude(overlap, approach_speed), direction)
+    force = scale(spring_dashpot(overlap, approach_speed), direction)
     person.get_pushed(force)
     record(person.position, force)
     if dot(wish, direction) < 0:
