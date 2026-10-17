@@ -1,7 +1,6 @@
 from math import log, pi, sqrt
 
 # Tunable scenario parameters
-crowd_size = 100
 mean_mass = 70  # kg
 mean_diameter = 50  # cm
 
