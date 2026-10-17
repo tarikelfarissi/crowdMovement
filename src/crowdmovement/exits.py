@@ -1,4 +1,5 @@
 from crowdmovement import layout
+from crowdmovement import parameters as params
 from crowdmovement.geometry import (
     Edge,
     Vec,
@@ -27,3 +28,10 @@ def exit_direction(person: Person) -> Vec:
     target = closest_point_inset(person.position, door, person.radius)
     to_target = sub(target, person.position)
     return scale(1 / norm(to_target), to_target)
+
+
+def has_left(person: Person) -> bool:
+    """Whether the person is far enough past a door to count as outside."""
+    return any(
+        signed_distance(person.position, door) <= -params.distance_outside for door in layout.doors
+    )

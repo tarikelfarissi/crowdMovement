@@ -4,10 +4,9 @@ import pytest
 
 from crowdmovement import layout
 from crowdmovement import parameters as params
+from crowdmovement.exits import exit_direction, has_left
 from crowdmovement.geometry import Edge, norm, scale, sub
 from crowdmovement.person import Person
-from crowdmovement.simulation import has_left
-from crowdmovement.walk import exit_direction
 
 DOWN = (0, 1)
 
