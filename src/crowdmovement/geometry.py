@@ -97,6 +97,11 @@ def closest_point(pt: Vec, edge: Edge) -> Vec:
     return add(edge.start, scale(along, edge.span))
 
 
+def nearest_edge(pt: Vec, edges: list[Edge]) -> Edge:
+    """The edge with the closest point to pt."""
+    return min(edges, key=lambda edge: squared_distance(pt, closest_point(pt, edge)))
+
+
 def closest_point_inset(pt: Vec, edge: Edge, inset: float) -> Vec:
     """Closest point of the edge kept at least inset away from its vertices.
 

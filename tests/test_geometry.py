@@ -11,6 +11,7 @@ from crowdmovement.geometry import (
     closest_point_inset,
     convex_polygon,
     is_point_in_polygon,
+    nearest_edge,
     signed_distance,
     squared_distance,
     translate,
@@ -147,6 +148,18 @@ def test_triangle() -> None:
 def test_clockwise_ring_has_inward_normals() -> None:
     room = convex_polygon([(0, 0), (0, 10), (10, 10), (10, 0)])
     assert [wall.normal for wall in room.walls] == [(1, 0), (0, -1), (-1, 0), (0, 1)]
+
+
+def test_nearest_edge_of_two_parallel_edges() -> None:
+    near = Edge.between((0, 0), (10, 0))
+    far = Edge.between((0, 10), (10, 10))
+    assert nearest_edge((5, 3), [far, near]) == near
+
+
+def test_nearest_edge_is_measured_to_its_end_past_it() -> None:
+    line_nearer = Edge.between((0, 0), (10, 0))
+    end_nearer = Edge.between((14, 3), (14, 10))
+    assert nearest_edge((15, 1), [line_nearer, end_nearer]) == end_nearer
 
 
 def test_bounding_box_of_a_polygon() -> None:

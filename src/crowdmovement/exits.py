@@ -2,19 +2,14 @@ from crowdmovement import parameters as params
 from crowdmovement.geometry import (
     Edge,
     Vec,
-    closest_point,
     closest_point_inset,
+    nearest_edge,
     norm,
     scale,
     signed_distance,
-    squared_distance,
     sub,
 )
 from crowdmovement.person import Person
-
-
-def _closest_door(position: Vec, doors: list[Edge]) -> Edge:
-    return min(doors, key=lambda door: squared_distance(position, closest_point(position, door)))
 
 
 def exit_direction(person: Person, doors: list[Edge]) -> Vec:
@@ -23,7 +18,7 @@ def exit_direction(person: Person, doors: list[Edge]) -> Vec:
     """
     if not doors:
         return (0.0, 0.0)
-    door = _closest_door(person.position, doors)
+    door = nearest_edge(person.position, doors)
     if signed_distance(person.position, door) <= 0:
         return scale(-1, door.normal)
     target = closest_point_inset(person.position, door, person.radius)
