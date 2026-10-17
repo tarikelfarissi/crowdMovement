@@ -119,10 +119,30 @@ def _two_doors() -> Layout:
     return Layout.of(room, [])
 
 
+def _funnel() -> Layout:
+    wide_width = 1000
+    narrow_width = 400
+    length = 700
+    door_width = 200
+    centre = wide_width / 2
+    room = convex_polygon(
+        [
+            (0, 0),
+            (centre - narrow_width / 2, length),
+            (centre - door_width / 2, length),
+            (centre + door_width / 2, length),
+            (centre + narrow_width / 2, length),
+            (wide_width, 0),
+        ]
+    )
+    return Layout.of(room, [])
+
+
 PRESETS: dict[str, Layout] = {
     "central-obstacle": _central_obstacle(),
     "empty-room": _empty_room(),
     "bottleneck": _bottleneck(),
     "exit-pillar": _exit_pillar(),
     "two-doors": _two_doors(),
+    "funnel": _funnel(),
 }
