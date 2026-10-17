@@ -21,7 +21,11 @@ def main() -> None:
             simulation.step()
         pygame.display.update()
         clock.tick(fps)
-    print(f"Evacuation time: {simulation.steps * params.dt:g} s")
+    elapsed = simulation.steps * params.dt
+    if simulation.people:
+        print(f"{len(simulation.people)} people still inside after {elapsed:g} s")
+    else:
+        print(f"Evacuation time: {elapsed:g} s")
     pygame.quit()
 
 
