@@ -3,18 +3,10 @@ from dataclasses import dataclass, field
 from crowdmovement import layout
 from crowdmovement import parameters as params
 from crowdmovement.contact import push_off_walls, push_people
-from crowdmovement.geometry import signed_distance
+from crowdmovement.exits import exit_direction, has_left
 from crowdmovement.heatmap import Heatmap
 from crowdmovement.person import Person
 from crowdmovement.placement import place_people
-from crowdmovement.walk import exit_direction
-
-
-def has_left(person: Person) -> bool:
-    """Whether the person is far enough past a door to count as outside."""
-    return any(
-        signed_distance(person.position, door) <= -params.distance_outside for door in layout.doors
-    )
 
 
 def step_limit() -> int:
