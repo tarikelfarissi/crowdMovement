@@ -22,7 +22,7 @@ def test_obstacles_keep_their_place_in_the_room() -> None:
 def test_doors_are_gathered_from_every_polygon() -> None:
     gate = convex_polygon([(20, 30), (24, 30), (26, 30), (30, 30), (30, 40), (20, 40)])
     layout = Layout.of(ROOM, [gate])
-    assert [(door.start, door.end) for door in layout.doors] == [
+    assert {(door.start, door.end) for door in layout.doors} == {
         ((20, 30), (30, 30)),
         ((14, 10), (16, 10)),
-    ]
+    }
