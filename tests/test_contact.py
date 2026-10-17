@@ -86,6 +86,13 @@ def test_pushed_away_from_a_corner() -> None:
     assert person.velocity == pytest.approx((-0.6 * SPRING_KICK, -0.8 * SPRING_KICK))
 
 
+def test_pushed_once_near_an_obstacle_corner() -> None:
+    corner_x, corner_y = layout.obstacles[0].walls[0].start
+    person = Person((corner_x + 1, corner_y - (person_radius() - OVERLAP)))
+    push_off_polygon(person, layout.obstacles[0], ignore, NO_WISH)
+    assert person.velocity == pytest.approx((0, -SPRING_KICK))
+
+
 def test_damper_resists_the_approach() -> None:
     person = Person((person_radius() - OVERLAP, 300), velocity=(-10, 0))
     push_off_polygon(person, layout.room, ignore, NO_WISH)

@@ -73,27 +73,37 @@ def along_wall(position: Vec, wish: Vec, push: Vec, wall: Edge) -> Vec:
     return along if lean >= 0 else scale(-1, along)
 
 
-def push_off_polygon(person: Person, polygon: Polygon, record: Recorder, wish: Vec) -> Vec:
-    """Push the body off the walls it overlaps; return the wish slid along those it runs into.
-
-    A corner shared by two walls counts as one contact.
-    """
-    contacts: list[Vec] = []
+def _nearest_wall(person: Person, polygon: Polygon) -> Edge | None:
+    """The nearest wall touching the body, if any."""
+    nearest = None
+    nearest_squared = person.radius * person.radius
     for wall in polygon.walls:
-        closest = contact_point(person, wall)
-        if closest is None or closest in contacts:
+        line = signed_distance(person.position, wall)
+        # The wall is never closer than its line
+        if line * line >= nearest_squared:
             continue
-        contacts.append(closest)
-        dist = distance(person.position, closest)
-        overlap = person.radius - dist
-        direction = scale(1 / dist, sub(person.position, closest)) if dist > 0 else wall.normal
-        approach_speed = -dot(person.velocity, direction)
-        magnitude = person.mass * max(
-            0.0, params.contact_stiffness * overlap + params.contact_damping * approach_speed
-        )
-        force = scale(magnitude, direction)
-        person.get_pushed(force)
-        record(person.position, force)
-        if dot(wish, direction) < 0:
-            wish = along_wall(person.position, wish, direction, wall)
+        squared = squared_distance(person.position, closest_point(person.position, wall))
+        if squared < nearest_squared:
+            nearest, nearest_squared = wall, squared
+    return nearest
+
+
+def push_off_polygon(person: Person, polygon: Polygon, record: Recorder, wish: Vec) -> Vec:
+    """Push the body back from the polygon, and turn its wish along the wall it walks into."""
+    wall = _nearest_wall(person, polygon)
+    if wall is None:
+        return wish
+    closest = closest_point(person.position, wall)
+    dist = distance(person.position, closest)
+    overlap = person.radius - dist
+    direction = scale(1 / dist, sub(person.position, closest)) if dist > 0 else wall.normal
+    approach_speed = -dot(person.velocity, direction)
+    magnitude = person.mass * max(
+        0.0, params.contact_stiffness * overlap + params.contact_damping * approach_speed
+    )
+    force = scale(magnitude, direction)
+    person.get_pushed(force)
+    record(person.position, force)
+    if dot(wish, direction) < 0:
+        return along_wall(person.position, wish, direction, wall)
     return wish
