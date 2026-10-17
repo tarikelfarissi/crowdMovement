@@ -1,13 +1,11 @@
 from crowdmovement import layout
 from crowdmovement import parameters as params
-from crowdmovement.contact import Push
 from crowdmovement.geometry import (
     Edge,
     Vec,
     add,
     closest_point,
     closest_point_inset,
-    dot,
     norm,
     scale,
     signed_distance,
@@ -23,41 +21,19 @@ def closest_door(position: Vec) -> Edge:
     )
 
 
-def along_wall(position: Vec, wish: Vec, push: Push) -> Vec:
-    """Along the wall, on the side the wish leans to; toward the nearer end when it is straight in.
-
-    Both ends as far: toward the start of the wall.
-    """
-    along = (-push.direction[1], push.direction[0])
-    lean = dot(wish, along)
-    if lean == 0:
-        nearer_end = min(
-            push.wall.start, push.wall.end, key=lambda end: squared_distance(position, end)
-        )
-        lean = dot(sub(nearer_end, position), along)
-    return along if lean >= 0 else scale(-1, along)
-
-
-def exit_direction(person: Person, door: Edge, pushes: list[Push]) -> Vec:
-    """Toward the closest point of the door the body fits through, or along a wall in the way.
-
-    Straight on once past the door, whatever the pushes.
-    """
+def exit_direction(person: Person) -> Vec:
+    """To the nearest point of the door the body fits through, or straight out once past it."""
+    door = closest_door(person.position)
     if signed_distance(person.position, door) <= 0:
         return scale(-1, door.normal)
     target = closest_point_inset(person.position, door, person.radius)
     to_target = sub(target, person.position)
-    direction = scale(1 / norm(to_target), to_target)
-    for push in pushes:
-        if dot(direction, push.direction) < 0:
-            direction = along_wall(person.position, direction, push)
-    return direction
+    return scale(1 / norm(to_target), to_target)
 
 
-def walk_to_exit(person: Person, pushes: list[Push]) -> None:
-    """Accelerate toward the desired exit velocity, given the wall pushes of this step."""
-    door = closest_door(person.position)
-    desired = scale(params.desired_speed, exit_direction(person, door, pushes))
+def accelerate(person: Person, wish: Vec) -> None:
+    """Speed up toward the desired speed in the wish's direction, within the max acceleration."""
+    desired = scale(params.desired_speed, wish)
     acceleration = scale(
         params.max_acceleration / params.desired_speed, sub(desired, person.velocity)
     )
