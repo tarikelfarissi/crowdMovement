@@ -1,5 +1,4 @@
 from collections.abc import Callable
-from dataclasses import dataclass
 from itertools import combinations
 
 from crowdmovement import parameters as params
@@ -19,14 +18,6 @@ from crowdmovement.geometry import (
 from crowdmovement.person import Person
 
 type Recorder = Callable[[Vec, Vec], None]
-
-
-@dataclass(frozen=True)
-class Push:
-    """A wall pushing a body."""
-
-    direction: Vec
-    wall: Edge
 
 
 def in_contact(person: Person, other: Person) -> bool:
@@ -80,12 +71,22 @@ def overlaps_obstacle(person: Person, obstacle: Polygon) -> bool:
     return any(contact_point(person, wall) is not None for wall in obstacle.walls)
 
 
-def push_off_walls(person: Person, polygon: Polygon, record: Recorder) -> list[Push]:
-    """Spring-damper push off every wall the body overlaps, away from its closest point.
-    Two walls meeting at a corner share their closest point: that is one contact, not two.
+def along_wall(position: Vec, wish: Vec, push: Vec, wall: Edge) -> Vec:
+    """Which way to slide along the wall: where the wish leans, else to the nearer end, else to the start."""
+    along = (-push[1], push[0])
+    lean = dot(wish, along)
+    if lean == 0:
+        nearer_end = min(wall.start, wall.end, key=lambda end: squared_distance(position, end))
+        lean = dot(sub(nearer_end, position), along)
+    return along if lean >= 0 else scale(-1, along)
+
+
+def push_off_walls(person: Person, polygon: Polygon, record: Recorder, wish: Vec) -> Vec:
+    """Push the body off the walls it overlaps; return the wish slid along those it runs into.
+
+    A corner shared by two walls counts as one contact.
     """
     contacts: list[Vec] = []
-    pushes: list[Push] = []
     for wall in polygon.walls:
         closest = contact_point(person, wall)
         if closest is None or closest in contacts:
@@ -101,5 +102,6 @@ def push_off_walls(person: Person, polygon: Polygon, record: Recorder) -> list[P
         force = scale(magnitude, direction)
         person.apply_force(force)
         record(person.position, force)
-        pushes.append(Push(direction, wall))
-    return pushes
+        if dot(wish, direction) < 0:
+            wish = along_wall(person.position, wish, direction, wall)
+    return wish
