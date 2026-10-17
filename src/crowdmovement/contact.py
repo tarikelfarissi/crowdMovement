@@ -9,7 +9,6 @@ from crowdmovement.geometry import (
     closest_point,
     distance,
     dot,
-    is_point_in_polygon,
     scale,
     signed_distance,
     squared_distance,
@@ -62,13 +61,6 @@ def contact_point(person: Person, wall: Edge) -> Vec | None:
     if squared_distance(person.position, closest) >= person.radius * person.radius:
         return None
     return closest
-
-
-def overlaps_obstacle(person: Person, obstacle: Polygon) -> bool:
-    """Whether the body touches the obstacle or stands inside it."""
-    if is_point_in_polygon(person.position, obstacle):
-        return True
-    return any(contact_point(person, wall) is not None for wall in obstacle.walls)
 
 
 def along_wall(position: Vec, wish: Vec, push: Vec, wall: Edge) -> Vec:
