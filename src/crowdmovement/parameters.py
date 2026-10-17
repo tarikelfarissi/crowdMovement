@@ -24,6 +24,9 @@ contact_damping = (
     * sqrt(contact_stiffness * mean_mass / 2)
     / sqrt(pi**2 + log(contact_restitution) ** 2)
 )  # kg/s, dashpot force per cm/s of approach speed
+# Two people squeeze in series; against a wall the person alone deforms
+wall_stiffness = 2 * contact_stiffness  # kg/s²
+wall_damping = 2 * contact_damping  # kg/s
 desired_speed = 150  # cm/s
 relaxation_time = 0.5  # s, time to close 63% of the gap to the desired speed
 stress_per_force = stress_growth * relaxation_time / (mean_mass * desired_speed)
