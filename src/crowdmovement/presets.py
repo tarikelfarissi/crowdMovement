@@ -100,9 +100,29 @@ def _exit_pillar() -> Layout:
     return Layout.of(room, [pillar])
 
 
+def _two_doors() -> Layout:
+    width = 1400
+    height = 400
+    door_width = 200
+    room = convex_polygon(
+        [
+            (0, 0),
+            (0, height / 2 - door_width / 2),
+            (0, height / 2 + door_width / 2),
+            (0, height),
+            (width, height),
+            (width, height / 2 + door_width / 2),
+            (width, height / 2 - door_width / 2),
+            (width, 0),
+        ]
+    )
+    return Layout.of(room, [])
+
+
 PRESETS: dict[str, Layout] = {
     "central-obstacle": _central_obstacle(),
     "empty-room": _empty_room(),
     "bottleneck": _bottleneck(),
     "exit-pillar": _exit_pillar(),
+    "two-doors": _two_doors(),
 }
