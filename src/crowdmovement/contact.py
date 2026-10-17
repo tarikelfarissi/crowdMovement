@@ -44,13 +44,13 @@ def push_people(people: list[Person], record: Recorder) -> None:
     pairs = [
         (person, other) for person, other in combinations(people, 2) if in_contact(person, other)
     ]
-    forces = [force_between(person, other) for person, other in pairs]
-    for (person, other), force in zip(pairs, forces, strict=True):
-        on_person = scale(-1, force)
-        person.get_pushed(on_person)
-        other.get_pushed(force)
-        record(person.position, on_person)
-        record(other.position, force)
+    pushes = [force_between(person, other) for person, other in pairs]
+    for (person, other), push in zip(pairs, pushes, strict=True):
+        pushback = scale(-1, push)
+        person.get_pushed(pushback)
+        other.get_pushed(push)
+        record(person.position, pushback)
+        record(other.position, push)
 
 
 def contact_point(person: Person, wall: Edge) -> Vec | None:
