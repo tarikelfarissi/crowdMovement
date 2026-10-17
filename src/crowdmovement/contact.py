@@ -47,8 +47,8 @@ def push_people(people: list[Person], record: Recorder) -> None:
     forces = [force_between(person, other) for person, other in pairs]
     for (person, other), force in zip(pairs, forces, strict=True):
         on_person = scale(-1, force)
-        person.apply_force(on_person)
-        other.apply_force(force)
+        person.get_pushed(on_person)
+        other.get_pushed(force)
         record(person.position, on_person)
         record(other.position, force)
 
@@ -100,7 +100,7 @@ def push_off_walls(person: Person, polygon: Polygon, record: Recorder, wish: Vec
             0.0, params.contact_stiffness * overlap + params.contact_damping * approach_speed
         )
         force = scale(magnitude, direction)
-        person.apply_force(force)
+        person.get_pushed(force)
         record(person.position, force)
         if dot(wish, direction) < 0:
             wish = along_wall(person.position, wish, direction, wall)

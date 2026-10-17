@@ -31,12 +31,12 @@ class Person:
         """Change the velocity by the acceleration over one step."""
         self.velocity = add(self.velocity, scale(params.dt, acceleration))
 
-    def apply_force(self, force: Vec) -> None:
-        """Undergo the force for one step: accelerate and build up stress."""
+    def get_pushed(self, force: Vec) -> None:
+        """Get pushed by the force for one step: accelerate and build up stress."""
         self._accelerate(scale(1 / self.mass, force))
         self.stress += params.stress_per_force * norm(force) * params.dt
 
-    def accelerate_to_exit(self, direction: Vec) -> None:
+    def walk_to_exit(self, direction: Vec) -> None:
         """Accelerate toward the desired speed in this direction, within the max acceleration."""
         desired = scale(params.desired_speed, direction)
         acceleration = scale(
@@ -47,7 +47,7 @@ class Person:
             acceleration = scale(params.max_acceleration / magnitude, acceleration)
         self._accelerate(acceleration)
 
-    def advance(self) -> None:
+    def move(self) -> None:
         """Travel one step at the current velocity while stress fades."""
         self.position = add(self.position, scale(params.dt, self.velocity))
         self.stress = max(0, min(self.stress - params.stress_decay * params.dt, 1))

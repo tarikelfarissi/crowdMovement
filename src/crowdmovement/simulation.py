@@ -36,8 +36,8 @@ class Simulation:
             wish = push_off_walls(person, layout.room, record, wish)
             for obstacle in layout.obstacles:
                 wish = push_off_walls(person, obstacle, record, wish)
-            person.accelerate_to_exit(wish)
+            person.walk_to_exit(wish)
         for person in self.people:
-            person.advance()
+            person.move()
         self.people = [person for person in self.people if not has_left(person)]
         self.steps += 1
