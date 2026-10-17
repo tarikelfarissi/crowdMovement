@@ -9,6 +9,7 @@ import os
 import random
 from pathlib import Path
 
+from crowdmovement import layout
 from crowdmovement import parameters as params
 from crowdmovement.simulation import Simulation
 
@@ -18,7 +19,7 @@ SEED = 42
 
 def run() -> dict[str, object]:
     random.seed(SEED)
-    simulation = Simulation()
+    simulation = Simulation.start(layout.central_obstacle, params.crowd_size)
     people = len(simulation.people)
     while not simulation.is_over:
         simulation.step()

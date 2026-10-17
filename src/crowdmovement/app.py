@@ -1,5 +1,6 @@
 import pygame
 
+from crowdmovement import layout
 from crowdmovement import parameters as params
 from crowdmovement.render import draw_frame
 from crowdmovement.simulation import Simulation
@@ -12,7 +13,7 @@ def main() -> None:
     window = pygame.display.set_mode((0, 0), pygame.RESIZABLE)
     pygame.display.set_caption("crowdMovement")
     clock = pygame.time.Clock()
-    simulation = Simulation()
+    simulation = Simulation.start(layout.central_obstacle, params.crowd_size)
     if len(simulation.people) < params.crowd_size:
         print(f"Placed only {len(simulation.people)} of {params.crowd_size} people")
     while not any(event.type == pygame.QUIT for event in pygame.event.get()):
