@@ -52,17 +52,6 @@ def push_people(people: list[Person], record: Recorder) -> None:
         record(other.position, push)
 
 
-def contact_point(person: Person, wall: Edge) -> Vec | None:
-    """Where the body overlaps the wall, if it does."""
-    # The wall is never closer than its line
-    if abs(signed_distance(person.position, wall)) >= person.radius:
-        return None
-    closest = closest_point(person.position, wall)
-    if squared_distance(person.position, closest) >= person.radius * person.radius:
-        return None
-    return closest
-
-
 def along_wall(position: Vec, wish: Vec, push: Vec, wall: Edge) -> Vec:
     """Which way to slide along the wall: where the wish leans, else to the nearer end, else to the start."""
     along = (-push[1], push[0])
@@ -73,7 +62,7 @@ def along_wall(position: Vec, wish: Vec, push: Vec, wall: Edge) -> Vec:
     return along if lean >= 0 else scale(-1, along)
 
 
-def _nearest_wall(person: Person, polygon: Polygon) -> Edge | None:
+def nearest_wall(person: Person, polygon: Polygon) -> Edge | None:
     """The nearest wall touching the body, if any."""
     nearest = None
     nearest_squared = person.radius * person.radius
@@ -90,7 +79,7 @@ def _nearest_wall(person: Person, polygon: Polygon) -> Edge | None:
 
 def push_off_polygon(person: Person, polygon: Polygon, record: Recorder, wish: Vec) -> Vec:
     """Push the body back from the polygon, and turn its wish along the wall it walks into."""
-    wall = _nearest_wall(person, polygon)
+    wall = nearest_wall(person, polygon)
     if wall is None:
         return wish
     closest = closest_point(person.position, wall)

@@ -1,6 +1,6 @@
 from crowdmovement import layout
 from crowdmovement import parameters as params
-from crowdmovement.contact import contact_point, in_contact
+from crowdmovement.contact import in_contact, nearest_wall
 from crowdmovement.geometry import Polygon, is_point_in_polygon
 from crowdmovement.person import Person
 
@@ -9,7 +9,7 @@ def overlaps_obstacle(person: Person, obstacle: Polygon) -> bool:
     """Whether the body touches the obstacle or stands inside it."""
     if is_point_in_polygon(person.position, obstacle):
         return True
-    return any(contact_point(person, wall) is not None for wall in obstacle.walls)
+    return nearest_wall(person, obstacle) is not None
 
 
 def is_clear(person: Person, placed: list[Person]) -> bool:
