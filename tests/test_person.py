@@ -13,14 +13,14 @@ DOWN = (0, 1)
 @pytest.mark.parametrize("radius", [10, 20])
 def test_a_force_changes_velocity_inversely_to_mass(radius: float) -> None:
     person = Person((0, 0), radius, velocity=(1, 1))
-    person.apply_force((3, -4))
+    person.get_pushed((3, -4))
     assert person.velocity == pytest.approx(add((1, 1), scale(params.dt / person.mass, (3, -4))))
 
 
 def test_a_force_stresses_by_its_magnitude_whatever_its_direction() -> None:
     pushed, pulled = Person((0, 0), stress=1), Person((0, 0), stress=1)
-    pushed.apply_force((3, -4))
-    pulled.apply_force((-3, 4))
+    pushed.get_pushed((3, -4))
+    pulled.get_pushed((-3, 4))
     expected = 1 + params.stress_per_force * 5 * params.dt
     assert pushed.stress == pytest.approx(expected)
     assert pulled.stress == pytest.approx(expected)
@@ -28,32 +28,32 @@ def test_a_force_stresses_by_its_magnitude_whatever_its_direction() -> None:
 
 def test_acceleration_to_the_exit_is_capped() -> None:
     person = Person((500, 100), velocity=(0, -100))
-    person.accelerate_to_exit(DOWN)
+    person.walk_to_exit(DOWN)
     assert abs(person.velocity[1] - (-100.0 + STEP)) < TOLERANCE
 
 
 def test_fast_person_slows_down_to_desired_speed() -> None:
     person = Person((500, 100), velocity=(0, 400))
     for _ in range(500):
-        person.accelerate_to_exit(DOWN)
+        person.walk_to_exit(DOWN)
     assert abs(norm(person.velocity) - params.desired_speed) < 0.01 * params.desired_speed
 
 
 def test_moves_one_step_at_its_velocity() -> None:
     person = Person((0, 0), velocity=(100, -50))
-    person.advance()
+    person.move()
     assert person.position == pytest.approx((100 * params.dt, -50 * params.dt))
 
 
 def test_stress_fades_over_a_step() -> None:
     person = Person((0, 0), stress=0.5)
-    person.advance()
+    person.move()
     assert person.stress == pytest.approx(0.5 - params.stress_decay * params.dt)
 
 
 def test_stress_saturates_at_one() -> None:
     person = Person((0, 0), stress=5.0)
-    person.advance()
+    person.move()
     assert person.stress == 1.0
 
 
