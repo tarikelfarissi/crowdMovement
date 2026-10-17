@@ -4,7 +4,7 @@ import pytest
 
 from crowdmovement import layout
 from crowdmovement import parameters as params
-from crowdmovement.contact import along_wall, push_off_polygon, push_people
+from crowdmovement.contact import along_wall, force_between, push_off_polygon, push_people
 from crowdmovement.geometry import TOLERANCE, Edge, Vec, add, norm, scale, sub
 from crowdmovement.person import Person
 
@@ -45,6 +45,12 @@ def test_conserves_momentum_with_unequal_masses() -> None:
     assert all(abs(d) < TOLERANCE for d in sub(momentum(people), before))
 
 
+def test_same_squeeze_same_push_whatever_the_masses() -> None:
+    light = (Person((100, 0), 20), Person((135, 0), 20))
+    heavy = (Person((100, 0), 30), Person((155, 0), 30))
+    assert force_between(*light) == pytest.approx(force_between(*heavy))
+
+
 def test_each_person_of_a_pair_is_pressed_where_they_stand_in_opposite_ways() -> None:
     recorded: list[tuple[Vec, Vec]] = []
     push_people(
@@ -76,7 +82,8 @@ def test_stress_grows_with_the_contact_force() -> None:
 
 
 OVERLAP = 5  # cm
-SPRING_KICK = params.dt * params.contact_stiffness * OVERLAP  # speed gained in one step from rest
+SPRING = params.contact_stiffness * OVERLAP  # push of the squeeze
+SPRING_KICK = SPRING * params.dt / params.mean_mass  # speed it gives a mean person in one step
 NO_WISH = (0.0, 0.0)
 
 
@@ -108,7 +115,7 @@ def test_damper_resists_the_approach() -> None:
     person = Person((person_radius() - OVERLAP, 300), velocity=(-10, 0))
     push_off_polygon(person, layout.room, ignore, NO_WISH)
     person.move()
-    damper_kick = params.dt * params.contact_damping * 10
+    damper_kick = params.contact_damping * 10 * params.dt / params.mean_mass
     assert person.velocity == pytest.approx((-10 + SPRING_KICK + damper_kick, 0))
 
 
@@ -127,7 +134,7 @@ def test_records_the_force_on_the_body_where_it_stands() -> None:
         person, layout.room, lambda point, force: recorded.append((point, force)), NO_WISH
     )
     ((point, force),) = recorded
-    assert norm(force) == pytest.approx(person.mass * params.contact_stiffness * OVERLAP)
+    assert norm(force) == pytest.approx(SPRING)
     assert point == person.position
 
 
@@ -142,8 +149,7 @@ def test_untouched_when_clear() -> None:
 def test_stress_grows_with_the_wall_force() -> None:
     person = Person((person_radius() - OVERLAP, 300))
     push_off_polygon(person, layout.room, ignore, NO_WISH)
-    force = person.mass * params.contact_stiffness * OVERLAP
-    assert person.stress == pytest.approx(params.stress_per_force * force * params.dt)
+    assert person.stress == pytest.approx(params.stress_per_force * SPRING * params.dt)
 
 
 def test_no_stress_when_clear() -> None:

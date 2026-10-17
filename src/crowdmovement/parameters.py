@@ -1,5 +1,3 @@
-from math import sqrt
-
 # Tunable scenario parameters
 people_count = 100
 mean_mass = 70  # kg
@@ -14,8 +12,10 @@ mean_radius = mean_diameter / 2
 radius_spread = mean_radius / 10
 stress_growth = 0.1  # per second
 stress_decay = 0.5  # per second
-contact_stiffness = 1000  # s⁻²
-contact_damping = 2 * sqrt(contact_stiffness)  # optimal damping (s⁻¹)
+
+# Contact: linear spring-dashpot, both constants shared by every body and wall
+contact_stiffness = 120_000  # kg/s², spring k
+contact_damping = 2000  # kg/s, dashpot
 desired_speed = 150  # cm/s
 relaxation_time = 0.5  # s, to reach the desired speed
 stress_per_force = stress_growth * relaxation_time / (mean_mass * desired_speed)
