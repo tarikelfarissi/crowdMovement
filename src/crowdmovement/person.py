@@ -13,6 +13,7 @@ class Person:
     velocity: Vec = (0.0, 0.0)
     stress: float = 0.0
     mass: float = field(init=False)
+    force: Vec = field(default=(0.0, 0.0), init=False)
 
     def __post_init__(self) -> None:
         self.mass = ((self.radius / params.mean_radius) ** 2) * params.mean_mass
@@ -27,17 +28,16 @@ class Person:
         )
         return cls(position, radius)
 
-    def _accelerate(self, acceleration: Vec) -> None:
-        """Change the velocity by the acceleration over one step."""
-        self.velocity = add(self.velocity, scale(params.dt, acceleration))
+    def _add_force(self, force: Vec) -> None:
+        self.force = add(self.force, force)
 
     def get_pushed(self, force: Vec) -> None:
-        """Get pushed by the force for one step: accelerate and build up stress."""
-        self._accelerate(scale(1 / self.mass, force))
+        """Get pushed by the force for this step and build up stress."""
+        self._add_force(force)
         self.stress += params.stress_per_force * norm(force) * params.dt
 
     def walk_to_exit(self, direction: Vec) -> None:
-        """Accelerate toward the desired speed in this direction, within the max acceleration."""
+        """Pull toward the desired speed in this direction, within the max acceleration."""
         desired = scale(params.desired_speed, direction)
         acceleration = scale(
             params.max_acceleration / params.desired_speed, sub(desired, self.velocity)
@@ -45,9 +45,11 @@ class Person:
         magnitude = norm(acceleration)
         if magnitude > params.max_acceleration:
             acceleration = scale(params.max_acceleration / magnitude, acceleration)
-        self._accelerate(acceleration)
+        self._add_force(scale(self.mass, acceleration))
 
     def move(self) -> None:
-        """Travel one step at the current velocity while stress fades."""
+        """Accelerate by the forces of the step, then travel one step while stress fades."""
+        self.velocity = add(self.velocity, scale(params.dt / self.mass, self.force))
+        self.force = (0.0, 0.0)
         self.position = add(self.position, scale(params.dt, self.velocity))
         self.stress = max(0, min(self.stress - params.stress_decay * params.dt, 1))
