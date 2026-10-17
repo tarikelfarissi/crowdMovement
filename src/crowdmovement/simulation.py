@@ -16,7 +16,7 @@ class Simulation:
     people: list[Person]
     heatmap: Heatmap
     steps: int = 0
-    max_steps: int = field(init=False)
+    deadline: float = field(init=False)  # s
 
     @classmethod
     def start(cls, layout: Layout, crowd_size: int) -> Self:
@@ -25,14 +25,14 @@ class Simulation:
         return cls(layout, place_people(layout, crowd_size), heatmap)
 
     def __post_init__(self) -> None:
-        """Allow generous evacuation time: walk along two walls, then file out in single file."""
-        path = self.layout.width + self.layout.height + len(self.people) * params.mean_diameter
-        self.max_steps = int(path / params.desired_speed / params.dt)
+        """Leave time to walk along two walls to a door, then the usual stall time."""
+        walk = (self.layout.width + self.layout.height) / params.desired_speed
+        self.deadline = walk + params.stall_time
 
     @property
     def is_over(self) -> bool:
-        """Everyone has left, or the run hit its step limit."""
-        return not self.people or self.steps >= self.max_steps
+        """Everyone has left, or nobody left before the deadline."""
+        return not self.people or self.steps * params.dt >= self.deadline
 
     def step(self) -> None:
         """Advance one time step and record its contact forces in the heatmap."""
@@ -46,5 +46,8 @@ class Simulation:
             person.walk_to_exit(wish)
         for person in self.people:
             person.move()
-        self.people = [person for person in self.people if not has_left(person, self.layout.doors)]
+        inside = [person for person in self.people if not has_left(person, self.layout.doors)]
         self.steps += 1
+        if len(inside) < len(self.people):
+            self.deadline = self.steps * params.dt + params.stall_time
+        self.people = inside
