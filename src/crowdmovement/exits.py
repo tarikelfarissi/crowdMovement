@@ -14,7 +14,7 @@ from crowdmovement.geometry import (
 from crowdmovement.person import Person
 
 
-def closest_door(position: Vec) -> Edge:
+def _closest_door(position: Vec) -> Edge:
     return min(
         layout.doors, key=lambda door: squared_distance(position, closest_point(position, door))
     )
@@ -22,7 +22,7 @@ def closest_door(position: Vec) -> Edge:
 
 def exit_direction(person: Person) -> Vec:
     """To the nearest point of the door the body fits through, or straight out once past it."""
-    door = closest_door(person.position)
+    door = _closest_door(person.position)
     if signed_distance(person.position, door) <= 0:
         return scale(-1, door.normal)
     target = closest_point_inset(person.position, door, person.radius)
