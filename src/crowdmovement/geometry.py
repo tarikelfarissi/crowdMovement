@@ -146,6 +146,26 @@ def convex_polygon(vertices: list[Vec]) -> Polygon:
     )
 
 
+def bounding_box(polygons: list[Polygon]) -> tuple[Vec, Vec]:
+    """Smallest axis-aligned box holding the polygons, as its min and max corners."""
+    edges = [edge for polygon in polygons for edge in (*polygon.walls, *polygon.doors)]
+    xs = [x for edge in edges for x, _ in (edge.start, edge.end)]
+    ys = [y for edge in edges for _, y in (edge.start, edge.end)]
+    return (min(xs), min(ys)), (max(xs), max(ys))
+
+
+def _translate_edge(edge: Edge, offset: Vec) -> Edge:
+    return Edge.between(add(edge.start, offset), add(edge.end, offset))
+
+
+def translate(polygon: Polygon, offset: Vec) -> Polygon:
+    """The same polygon moved by the offset."""
+    return Polygon(
+        walls=[_translate_edge(wall, offset) for wall in polygon.walls],
+        doors=[_translate_edge(door, offset) for door in polygon.doors],
+    )
+
+
 def is_point_in_polygon(pt: Vec, polygon: Polygon) -> bool:
     """Left of or on every wall of a counter-clockwise ring."""
     return all(signed_distance(pt, wall) <= 0 for wall in polygon.walls)

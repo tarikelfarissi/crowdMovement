@@ -6,15 +6,31 @@ from crowdmovement.geometry import (
     Edge,
     Polygon,
     Segment,
+    bounding_box,
     closest_point,
     closest_point_inset,
     convex_polygon,
     is_point_in_polygon,
     signed_distance,
     squared_distance,
+    translate,
 )
 
 SQUARE = convex_polygon([(0, 0), (10, 0), (10, 10), (0, 10)])
+OCTAGON = convex_polygon(
+    [
+        (30, 10),
+        (40, 10),
+        (50, 20),
+        (50, 30),
+        (40, 40),
+        (34, 40),
+        (32, 40),
+        (30, 40),
+        (20, 30),
+        (20, 20),
+    ]
+)
 
 
 def segments(polygon: Polygon) -> list[Segment]:
@@ -131,6 +147,22 @@ def test_triangle() -> None:
 def test_clockwise_ring_has_inward_normals() -> None:
     room = convex_polygon([(0, 0), (0, 10), (10, 10), (10, 0)])
     assert [wall.normal for wall in room.walls] == [(1, 0), (0, -1), (-1, 0), (0, 1)]
+
+
+def test_bounding_box_of_a_polygon() -> None:
+    assert bounding_box([OCTAGON]) == ((20, 10), (50, 40))
+
+
+def test_bounding_box_holds_every_polygon() -> None:
+    sticking_out = convex_polygon([(45, 35), (60, 35), (60, 45), (45, 45)])
+    assert bounding_box([OCTAGON, sticking_out]) == ((20, 10), (60, 45))
+
+
+def test_translate_moves_walls_and_doors() -> None:
+    moved = translate(OCTAGON, (-20, -10))
+    assert segments(moved)[0] == ((10, 0), (20, 0))
+    assert doorways(moved) == [((14, 30), (12, 30))]
+    assert [wall.normal for wall in moved.walls] == [wall.normal for wall in OCTAGON.walls]
 
 
 def test_concave_ring_is_rejected() -> None:
