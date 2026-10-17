@@ -9,8 +9,8 @@ import os
 import random
 from pathlib import Path
 
-from crowdmovement import layout
 from crowdmovement import parameters as params
+from crowdmovement.presets import PRESETS
 from crowdmovement.simulation import Simulation
 
 GOLDEN = Path(__file__).parent / "golden.json"
@@ -20,7 +20,7 @@ CROWD_SIZE = 100
 
 def run() -> dict[str, object]:
     random.seed(SEED)
-    simulation = Simulation.start(layout.central_obstacle, CROWD_SIZE)
+    simulation = Simulation.start(PRESETS["central-obstacle"], CROWD_SIZE)
     people = len(simulation.people)
     while not simulation.is_over:
         simulation.step()

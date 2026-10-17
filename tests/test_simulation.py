@@ -1,22 +1,22 @@
 """People leave once far enough past a door; their contacts heat the heatmap."""
 
-from crowdmovement import layout
 from crowdmovement import parameters as params
 from crowdmovement.geometry import convex_polygon
 from crowdmovement.heatmap import Heatmap
 from crowdmovement.layout import Layout
 from crowdmovement.person import Person
+from crowdmovement.presets import PRESETS
 from crowdmovement.simulation import Simulation
 
-ROOM = layout.central_obstacle
+LAYOUT = PRESETS["central-obstacle"]
 
 
-def simulation_of(people: list[Person], room: Layout = ROOM) -> Simulation:
-    return Simulation(room, people, Heatmap.empty(room.width, room.height))
+def simulation_of(people: list[Person], layout: Layout = LAYOUT) -> Simulation:
+    return Simulation(layout, people, Heatmap.empty(layout.width, layout.height))
 
 
 def test_people_crossing_the_exit_line_leave_in_the_same_step() -> None:
-    just_inside = (ROOM.width / 2, ROOM.height + params.distance_outside - 1)
+    just_inside = (LAYOUT.width / 2, LAYOUT.height + params.distance_outside - 1)
     simulation = simulation_of([Person(just_inside, velocity=(0.0, 2 / params.dt))])
     simulation.step()
     assert simulation.is_over

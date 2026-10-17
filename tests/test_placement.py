@@ -5,19 +5,19 @@ from math import hypot
 
 import pytest
 
-from crowdmovement import layout
 from crowdmovement.geometry import TOLERANCE, Polygon, Vec, convex_polygon
 from crowdmovement.layout import Layout
 from crowdmovement.person import Person
 from crowdmovement.placement import place_people
+from crowdmovement.presets import PRESETS
 
 SEEDS = range(10)
-ROOM = layout.central_obstacle
+LAYOUT = PRESETS["central-obstacle"]
 
 
 def placed(seed: int) -> list[Person]:
     random.seed(seed)
-    return place_people(ROOM, 100)
+    return place_people(LAYOUT, 100)
 
 
 def segment_distance(p: Vec, a: Vec, b: Vec) -> float:
@@ -60,7 +60,9 @@ def test_people_are_inside_the_room(seed: int) -> None:
         (x, y, p.radius)
         for p in placed(seed)
         for x, y in [p.position]
-        if not (p.radius <= x <= ROOM.width - p.radius and p.radius <= y <= ROOM.height - p.radius)
+        if not (
+            p.radius <= x <= LAYOUT.width - p.radius and p.radius <= y <= LAYOUT.height - p.radius
+        )
     ]
     assert outside == []
 
@@ -70,7 +72,7 @@ def test_people_are_clear_of_obstacles(seed: int) -> None:
     blocked = [
         p.position
         for p in placed(seed)
-        for polygon in ROOM.obstacles
+        for polygon in LAYOUT.obstacles
         if inside(p.position, polygon)
         or any(segment_distance(p.position, a, b) <= p.radius for a, b in segments(polygon))
     ]
