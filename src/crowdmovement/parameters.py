@@ -17,6 +17,6 @@ stress_decay = 0.5  # per second
 contact_stiffness = 120_000  # kg/s², spring k
 contact_damping = 2000  # kg/s, dashpot
 desired_speed = 150  # cm/s
-relaxation_time = 0.5  # s, to reach the desired speed
+relaxation_time = 0.5  # s, time to close 63% of the gap to the desired speed
 stress_per_force = stress_growth * relaxation_time / (mean_mass * desired_speed)
 distance_outside = 4 * mean_radius  # cm past a door
