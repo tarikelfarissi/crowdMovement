@@ -23,7 +23,7 @@ class Simulation:
 
     @property
     def is_over(self) -> bool:
-        """Everyone has left, or the run hit its step limit"""
+        """Everyone has left, or the run hit its step limit."""
         return not self.people or self.steps >= self.max_steps
 
     def step(self) -> None:
