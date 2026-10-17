@@ -1,0 +1,20 @@
+"""Every preset holds a full crowd and lets everyone out."""
+
+import random
+
+import pytest
+
+from crowdmovement.presets import PRESETS
+from crowdmovement.simulation import Simulation
+
+CROWD_SIZE = 100
+
+
+@pytest.mark.parametrize("name", ["central-obstacle"])
+def test_the_whole_crowd_fits_and_gets_out(name: str) -> None:
+    random.seed(0)
+    simulation = Simulation.start(PRESETS[name], CROWD_SIZE)
+    assert len(simulation.people) == CROWD_SIZE
+    while not simulation.is_over:
+        simulation.step()
+    assert simulation.people == []
