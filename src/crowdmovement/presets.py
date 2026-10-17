@@ -49,7 +49,25 @@ def _empty_room() -> Layout:
     return Layout.of(room, [])
 
 
+def _bottleneck() -> Layout:
+    width = 1200
+    height = 500
+    door_width = 90
+    room = convex_polygon(
+        [
+            (0, 0),
+            (0, height),
+            (width / 2 - door_width / 2, height),
+            (width / 2 + door_width / 2, height),
+            (width, height),
+            (width, 0),
+        ]
+    )
+    return Layout.of(room, [])
+
+
 PRESETS: dict[str, Layout] = {
     "central-obstacle": _central_obstacle(),
     "empty-room": _empty_room(),
+    "bottleneck": _bottleneck(),
 }

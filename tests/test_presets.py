@@ -10,7 +10,7 @@ from crowdmovement.simulation import Simulation
 CROWD_SIZE = 100
 
 
-@pytest.mark.parametrize("name", ["central-obstacle", "empty-room"])
+@pytest.mark.parametrize("name", ["central-obstacle", "empty-room", "bottleneck"])
 def test_the_whole_crowd_fits_and_gets_out(name: str) -> None:
     random.seed(0)
     simulation = Simulation.start(PRESETS[name], CROWD_SIZE)
