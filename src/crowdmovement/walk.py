@@ -1,9 +1,7 @@
 from crowdmovement import layout
-from crowdmovement import parameters as params
 from crowdmovement.geometry import (
     Edge,
     Vec,
-    add,
     closest_point,
     closest_point_inset,
     norm,
@@ -29,15 +27,3 @@ def exit_direction(person: Person) -> Vec:
     target = closest_point_inset(person.position, door, person.radius)
     to_target = sub(target, person.position)
     return scale(1 / norm(to_target), to_target)
-
-
-def accelerate(person: Person, wish: Vec) -> None:
-    """Speed up toward the desired speed in the wish's direction, within the max acceleration."""
-    desired = scale(params.desired_speed, wish)
-    acceleration = scale(
-        params.max_acceleration / params.desired_speed, sub(desired, person.velocity)
-    )
-    magnitude = norm(acceleration)
-    if magnitude > params.max_acceleration:
-        acceleration = scale(params.max_acceleration / magnitude, acceleration)
-    person.velocity = add(person.velocity, scale(params.dt, acceleration))

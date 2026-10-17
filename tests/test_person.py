@@ -1,10 +1,13 @@
-"""A force applied to a person over one step."""
+"""A person over one step: pushed by forces, heading for the exit, moving on."""
 
 import pytest
 
 from crowdmovement import parameters as params
-from crowdmovement.geometry import add, scale
+from crowdmovement.geometry import TOLERANCE, add, norm, scale
 from crowdmovement.person import Person
+
+STEP = params.max_acceleration * params.dt  # speed gained in one step from rest
+DOWN = (0, 1)
 
 
 @pytest.mark.parametrize("radius", [10, 20])
@@ -21,6 +24,19 @@ def test_a_force_stresses_by_its_magnitude_whatever_its_direction() -> None:
     expected = 1 + params.stress_per_force * 5 * params.dt
     assert pushed.stress == pytest.approx(expected)
     assert pulled.stress == pytest.approx(expected)
+
+
+def test_acceleration_to_the_exit_is_capped() -> None:
+    person = Person((500, 100), velocity=(0, -100))
+    person.accelerate_to_exit(DOWN)
+    assert abs(person.velocity[1] - (-100.0 + STEP)) < TOLERANCE
+
+
+def test_fast_person_slows_down_to_desired_speed() -> None:
+    person = Person((500, 100), velocity=(0, 400))
+    for _ in range(500):
+        person.accelerate_to_exit(DOWN)
+    assert abs(norm(person.velocity) - params.desired_speed) < 0.01 * params.desired_speed
 
 
 def test_moves_one_step_at_its_velocity() -> None:
