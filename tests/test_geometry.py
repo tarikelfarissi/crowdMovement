@@ -158,11 +158,16 @@ def test_bounding_box_holds_every_polygon() -> None:
     assert bounding_box([OCTAGON, sticking_out]) == ((20, 10), (60, 45))
 
 
-def test_translate_moves_walls_and_doors() -> None:
+def test_translate_keeps_distances_to_a_point_moved_alongside() -> None:
     moved = translate(OCTAGON, (-20, -10))
-    assert segments(moved)[0] == ((10, 0), (20, 0))
-    assert doorways(moved) == [((14, 30), (12, 30))]
-    assert [wall.normal for wall in moved.walls] == [wall.normal for wall in OCTAGON.walls]
+    pt, moved_pt = (33, 27), (13, 17)
+    for edge, moved_edge in zip(
+        [*OCTAGON.walls, *OCTAGON.doors], [*moved.walls, *moved.doors], strict=True
+    ):
+        assert signed_distance(moved_pt, moved_edge) == pytest.approx(signed_distance(pt, edge))
+        assert squared_distance(moved_pt, closest_point(moved_pt, moved_edge)) == pytest.approx(
+            squared_distance(pt, closest_point(pt, edge))
+        )
 
 
 def test_concave_ring_is_rejected() -> None:
