@@ -10,7 +10,7 @@ fps = int(1 / params.dt)
 def main() -> None:
     pygame.init()
     window = pygame.display.set_mode((0, 0), pygame.RESIZABLE)
-    pygame.display.set_caption("Simulation")
+    pygame.display.set_caption("crowdMovement")
     clock = pygame.time.Clock()
     simulation = Simulation()
     if len(simulation.people) < params.people_count:
