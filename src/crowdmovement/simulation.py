@@ -14,7 +14,11 @@ class Simulation:
     people: list[Person] = field(
         default_factory=lambda: place_people(layout.central_obstacle, params.crowd_size)
     )
-    heatmap: Heatmap = field(default_factory=Heatmap.empty)
+    heatmap: Heatmap = field(
+        default_factory=lambda: Heatmap.empty(
+            layout.central_obstacle.width, layout.central_obstacle.height
+        )
+    )
     steps: int = 0
     max_steps: int = field(init=False)
 

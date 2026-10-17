@@ -48,7 +48,7 @@ HOTTEST, WEAKER, EMPTY = (162, 112), (312, 112), (237, 112)
 
 
 def two_hot_cells() -> Heatmap:
-    heatmap = Heatmap.empty()
+    heatmap = Heatmap.empty(*render.room_size)
     heatmap.record(HOTTEST, (100.0, 0.0))
     heatmap.record(WEAKER, (25.0, 0.0))
     return heatmap
@@ -77,6 +77,8 @@ def test_the_heatmap_is_hidden_while_anyone_is_inside() -> None:
 
 
 def test_the_walls_stay_over_the_heatmap() -> None:
-    hot_everywhere = Heatmap([[1.0] * len(column) for column in Heatmap.empty().cells])
+    hot_everywhere = Heatmap(
+        [[1.0] * len(column) for column in Heatmap.empty(*render.room_size).cells]
+    )
     width, _ = render.room_size
     assert pixel(frame(Simulation([], hot_everywhere)), (width / 2, 0)) == render.black
