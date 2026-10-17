@@ -39,14 +39,14 @@ class Simulation:
         record = self.heatmap.record
         push_people(self.people, record)
         for person in self.people:
-            wish = exit_direction(person, self.layout.doors)
+            wish = exit_direction(person, self.layout)
             wish = push_off_polygon(person, self.layout.room, record, wish)
             for obstacle in self.layout.obstacles:
                 wish = push_off_polygon(person, obstacle, record, wish)
             person.walk_to_exit(wish)
         for person in self.people:
             person.move()
-        inside = [person for person in self.people if not has_left(person, self.layout.doors)]
+        inside = [person for person in self.people if not has_left(person, self.layout)]
         self.steps += 1
         if len(inside) < len(self.people):
             self.deadline = self.steps * params.dt + params.stall_time
