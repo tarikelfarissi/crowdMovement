@@ -23,7 +23,7 @@ def place_people() -> list[Person]:
     """Place people at random where they fit, giving up after too many failures in a row."""
     placed: list[Person] = []
     failures = 0
-    while len(placed) < params.people_count and failures < params.max_placement_failures:
+    while len(placed) < params.crowd_size and failures < params.max_placement_failures:
         person = Person.random(layout.room_width, layout.room_height)
         if is_clear(person, placed):
             placed.append(person)
