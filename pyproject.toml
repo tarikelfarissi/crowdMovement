@@ -22,6 +22,7 @@ build-backend = "uv_build"
 dev = [
     "mypy>=2.4.0",
     "pytest>=9.1.1",
+    "pytest-timeout>=2.4.0",
     "ruff>=0.16.10",
 ]
 
@@ -47,6 +48,7 @@ ignore = ["E501"]  # the formatter handles line length
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+timeout = 10  # s, per test
 
 [tool.mypy]
 python_version = "3.12"
