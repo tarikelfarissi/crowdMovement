@@ -31,12 +31,12 @@ class Simulation:
         record = self.heatmap.record
         push_people(self.people, record)
         for person in self.people:
-            wish = exit_direction(person)
+            wish = exit_direction(person, layout.doors)
             wish = push_off_polygon(person, layout.room, record, wish)
             for obstacle in layout.obstacles:
                 wish = push_off_polygon(person, obstacle, record, wish)
             person.walk_to_exit(wish)
         for person in self.people:
             person.move()
-        self.people = [person for person in self.people if not has_left(person)]
+        self.people = [person for person in self.people if not has_left(person, layout.doors)]
         self.steps += 1
