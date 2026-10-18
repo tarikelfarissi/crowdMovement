@@ -138,6 +138,29 @@ def _funnel() -> Layout:
     return Layout.of(room, [])
 
 
+def _stairwell() -> Layout:
+    width = 1200
+    height = 700
+    room = convex_polygon([(0, 0), (0, height), (width, height), (width, 0)])
+    stairwell_width = 300
+    stairwell_height = 240
+    door_width = 120
+    stairwell_x = width / 2 - stairwell_width / 2
+    stairwell_y = height / 2 - stairwell_height / 2
+    door_y = stairwell_y + stairwell_height
+    stairwell = convex_polygon(
+        [
+            (stairwell_x, stairwell_y),
+            (stairwell_x + stairwell_width, stairwell_y),
+            (stairwell_x + stairwell_width, door_y),
+            (width / 2 + door_width / 2, door_y),
+            (width / 2 - door_width / 2, door_y),
+            (stairwell_x, door_y),
+        ]
+    )
+    return Layout.of(room, [stairwell])
+
+
 PRESETS: dict[str, Layout] = {
     "central-obstacle": _central_obstacle(),
     "empty-room": _empty_room(),
@@ -145,4 +168,5 @@ PRESETS: dict[str, Layout] = {
     "exit-pillar": _exit_pillar(),
     "two-doors": _two_doors(),
     "funnel": _funnel(),
+    "stairwell": _stairwell(),
 }
