@@ -16,6 +16,7 @@ NAMES = [
     "two-doors",
     "funnel",
     "stairwell",
+    "triangle-stairwell",
 ]
 
 
