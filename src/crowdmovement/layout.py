@@ -12,6 +12,7 @@ class Layout:
 
     room: Polygon
     obstacles: list[Polygon]
+    polygons: list[Polygon]
     doors: list[Edge]
     width: float
     height: float
@@ -23,6 +24,7 @@ class Layout:
         shift = scale(-1, min_corner)
         shifted_room = translate(room, shift)
         shifted_obstacles = [translate(obstacle, shift) for obstacle in obstacles]
-        doors = [door for polygon in (shifted_room, *shifted_obstacles) for door in polygon.doors]
+        polygons = [shifted_room, *shifted_obstacles]
+        doors = [door for polygon in polygons for door in polygon.doors]
         width, height = sub(max_corner, min_corner)
-        return cls(shifted_room, shifted_obstacles, doors, width, height)
+        return cls(shifted_room, shifted_obstacles, polygons, doors, width, height)
