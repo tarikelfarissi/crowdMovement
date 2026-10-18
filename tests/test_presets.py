@@ -15,6 +15,7 @@ NAMES = [
     "exit-pillar",
     "two-doors",
     "funnel",
+    "stairwell",
 ]
 
 
