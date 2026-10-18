@@ -12,13 +12,19 @@ from crowdmovement.layout import Layout
 from crowdmovement.person import Person
 
 
+def exit_target(person: Person, layout: Layout) -> Vec:
+    """The nearest point of the door the body fits through, where it stands if there is no door."""
+    if not layout.doors:
+        return person.position
+    door = nearest_edge(person.position, layout.doors)
+    return closest_point_inset(person.position, door, person.radius)
+
+
 def exit_direction(person: Person, layout: Layout) -> Vec:
     """To the nearest point of the door the body fits through, nowhere if there is no door."""
     if not layout.doors:
         return (0.0, 0.0)
-    door = nearest_edge(person.position, layout.doors)
-    target = closest_point_inset(person.position, door, person.radius)
-    to_target = sub(target, person.position)
+    to_target = sub(exit_target(person, layout), person.position)
     return scale(1 / norm(to_target), to_target)
 
 
