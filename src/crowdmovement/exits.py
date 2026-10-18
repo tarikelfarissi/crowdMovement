@@ -1,41 +1,38 @@
-from crowdmovement import layout
-from crowdmovement import parameters as params
 from crowdmovement.geometry import (
-    Edge,
     Vec,
-    closest_point,
     closest_point_inset,
+    is_point_in_polygon,
+    nearest_edge,
     norm,
     scale,
     signed_distance,
-    squared_distance,
     sub,
 )
+from crowdmovement.layout import Layout
 from crowdmovement.person import Person
 
 
-def _closest_door(position: Vec) -> Edge:
-    return min(
-        layout.doors, key=lambda door: squared_distance(position, closest_point(position, door))
-    )
+def exit_target(person: Person, layout: Layout) -> Vec:
+    """The nearest point of the door the body fits through, where it stands if there is no door."""
+    if not layout.doors:
+        return person.position
+    door = nearest_edge(person.position, layout.doors)
+    return closest_point_inset(person.position, door, person.radius)
 
 
-def exit_direction(person: Person) -> Vec:
-    """To the nearest point of the door the body fits through, straight out once past it,
-    nowhere if the room has no door.
-    """
+def exit_direction(person: Person, layout: Layout) -> Vec:
+    """To the nearest point of the door the body fits through, nowhere if there is no door."""
     if not layout.doors:
         return (0.0, 0.0)
-    door = _closest_door(person.position)
-    if signed_distance(person.position, door) <= 0:
-        return scale(-1, door.normal)
-    target = closest_point_inset(person.position, door, person.radius)
-    to_target = sub(target, person.position)
+    to_target = sub(exit_target(person, layout), person.position)
     return scale(1 / norm(to_target), to_target)
 
 
-def has_left(person: Person) -> bool:
-    """Whether the person is far enough past a door to count as outside."""
-    return any(
-        signed_distance(person.position, door) <= -params.distance_outside for door in layout.doors
+def has_left(person: Person, layout: Layout) -> bool:
+    """Whether the person has crossed a door, out of the room or into an obstacle."""
+    position = person.position
+    out_of_room = any(signed_distance(position, door) <= 0 for door in layout.room.doors)
+    in_obstacle = any(
+        is_point_in_polygon(position, obstacle) for obstacle in layout.obstacles if obstacle.doors
     )
+    return out_of_room or in_obstacle

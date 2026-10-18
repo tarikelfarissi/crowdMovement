@@ -1,37 +1,37 @@
-"""People leave once far enough past a door; their contacts heat the heatmap."""
+"""People leave as they cross a door; their contacts heat the heatmap."""
 
-import pytest
-
-from crowdmovement import layout
 from crowdmovement import parameters as params
+from crowdmovement.geometry import convex_polygon
+from crowdmovement.heatmap import Heatmap
+from crowdmovement.layout import Layout
 from crowdmovement.person import Person
+from crowdmovement.presets import PRESETS
 from crowdmovement.simulation import Simulation
 
+LAYOUT = PRESETS["central-obstacle"]
 
-def test_people_crossing_the_exit_line_leave_in_the_same_step() -> None:
-    just_inside = (layout.room_width / 2, layout.room_height + params.distance_outside - 1)
-    simulation = Simulation([Person(just_inside, velocity=(0.0, 2 / params.dt))])
+
+def simulation_of(people: list[Person], layout: Layout = LAYOUT) -> Simulation:
+    return Simulation(layout, people, Heatmap.empty(layout.width, layout.height))
+
+
+def test_people_crossing_a_door_leave_in_the_same_step() -> None:
+    just_inside = (LAYOUT.width / 2, LAYOUT.height - 1)
+    simulation = simulation_of([Person(just_inside, velocity=(0.0, 2 / params.dt))])
     simulation.step()
     assert simulation.is_over
 
 
-def test_a_run_without_a_door_still_ends_with_everyone_inside(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    monkeypatch.setattr(layout, "doors", [])
-    simulation = Simulation([Person((500, 300))])
+def test_a_run_where_nobody_leaves_ends_with_them_inside() -> None:
+    closed = Layout.of(convex_polygon([(0, 0), (0, 600), (1000, 600), (1000, 0)]), [])
+    simulation = simulation_of([Person((500, 300))], closed)
     while not simulation.is_over:
         simulation.step()
     assert len(simulation.people) == 1
-
-
-def test_more_people_get_more_steps_to_evacuate() -> None:
-    alone = Simulation([Person((500, 300))])
-    pair = Simulation([Person((500, 300)), Person((600, 300))])
-    assert pair.max_steps > alone.max_steps
+    assert simulation.steps * params.dt > params.stall_time
 
 
 def test_a_body_against_a_wall_heats_the_heatmap() -> None:
-    simulation = Simulation([Person((params.mean_radius - 5, 300))])
+    simulation = simulation_of([Person((params.mean_radius - 5, 300))])
     simulation.step()
     assert sum(map(sum, simulation.heatmap.cells)) > 0

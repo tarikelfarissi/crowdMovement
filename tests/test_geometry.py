@@ -6,15 +6,32 @@ from crowdmovement.geometry import (
     Edge,
     Polygon,
     Segment,
+    bounding_box,
     closest_point,
     closest_point_inset,
     convex_polygon,
     is_point_in_polygon,
+    nearest_edge,
     signed_distance,
     squared_distance,
+    translate,
 )
 
 SQUARE = convex_polygon([(0, 0), (10, 0), (10, 10), (0, 10)])
+OCTAGON = convex_polygon(
+    [
+        (30, 10),
+        (40, 10),
+        (50, 20),
+        (50, 30),
+        (40, 40),
+        (34, 40),
+        (32, 40),
+        (30, 40),
+        (20, 30),
+        (20, 20),
+    ]
+)
 
 
 def segments(polygon: Polygon) -> list[Segment]:
@@ -131,6 +148,39 @@ def test_triangle() -> None:
 def test_clockwise_ring_has_inward_normals() -> None:
     room = convex_polygon([(0, 0), (0, 10), (10, 10), (10, 0)])
     assert [wall.normal for wall in room.walls] == [(1, 0), (0, -1), (-1, 0), (0, 1)]
+
+
+def test_nearest_edge_of_two_parallel_edges() -> None:
+    near = Edge.between((0, 0), (10, 0))
+    far = Edge.between((0, 10), (10, 10))
+    assert nearest_edge((5, 3), [far, near]) == near
+
+
+def test_nearest_edge_is_measured_to_its_end_past_it() -> None:
+    line_nearer = Edge.between((0, 0), (10, 0))
+    end_nearer = Edge.between((14, 3), (14, 10))
+    assert nearest_edge((15, 1), [line_nearer, end_nearer]) == end_nearer
+
+
+def test_bounding_box_of_a_polygon() -> None:
+    assert bounding_box([OCTAGON]) == ((20, 10), (50, 40))
+
+
+def test_bounding_box_holds_every_polygon() -> None:
+    sticking_out = convex_polygon([(45, 35), (60, 35), (60, 45), (45, 45)])
+    assert bounding_box([OCTAGON, sticking_out]) == ((20, 10), (60, 45))
+
+
+def test_translate_keeps_distances_to_a_point_moved_alongside() -> None:
+    moved = translate(OCTAGON, (-20, -10))
+    pt, moved_pt = (33, 27), (13, 17)
+    for edge, moved_edge in zip(
+        [*OCTAGON.walls, *OCTAGON.doors], [*moved.walls, *moved.doors], strict=True
+    ):
+        assert signed_distance(moved_pt, moved_edge) == pytest.approx(signed_distance(pt, edge))
+        assert squared_distance(moved_pt, closest_point(moved_pt, moved_edge)) == pytest.approx(
+            squared_distance(pt, closest_point(pt, edge))
+        )
 
 
 def test_concave_ring_is_rejected() -> None:

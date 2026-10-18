@@ -3,16 +3,27 @@
 import pygame
 
 import crowdmovement.render as render
-from crowdmovement import layout
-from crowdmovement.geometry import Vec
+from crowdmovement.geometry import Vec, convex_polygon
 from crowdmovement.heatmap import Heatmap
+from crowdmovement.layout import Layout
 from crowdmovement.person import Person
+from crowdmovement.presets import PRESETS
 from crowdmovement.simulation import Simulation
 from crowdmovement.view import View
 
+LAYOUT = PRESETS["central-obstacle"]
 
-def pixel(surface: pygame.Surface, point: Vec) -> tuple[int, int, int]:
-    x, y = View.fit(surface.get_size(), render.room_size).to_pixels(point)
+
+def empty_heatmap() -> Heatmap:
+    return Heatmap.empty(LAYOUT.width, LAYOUT.height)
+
+
+def simulation_of(people: list[Person]) -> Simulation:
+    return Simulation(LAYOUT, people, empty_heatmap())
+
+
+def pixel(surface: pygame.Surface, point: Vec, layout: Layout = LAYOUT) -> tuple[int, int, int]:
+    x, y = View.fit(surface.get_size(), (layout.width, layout.height)).to_pixels(point)
     r, g, b, _ = surface.get_at((int(x), int(y)))
     return (r, g, b)
 
@@ -24,19 +35,27 @@ def frame(simulation: Simulation) -> pygame.Surface:
 
 
 def test_the_walls_are_closed_except_at_the_exit() -> None:
-    surface = frame(Simulation([]))
-    width, height = render.room_size
+    surface = frame(simulation_of([]))
+    width, height = LAYOUT.width, LAYOUT.height
+    door_x, _ = LAYOUT.doors[0].start
 
     assert pixel(surface, (width / 2, 0)) == render.black
     assert pixel(surface, (0, height / 2)) == render.black
     assert pixel(surface, (width, height / 2)) == render.black
-    assert pixel(surface, ((width - layout.exit_width) / 4, height)) == render.black
+    assert pixel(surface, (door_x / 2, height)) == render.black
     assert pixel(surface, (width / 2, height)) == render.white
+
+
+def test_draws_the_walls_of_the_simulation_room() -> None:
+    hall = Layout.of(convex_polygon([(0, 0), (0, 300), (400, 300), (400, 0)]), [])
+    surface = frame(Simulation(hall, [], Heatmap.empty(hall.width, hall.height)))
+    assert pixel(surface, (200, 0), hall) == render.black
+    assert pixel(surface, (400, 150), hall) == render.black
 
 
 def test_draws_a_person_at_their_position_and_size() -> None:
     person = Person((500, 300))
-    surface = frame(Simulation([person]))
+    surface = frame(simulation_of([person]))
 
     x, y = person.position
     assert pixel(surface, (x, y)) != render.white
@@ -48,35 +67,35 @@ HOTTEST, WEAKER, EMPTY = (162, 112), (312, 112), (237, 112)
 
 
 def two_hot_cells() -> Heatmap:
-    heatmap = Heatmap.empty()
+    heatmap = empty_heatmap()
     heatmap.record(HOTTEST, (100.0, 0.0))
     heatmap.record(WEAKER, (25.0, 0.0))
     return heatmap
 
 
 def test_the_hottest_cell_is_fully_red() -> None:
-    surface = frame(Simulation([], two_hot_cells()))
+    surface = frame(Simulation(LAYOUT, [], two_hot_cells()))
     assert pixel(surface, HOTTEST) == (255, 0, 0)
 
 
 def test_a_weaker_cell_is_lighter() -> None:
-    surface = frame(Simulation([], two_hot_cells()))
+    surface = frame(Simulation(LAYOUT, [], two_hot_cells()))
     _, hottest_green, _ = pixel(surface, HOTTEST)
     _, weaker_green, _ = pixel(surface, WEAKER)
     assert hottest_green < weaker_green < 255
 
 
 def test_an_empty_cell_leaves_the_room_white() -> None:
-    surface = frame(Simulation([], two_hot_cells()))
+    surface = frame(Simulation(LAYOUT, [], two_hot_cells()))
     assert pixel(surface, EMPTY) == render.white
 
 
 def test_the_heatmap_is_hidden_while_anyone_is_inside() -> None:
-    surface = frame(Simulation([Person((700, 400))], two_hot_cells()))
+    surface = frame(Simulation(LAYOUT, [Person((700, 400))], two_hot_cells()))
     assert pixel(surface, HOTTEST) == render.white
 
 
 def test_the_walls_stay_over_the_heatmap() -> None:
-    hot_everywhere = Heatmap([[1.0] * len(column) for column in Heatmap.empty().cells])
-    width, _ = render.room_size
-    assert pixel(frame(Simulation([], hot_everywhere)), (width / 2, 0)) == render.black
+    hot_everywhere = Heatmap([[1.0] * len(column) for column in empty_heatmap().cells])
+    surface = frame(Simulation(LAYOUT, [], hot_everywhere))
+    assert pixel(surface, (LAYOUT.width / 2, 0)) == render.black

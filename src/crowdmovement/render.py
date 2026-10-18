@@ -2,8 +2,8 @@ from math import sqrt
 
 import pygame
 
-from crowdmovement import layout
-from crowdmovement.heatmap import Heatmap, cell_size, margin
+from crowdmovement.heatmap import Heatmap, cell_size
+from crowdmovement.layout import Layout
 from crowdmovement.person import Person
 from crowdmovement.simulation import Simulation
 from crowdmovement.view import View
@@ -14,7 +14,6 @@ black = (0, 0, 0)
 blue = (0, 0, 200)
 wall_width = 3  # px
 obstacle_width = 5  # px
-room_size = (layout.room_width, layout.room_height)
 
 
 def stress_color(stress: float) -> tuple[int, int, int]:
@@ -30,16 +29,17 @@ def heat_color(force: float, hottest: float) -> tuple[int, int, int]:
 
 def draw_frame(surface: pygame.Surface, simulation: Simulation) -> None:
     """The people while anyone is inside, then the heatmap they left."""
+    layout = simulation.layout
+    view = View.fit(surface.get_size(), (layout.width, layout.height))
     surface.fill(white)
     if simulation.is_over:
-        draw_heatmap(surface, simulation.heatmap)
+        draw_heatmap(surface, view, simulation.heatmap)
     else:
-        draw_people(surface, simulation.people)
-    draw_room(surface)
+        draw_people(surface, view, simulation.people)
+    draw_room(surface, view, layout)
 
 
-def draw_room(surface: pygame.Surface) -> None:
-    view = View.fit(surface.get_size(), room_size)
+def draw_room(surface: pygame.Surface, view: View, layout: Layout) -> None:
     for wall in layout.room.walls:
         pygame.draw.line(
             surface, black, view.to_pixels(wall.start), view.to_pixels(wall.end), wall_width
@@ -51,8 +51,7 @@ def draw_room(surface: pygame.Surface) -> None:
             )
 
 
-def draw_people(surface: pygame.Surface, people: list[Person]) -> None:
-    view = View.fit(surface.get_size(), room_size)
+def draw_people(surface: pygame.Surface, view: View, people: list[Person]) -> None:
     for person in people:
         pygame.draw.circle(
             surface,
@@ -62,7 +61,7 @@ def draw_people(surface: pygame.Surface, people: list[Person]) -> None:
         )
 
 
-def draw_heatmap(surface: pygame.Surface, heatmap: Heatmap) -> None:
+def draw_heatmap(surface: pygame.Surface, view: View, heatmap: Heatmap) -> None:
     """Paint every cell with heat, leaving the others untouched."""
     hottest = max(map(max, heatmap.cells))
     if hottest == 0:
@@ -73,7 +72,6 @@ def draw_heatmap(surface: pygame.Surface, heatmap: Heatmap) -> None:
         for row, force in enumerate(forces):
             if force > 0:
                 cells.set_at((column, row), heat_color(force, hottest))
-    view = View.fit(surface.get_size(), room_size)
     cell_pixels = cell_size * view.scale
     size = (round(columns * cell_pixels), round(rows * cell_pixels))
-    surface.blit(pygame.transform.scale(cells, size), view.to_pixels((-margin, -margin)))
+    surface.blit(pygame.transform.scale(cells, size), view.to_pixels((0, 0)))
