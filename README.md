@@ -47,8 +47,20 @@ uv sync                                           # create .venv and install loc
 ## Run
 
 ```bash
-uv run crowdmovement
+uv run crowdmovement                          # 100 people around a central obstacle
+uv run crowdmovement funnel --crowd-size 200  # another layout, another crowd
+uv run crowdmovement --help                   # every option
 ```
+
+Layouts:
+
+- `central-obstacle`: a wide room with a block between the crowd and the door.
+- `empty-room`: a square room with one door and nothing in the way.
+- `bottleneck`: a long room with a narrow door.
+- `exit-pillar`: an octagonal room with a pillar just in front of the door.
+- `two-doors`: a long room with a door at each end.
+- `funnel`: walls closing in toward the door.
+- `stairwell`: a closed floor whose only way out is a stairwell in the middle.
 
 ## Checks
 
