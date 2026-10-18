@@ -2,8 +2,8 @@ from dataclasses import dataclass, field
 from typing import Self
 
 from crowdmovement import parameters as params
-from crowdmovement.contact import push_off_walls, push_people
-from crowdmovement.exits import exit_direction, has_left
+from crowdmovement.contact import along_wall, push_off_walls, push_people
+from crowdmovement.exits import exit_direction, exit_target, has_left
 from crowdmovement.heatmap import Heatmap
 from crowdmovement.layout import Layout
 from crowdmovement.person import Person
@@ -40,7 +40,9 @@ class Simulation:
         push_people(self.people, record)
         for person in self.people:
             wish = exit_direction(person, self.layout)
-            wish = push_off_walls(person, self.layout.polygons, record, wish)
+            wall = push_off_walls(person, self.layout.polygons, record)
+            if wall is not None:
+                wish = along_wall(wish, wall, exit_target(person, self.layout))
             person.walk_to_exit(wish)
         for person in self.people:
             person.move()
