@@ -66,14 +66,14 @@ def along_wall(wish: Vec, wall: Edge, target: Vec) -> Vec:
 
 
 def nearest_wall(person: Person, polygons: list[Polygon]) -> Edge | None:
-    """The nearest wall of the polygons touching the body, if any."""
+    """The nearest wall of the polygons the body touches from the front, if any."""
     nearest = None
     nearest_squared = person.radius * person.radius
     for polygon in polygons:
         for wall in polygon.walls:
             line = signed_distance(person.position, wall)
             # The wall is never closer than its line
-            if line * line >= nearest_squared:
+            if line <= 0 or line * line >= nearest_squared:
                 continue
             squared = squared_distance(person.position, closest_point(person.position, wall))
             if squared < nearest_squared:

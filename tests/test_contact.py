@@ -4,7 +4,7 @@ import pytest
 
 from crowdmovement import parameters as params
 from crowdmovement.contact import along_wall, force_between, push_off_walls, push_people
-from crowdmovement.geometry import TOLERANCE, Edge, Vec, add, norm, scale, sub
+from crowdmovement.geometry import TOLERANCE, Edge, Vec, add, convex_polygon, norm, scale, sub
 from crowdmovement.person import Person
 from crowdmovement.presets import PRESETS
 
@@ -178,6 +178,13 @@ def test_returns_the_wall_it_pushes_off() -> None:
     wall = push_off_walls(person, LAYOUT.polygons, ignore)
     assert wall is not None
     assert (wall.start, wall.end) == ((0, 0), (0, LAYOUT.height))
+
+
+def test_at_a_sharp_corner_the_body_leans_on_the_side_it_faces() -> None:
+    triangle = convex_polygon([(600, 230), (750, 470), (660, 470), (540, 470), (450, 470)])
+    wall = push_off_walls(Person((430, 465)), [triangle], ignore)
+    assert wall is not None
+    assert (wall.start, wall.end) == ((450, 470), (600, 230))
 
 
 WALL = Edge.between((0, 0), (10, 0))
