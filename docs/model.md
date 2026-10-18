@@ -31,6 +31,16 @@ Units are cm, kg and s.
 - No force before contact, so the model suits dense crowds [4].
 - Stress and heatmap are our own. Stress is only displayed.
 
+## Limits
+
+- Crowds jam at narrow doors. People form an arch across the door, pressed against both sides.
+- Everyone walks to the same door at the same speed, and nothing else pushes them.
+  So the arch holds and the flow can stop for good.
+- In [1], arches break again and people get out in bursts. Not here.
+- Missing: friction between people and on walls [1], [2], different walking speeds [3], [4],
+  and impatience that makes people push harder over time [1].
+  These change how arches form and break.
+
 ## References
 
 1. Helbing, Farkas, Vicsek (2000). Simulating dynamical features of escape panic.
