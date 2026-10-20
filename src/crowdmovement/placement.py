@@ -1,4 +1,3 @@
-from crowdmovement import parameters as params
 from crowdmovement.contact import in_contact
 from crowdmovement.geometry import (
     Polygon,
@@ -9,6 +8,8 @@ from crowdmovement.geometry import (
 )
 from crowdmovement.layout import Layout
 from crowdmovement.person import Person
+
+MAX_PLACEMENT_FAILURES = 300
 
 
 def overlaps(person: Person, polygon: Polygon) -> bool:
@@ -31,7 +32,7 @@ def place_people(layout: Layout, crowd_size: int) -> list[Person]:
     """Place the crowd at random where it fits, giving up after too many failures in a row."""
     placed: list[Person] = []
     failures = 0
-    while len(placed) < crowd_size and failures < params.max_placement_failures:
+    while len(placed) < crowd_size and failures < MAX_PLACEMENT_FAILURES:
         person = Person.random(layout.width, layout.height)
         if is_clear(person, placed, layout):
             placed.append(person)

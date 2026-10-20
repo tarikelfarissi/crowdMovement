@@ -4,9 +4,6 @@ from math import log, pi, sqrt
 mean_mass = 70  # kg
 mean_diameter = 50  # cm
 
-# Placement: consecutive failed draws before giving up
-max_placement_failures = 300
-
 # Simulation parameters (avoid changing unless tuning)
 mean_radius = mean_diameter / 2
 radius_spread = mean_radius / 10
