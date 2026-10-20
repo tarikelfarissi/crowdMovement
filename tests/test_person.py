@@ -2,7 +2,6 @@
 
 import pytest
 
-from crowdmovement import parameters as params
 from crowdmovement.geometry import add, norm, scale
 from crowdmovement.person import Person
 from crowdmovement.simulation import Simulation
@@ -41,7 +40,7 @@ def test_a_force_stresses_by_its_magnitude_whatever_its_direction() -> None:
     pushed, pulled = Person((0, 0), stress=1), Person((0, 0), stress=1)
     pushed.get_pushed((3, -4), Simulation.dt)
     pulled.get_pushed((-3, 4), Simulation.dt)
-    expected = 1 + params.stress_per_force * 5 * Simulation.dt
+    expected = 1 + Person.STRESS_PER_FORCE * 5 * Simulation.dt
     assert pushed.stress == pytest.approx(expected)
     assert pulled.stress == pytest.approx(expected)
 
@@ -50,9 +49,9 @@ def test_closes_the_gap_to_the_desired_velocity_over_the_relaxation_time() -> No
     person = Person((500, 100), velocity=(0, -100))
     person.walk_to_exit(DOWN)
     person.move(Simulation.dt)
-    gap = params.desired_speed + 100
+    gap = Person.DESIRED_SPEED + 100
     assert person.velocity == pytest.approx(
-        (0, -100 + gap * Simulation.dt / params.relaxation_time)
+        (0, -100 + gap * Simulation.dt / Person.RELAXATION_TIME)
     )
 
 
@@ -61,7 +60,7 @@ def test_fast_person_slows_down_to_desired_speed() -> None:
     for _ in range(500):
         person.walk_to_exit(DOWN)
         person.move(Simulation.dt)
-    assert abs(norm(person.velocity) - params.desired_speed) < 0.01 * params.desired_speed
+    assert abs(norm(person.velocity) - Person.DESIRED_SPEED) < 0.01 * Person.DESIRED_SPEED
 
 
 def test_moves_one_step_at_its_velocity() -> None:
@@ -73,7 +72,7 @@ def test_moves_one_step_at_its_velocity() -> None:
 def test_stress_fades_over_a_step() -> None:
     person = Person((0, 0), stress=0.5)
     person.move(Simulation.dt)
-    assert person.stress == pytest.approx(0.5 - params.stress_decay * Simulation.dt)
+    assert person.stress == pytest.approx(0.5 - Person.STRESS_DECAY * Simulation.dt)
 
 
 def test_stress_saturates_at_one() -> None:

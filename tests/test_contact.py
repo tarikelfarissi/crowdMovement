@@ -2,7 +2,6 @@
 
 import pytest
 
-from crowdmovement import parameters as params
 from crowdmovement.contact import (
     WALL_DAMPING,
     WALL_STIFFNESS,
@@ -36,7 +35,7 @@ def move(people: list[Person]) -> None:
 
 
 def test_no_force_without_overlap() -> None:
-    people = [Person((100, 0)), Person((100 + 2 * params.mean_radius + 1, 0))]
+    people = [Person((100, 0)), Person((100 + 2 * Person.MEAN_RADIUS + 1, 0))]
     recorded: list[tuple[Vec, Vec]] = []
     push_people(people, Simulation.dt, lambda point, force, _: recorded.append((point, force)))
     move(people)
@@ -92,7 +91,7 @@ def test_a_contact_stresses_both_people() -> None:
 
 OVERLAP = 5  # cm
 SPRING = WALL_STIFFNESS * OVERLAP  # push of the squeeze
-SPRING_KICK = SPRING * Simulation.dt / params.mean_mass  # speed it gives a mean person in one step
+SPRING_KICK = SPRING * Simulation.dt / Person.MEAN_MASS  # speed it gives a mean person in one step
 
 
 def test_pushed_along_the_normal_of_a_wall() -> None:
@@ -123,7 +122,7 @@ def test_damper_resists_the_approach() -> None:
     person = Person((person_radius() - OVERLAP, 300), velocity=(-10, 0))
     push_off_walls(person, [LAYOUT.room], Simulation.dt, ignore)
     person.move(Simulation.dt)
-    damper_kick = WALL_DAMPING * 10 * Simulation.dt / params.mean_mass
+    damper_kick = WALL_DAMPING * 10 * Simulation.dt / Person.MEAN_MASS
     assert person.velocity == pytest.approx((-10 + SPRING_KICK + damper_kick, 0))
 
 

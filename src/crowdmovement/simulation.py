@@ -1,7 +1,6 @@
 from dataclasses import dataclass, field
 from typing import Self
 
-from crowdmovement import parameters as params
 from crowdmovement.contact import along_wall, push_off_walls, push_people
 from crowdmovement.exits import exit_direction, exit_target, has_left
 from crowdmovement.heatmap import Heatmap
@@ -28,7 +27,7 @@ class Simulation:
 
     def __post_init__(self) -> None:
         """Leave time to walk along two walls to a door, then the usual stall time."""
-        walk = (self.layout.width + self.layout.height) / params.desired_speed
+        walk = (self.layout.width + self.layout.height) / Person.DESIRED_SPEED
         self.deadline = walk + self.stall_time
 
     @property

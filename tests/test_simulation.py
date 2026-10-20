@@ -1,6 +1,5 @@
 """People leave as they cross a door; their contacts heat the heatmap."""
 
-from crowdmovement import parameters as params
 from crowdmovement.geometry import convex_polygon
 from crowdmovement.heatmap import Heatmap
 from crowdmovement.layout import Layout
@@ -46,6 +45,6 @@ def test_a_longer_time_step_ends_a_stalled_run_in_fewer_steps() -> None:
 
 
 def test_a_body_against_a_wall_heats_the_heatmap() -> None:
-    simulation = simulation_of([Person((params.mean_radius - 5, 300))])
+    simulation = simulation_of([Person((Person.MEAN_RADIUS - 5, 300))])
     simulation.step()
     assert sum(map(sum, simulation.heatmap.cells)) > 0

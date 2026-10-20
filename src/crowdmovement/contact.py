@@ -2,7 +2,6 @@ from collections.abc import Callable
 from itertools import combinations
 from math import log, pi, sqrt
 
-from crowdmovement import parameters as params
 from crowdmovement.geometry import (
     Edge,
     Polygon,
@@ -25,7 +24,7 @@ CONTACT_RESTITUTION = 0.3  # share of the approach speed left after a collision
 CONTACT_DAMPING = (
     -2
     * log(CONTACT_RESTITUTION)
-    * sqrt(CONTACT_STIFFNESS * params.mean_mass / 2)
+    * sqrt(CONTACT_STIFFNESS * Person.MEAN_MASS / 2)
     / sqrt(pi**2 + log(CONTACT_RESTITUTION) ** 2)
 )  # kg/s
 # Two people squeeze in series; against a wall the person alone deforms

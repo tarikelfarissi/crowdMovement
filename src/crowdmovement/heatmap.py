@@ -2,10 +2,10 @@ from dataclasses import dataclass
 from math import ceil
 from typing import Self
 
-from crowdmovement import parameters as params
 from crowdmovement.geometry import Vec, norm
+from crowdmovement.person import Person
 
-cell_size = params.mean_radius  # heatmap cell side
+cell_size = Person.MEAN_RADIUS
 
 
 @dataclass
