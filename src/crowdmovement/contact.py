@@ -1,5 +1,6 @@
 from collections.abc import Callable
 from itertools import combinations
+from math import log, pi, sqrt
 
 from crowdmovement import parameters as params
 from crowdmovement.geometry import (
@@ -18,6 +19,18 @@ from crowdmovement.geometry import (
 from crowdmovement.person import Person
 
 type Recorder = Callable[[Vec, Vec, float], None]
+
+CONTACT_STIFFNESS = 120_000  # kg/s²
+CONTACT_RESTITUTION = 0.3  # share of the approach speed left after a collision
+CONTACT_DAMPING = (
+    -2
+    * log(CONTACT_RESTITUTION)
+    * sqrt(CONTACT_STIFFNESS * params.mean_mass / 2)
+    / sqrt(pi**2 + log(CONTACT_RESTITUTION) ** 2)
+)  # kg/s
+# Two people squeeze in series; against a wall the person alone deforms
+WALL_STIFFNESS = 2 * CONTACT_STIFFNESS
+WALL_DAMPING = 2 * CONTACT_DAMPING
 
 
 def in_contact(person: Person, other: Person) -> bool:
@@ -39,7 +52,7 @@ def force_between(person: Person, other: Person) -> Vec:
     # Superposed people have no direction between them: push along x
     direction = scale(1 / dist, sub(other.position, person.position)) if dist > 0 else (1.0, 0.0)
     approach_speed = dot(sub(person.velocity, other.velocity), direction)
-    push = spring_dashpot(overlap, approach_speed, params.contact_stiffness, params.contact_damping)
+    push = spring_dashpot(overlap, approach_speed, CONTACT_STIFFNESS, CONTACT_DAMPING)
     return scale(push, direction)
 
 
@@ -93,7 +106,7 @@ def push_off_walls(
     overlap = person.radius - dist
     direction = scale(1 / dist, sub(person.position, closest)) if dist > 0 else wall.normal
     approach_speed = -dot(person.velocity, direction)
-    push = spring_dashpot(overlap, approach_speed, params.wall_stiffness, params.wall_damping)
+    push = spring_dashpot(overlap, approach_speed, WALL_STIFFNESS, WALL_DAMPING)
     force = scale(push, direction)
     person.get_pushed(force, dt)
     record(person.position, force, dt)

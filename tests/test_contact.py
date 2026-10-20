@@ -3,7 +3,14 @@
 import pytest
 
 from crowdmovement import parameters as params
-from crowdmovement.contact import along_wall, force_between, push_off_walls, push_people
+from crowdmovement.contact import (
+    WALL_DAMPING,
+    WALL_STIFFNESS,
+    along_wall,
+    force_between,
+    push_off_walls,
+    push_people,
+)
 from crowdmovement.geometry import TOLERANCE, Edge, Vec, add, convex_polygon, norm, scale, sub
 from crowdmovement.person import Person
 from crowdmovement.presets import PRESETS
@@ -84,7 +91,7 @@ def test_a_contact_stresses_both_people() -> None:
 
 
 OVERLAP = 5  # cm
-SPRING = params.wall_stiffness * OVERLAP  # push of the squeeze
+SPRING = WALL_STIFFNESS * OVERLAP  # push of the squeeze
 SPRING_KICK = SPRING * Simulation.dt / params.mean_mass  # speed it gives a mean person in one step
 
 
@@ -116,7 +123,7 @@ def test_damper_resists_the_approach() -> None:
     person = Person((person_radius() - OVERLAP, 300), velocity=(-10, 0))
     push_off_walls(person, [LAYOUT.room], Simulation.dt, ignore)
     person.move(Simulation.dt)
-    damper_kick = params.wall_damping * 10 * Simulation.dt / params.mean_mass
+    damper_kick = WALL_DAMPING * 10 * Simulation.dt / params.mean_mass
     assert person.velocity == pytest.approx((-10 + SPRING_KICK + damper_kick, 0))
 
 
