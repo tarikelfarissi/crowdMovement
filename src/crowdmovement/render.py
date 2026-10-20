@@ -1,4 +1,5 @@
 from math import sqrt
+from typing import NamedTuple
 
 import pygame
 
@@ -8,21 +9,28 @@ from crowdmovement.person import Person
 from crowdmovement.simulation import Simulation
 from crowdmovement.view import View
 
+
 # TODO evaluate Dear PyGui for rendering
-white = (255, 255, 255)
-black = (0, 0, 0)
+class Color(NamedTuple):
+    red: int
+    green: int
+    blue: int
+
+
+white = Color(255, 255, 255)
+black = Color(0, 0, 0)
 wall_width = 3  # px
 
 
-def stress_color(stress: float) -> tuple[int, int, int]:
+def stress_color(stress: float) -> Color:
     level = min(int(100 * stress), 100)
-    return (100 + level, 100 - level, 100 - level)
+    return Color(100 + level, 100 - level, 100 - level)
 
 
-def heat_color(force: float, hottest: float) -> tuple[int, int, int]:
+def heat_color(force: float, hottest: float) -> Color:
     """From white to red at the hottest cell, on a square-root scale."""
     level = int(255 * sqrt(force / hottest))
-    return (255, 255 - level, 255 - level)
+    return Color(255, 255 - level, 255 - level)
 
 
 def draw_frame(surface: pygame.Surface, simulation: Simulation) -> None:

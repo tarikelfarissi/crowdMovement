@@ -8,6 +8,7 @@ from crowdmovement.heatmap import Heatmap
 from crowdmovement.layout import Layout
 from crowdmovement.person import Person
 from crowdmovement.presets import PRESETS
+from crowdmovement.render import Color
 from crowdmovement.simulation import Simulation
 from crowdmovement.view import View
 
@@ -22,10 +23,10 @@ def simulation_of(people: list[Person]) -> Simulation:
     return Simulation(LAYOUT, people, empty_heatmap())
 
 
-def pixel(surface: pygame.Surface, point: Vec, layout: Layout = LAYOUT) -> tuple[int, int, int]:
+def pixel(surface: pygame.Surface, point: Vec, layout: Layout = LAYOUT) -> Color:
     x, y = View.fit(surface.get_size(), (layout.width, layout.height)).to_pixels(point)
-    r, g, b, _ = surface.get_at((int(x), int(y)))
-    return (r, g, b)
+    found = surface.get_at((int(x), int(y)))
+    return Color(found.r, found.g, found.b)
 
 
 def frame(simulation: Simulation) -> pygame.Surface:
@@ -75,14 +76,12 @@ def two_hot_cells() -> Heatmap:
 
 def test_the_hottest_cell_is_fully_red() -> None:
     surface = frame(Simulation(LAYOUT, [], two_hot_cells()))
-    assert pixel(surface, HOTTEST) == (255, 0, 0)
+    assert pixel(surface, HOTTEST) == Color(255, 0, 0)
 
 
 def test_a_weaker_cell_is_lighter() -> None:
     surface = frame(Simulation(LAYOUT, [], two_hot_cells()))
-    _, hottest_green, _ = pixel(surface, HOTTEST)
-    _, weaker_green, _ = pixel(surface, WEAKER)
-    assert hottest_green < weaker_green < 255
+    assert pixel(surface, HOTTEST).green < pixel(surface, WEAKER).green < 255
 
 
 def test_an_empty_cell_leaves_the_room_white() -> None:
@@ -95,7 +94,7 @@ def test_the_heatmap_stays_inside_the_room() -> None:
     heatmap = empty_heatmap()
     heatmap.record((300, LAYOUT.height - 2), (100.0, 0.0))
     surface = frame(Simulation(LAYOUT, [], heatmap))
-    assert pixel(surface, (305, LAYOUT.height - 5)) == (255, 0, 0)
+    assert pixel(surface, (305, LAYOUT.height - 5)) == Color(255, 0, 0)
     assert pixel(surface, (305, LAYOUT.height + 10)) == render.white
 
 
