@@ -17,6 +17,7 @@ class Simulation:
     heatmap: Heatmap
     steps: int = 0
     dt: float = 0.01  # s
+    stall_time: float = 10  # s
     deadline: float = field(init=False)  # s
 
     @classmethod
@@ -28,7 +29,7 @@ class Simulation:
     def __post_init__(self) -> None:
         """Leave time to walk along two walls to a door, then the usual stall time."""
         walk = (self.layout.width + self.layout.height) / params.desired_speed
-        self.deadline = walk + params.stall_time
+        self.deadline = walk + self.stall_time
 
     @property
     def is_over(self) -> bool:
@@ -50,5 +51,5 @@ class Simulation:
         inside = [person for person in self.people if not has_left(person, self.layout)]
         self.steps += 1
         if len(inside) < len(self.people):
-            self.deadline = self.steps * self.dt + params.stall_time
+            self.deadline = self.steps * self.dt + self.stall_time
         self.people = inside

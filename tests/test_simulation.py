@@ -34,7 +34,7 @@ def run_until_over(simulation: Simulation) -> Simulation:
 def test_a_run_where_nobody_leaves_ends_with_them_inside() -> None:
     simulation = run_until_over(simulation_of([Person((500, 300))], CLOSED))
     assert len(simulation.people) == 1
-    assert simulation.steps * simulation.dt > params.stall_time
+    assert simulation.steps * simulation.dt > simulation.stall_time
 
 
 def test_a_longer_time_step_ends_a_stalled_run_in_fewer_steps() -> None:
