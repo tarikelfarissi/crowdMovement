@@ -31,10 +31,10 @@ class Person:
     def _add_force(self, force: Vec) -> None:
         self.force = add(self.force, force)
 
-    def get_pushed(self, force: Vec) -> None:
+    def get_pushed(self, force: Vec, dt: float) -> None:
         """Get pushed by the force for this step and build up stress."""
         self._add_force(force)
-        self.stress += params.stress_per_force * norm(force) * params.dt
+        self.stress += params.stress_per_force * norm(force) * dt
 
     def walk_to_exit(self, direction: Vec) -> None:
         """Pull toward the desired speed in this direction, reached over the relaxation time."""
@@ -42,9 +42,9 @@ class Person:
         gap = sub(desired, self.velocity)
         self._add_force(scale(self.mass / params.relaxation_time, gap))
 
-    def move(self) -> None:
+    def move(self, dt: float) -> None:
         """Accelerate by the forces of the step, then travel one step while stress fades."""
-        self.velocity = add(self.velocity, scale(params.dt / self.mass, self.force))
+        self.velocity = add(self.velocity, scale(dt / self.mass, self.force))
         self.force = (0.0, 0.0)
-        self.position = add(self.position, scale(params.dt, self.velocity))
-        self.stress = max(0, min(self.stress - params.stress_decay * params.dt, 1))
+        self.position = add(self.position, scale(dt, self.velocity))
+        self.stress = max(0, min(self.stress - params.stress_decay * dt, 1))

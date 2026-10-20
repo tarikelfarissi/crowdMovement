@@ -17,7 +17,7 @@ from crowdmovement.geometry import (
 )
 from crowdmovement.person import Person
 
-type Recorder = Callable[[Vec, Vec], None]
+type Recorder = Callable[[Vec, Vec, float], None]
 
 
 def in_contact(person: Person, other: Person) -> bool:
@@ -43,7 +43,7 @@ def force_between(person: Person, other: Person) -> Vec:
     return scale(push, direction)
 
 
-def push_people(people: list[Person], record: Recorder) -> None:
+def push_people(people: list[Person], dt: float, record: Recorder) -> None:
     """Apply every contact of this step and record the force on each person."""
     pairs = [
         (person, other) for person, other in combinations(people, 2) if in_contact(person, other)
@@ -51,10 +51,10 @@ def push_people(people: list[Person], record: Recorder) -> None:
     pushes = [force_between(person, other) for person, other in pairs]
     for (person, other), push in zip(pairs, pushes, strict=True):
         pushback = scale(-1, push)
-        person.get_pushed(pushback)
-        other.get_pushed(push)
-        record(person.position, pushback)
-        record(other.position, push)
+        person.get_pushed(pushback, dt)
+        other.get_pushed(push, dt)
+        record(person.position, pushback, dt)
+        record(other.position, push, dt)
 
 
 def along_wall(wish: Vec, wall: Edge, target: Vec) -> Vec:
@@ -81,7 +81,9 @@ def nearest_wall(person: Person, polygons: list[Polygon]) -> Edge | None:
     return nearest
 
 
-def push_off_walls(person: Person, polygons: list[Polygon], record: Recorder) -> Edge | None:
+def push_off_walls(
+    person: Person, polygons: list[Polygon], dt: float, record: Recorder
+) -> Edge | None:
     """Push the body away from the nearest wall it touches, and return that wall."""
     wall = nearest_wall(person, polygons)
     if wall is None:
@@ -93,6 +95,6 @@ def push_off_walls(person: Person, polygons: list[Polygon], record: Recorder) ->
     approach_speed = -dot(person.velocity, direction)
     push = spring_dashpot(overlap, approach_speed, params.wall_stiffness, params.wall_damping)
     force = scale(push, direction)
-    person.get_pushed(force)
-    record(person.position, force)
+    person.get_pushed(force, dt)
+    record(person.position, force, dt)
     return wall

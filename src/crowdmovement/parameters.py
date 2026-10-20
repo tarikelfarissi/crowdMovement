@@ -8,7 +8,6 @@ mean_diameter = 50  # cm
 max_placement_failures = 300
 
 # Simulation parameters (avoid changing unless tuning)
-dt = 0.01  # time step (s)
 mean_radius = mean_diameter / 2
 radius_spread = mean_radius / 10
 stress_growth = 0.1  # per second

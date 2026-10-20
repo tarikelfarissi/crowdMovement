@@ -2,12 +2,9 @@ from argparse import ArgumentParser, Namespace
 
 import pygame
 
-from crowdmovement import parameters as params
 from crowdmovement.presets import PRESETS
 from crowdmovement.render import draw_frame
 from crowdmovement.simulation import Simulation
-
-fps = int(1 / params.dt)
 
 
 def parse_args(argv: list[str] | None = None) -> Namespace:
@@ -38,6 +35,7 @@ def main() -> None:
     pygame.display.set_caption("crowdMovement")
     clock = pygame.time.Clock()
     simulation = Simulation.start(PRESETS[args.layout], args.crowd_size)
+    fps = int(1 / simulation.dt)
     if len(simulation.people) < args.crowd_size:
         print(f"Placed only {len(simulation.people)} of {args.crowd_size} people")
     while not any(event.type == pygame.QUIT for event in pygame.event.get()):
@@ -46,7 +44,7 @@ def main() -> None:
             simulation.step()
         pygame.display.update()
         clock.tick(fps)
-    elapsed = simulation.steps * params.dt
+    elapsed = simulation.steps * simulation.dt
     if simulation.people:
         print(f"{len(simulation.people)} people still inside after {elapsed:g} s")
     else:

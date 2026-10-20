@@ -21,11 +21,11 @@ class Heatmap:
         rows = ceil(height / cell_size)
         return cls([[0.0 for _ in range(rows)] for _ in range(columns)])
 
-    def record(self, point: Vec, force: Vec) -> None:
-        """Add the force, over one step, to the cell holding the point."""
+    def record(self, point: Vec, force: Vec, dt: float) -> None:
+        """Add the force, over dt, to the cell holding the point."""
         x, y = point
         columns, rows = len(self.cells), len(self.cells[0])
-        self.cells[_cell_index(x, columns)][_cell_index(y, rows)] += norm(force) * params.dt
+        self.cells[_cell_index(x, columns)][_cell_index(y, rows)] += norm(force) * dt
 
 
 def _cell_index(coordinate: float, cell_count: int) -> int:

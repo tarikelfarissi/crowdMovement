@@ -16,6 +16,7 @@ class Simulation:
     people: list[Person]
     heatmap: Heatmap
     steps: int = 0
+    dt: float = 0.01  # s
     deadline: float = field(init=False)  # s
 
     @classmethod
@@ -32,22 +33,22 @@ class Simulation:
     @property
     def is_over(self) -> bool:
         """Everyone has left, or nobody left before the deadline."""
-        return not self.people or self.steps * params.dt >= self.deadline
+        return not self.people or self.steps * self.dt >= self.deadline
 
     def step(self) -> None:
         """Advance one time step and record its contact forces in the heatmap."""
         record = self.heatmap.record
-        push_people(self.people, record)
+        push_people(self.people, self.dt, record)
         for person in self.people:
             wish = exit_direction(person, self.layout)
-            wall = push_off_walls(person, self.layout.polygons, record)
+            wall = push_off_walls(person, self.layout.polygons, self.dt, record)
             if wall is not None:
                 wish = along_wall(wish, wall, exit_target(person, self.layout))
             person.walk_to_exit(wish)
         for person in self.people:
-            person.move()
+            person.move(self.dt)
         inside = [person for person in self.people if not has_left(person, self.layout)]
         self.steps += 1
         if len(inside) < len(self.people):
-            self.deadline = self.steps * params.dt + params.stall_time
+            self.deadline = self.steps * self.dt + params.stall_time
         self.people = inside

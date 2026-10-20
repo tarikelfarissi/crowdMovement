@@ -4,7 +4,6 @@ import hashlib
 import json
 import random
 
-from crowdmovement import parameters as params
 from crowdmovement.presets import PRESETS
 from crowdmovement.simulation import Simulation
 
@@ -22,7 +21,7 @@ def run() -> dict[str, object]:
     return {
         "people": people,
         "steps": simulation.steps,
-        "evacuation_time": simulation.steps * params.dt,
+        "evacuation_time": simulation.steps * simulation.dt,
         "total_force_over_time": sum(map(sum, simulation.heatmap.cells)),
         "heatmap_sha256": hashlib.sha256(grid).hexdigest(),
     }
