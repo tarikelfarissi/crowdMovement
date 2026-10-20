@@ -90,6 +90,15 @@ def test_an_empty_cell_leaves_the_room_white() -> None:
     assert pixel(surface, EMPTY) == render.white
 
 
+def test_the_heatmap_stays_inside_the_room() -> None:
+    # The last row overhangs the bottom wall: the room height isn't a whole number of cells
+    heatmap = empty_heatmap()
+    heatmap.record((300, LAYOUT.height - 2), (100.0, 0.0))
+    surface = frame(Simulation(LAYOUT, [], heatmap))
+    assert pixel(surface, (305, LAYOUT.height - 5)) == (255, 0, 0)
+    assert pixel(surface, (305, LAYOUT.height + 10)) == render.white
+
+
 def test_the_heatmap_is_hidden_while_anyone_is_inside() -> None:
     surface = frame(Simulation(LAYOUT, [Person((700, 400))], two_hot_cells()))
     assert pixel(surface, HOTTEST) == render.white

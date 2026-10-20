@@ -31,7 +31,7 @@ def draw_frame(surface: pygame.Surface, simulation: Simulation) -> None:
     view = View.fit(surface.get_size(), (layout.width, layout.height))
     surface.fill(white)
     if simulation.is_over:
-        draw_heatmap(surface, view, simulation.heatmap)
+        draw_heatmap(surface, view, simulation.heatmap, layout)
     else:
         draw_people(surface, view, simulation.people)
     draw_room(surface, view, layout)
@@ -55,7 +55,7 @@ def draw_people(surface: pygame.Surface, view: View, people: list[Person]) -> No
         )
 
 
-def draw_heatmap(surface: pygame.Surface, view: View, heatmap: Heatmap) -> None:
+def draw_heatmap(surface: pygame.Surface, view: View, heatmap: Heatmap, layout: Layout) -> None:
     """Paint every cell with heat, leaving the others untouched."""
     hottest = max(map(max, heatmap.cells))
     if hottest == 0:
@@ -68,4 +68,5 @@ def draw_heatmap(surface: pygame.Surface, view: View, heatmap: Heatmap) -> None:
                 cells.set_at((column, row), heat_color(force, hottest))
     cell_pixels = cell_size * view.scale
     size = (round(columns * cell_pixels), round(rows * cell_pixels))
-    surface.blit(pygame.transform.scale(cells, size), view.to_pixels((0, 0)))
+    room = (0, 0, round(layout.width * view.scale), round(layout.height * view.scale))
+    surface.blit(pygame.transform.scale(cells, size), view.to_pixels((0, 0)), area=room)
