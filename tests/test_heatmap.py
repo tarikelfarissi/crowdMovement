@@ -18,6 +18,36 @@ def test_sums_contact_forces_over_time_in_their_cell() -> None:
     assert forces == pytest.approx([5 * params.dt, 10 * params.dt])
 
 
+def recorded_cells(point: tuple[float, float]) -> list[tuple[int, int]]:
+    heatmap = Heatmap.empty(WIDTH, HEIGHT)
+    heatmap.record(point, FORCE)
+    return [
+        (column, row)
+        for column, forces in enumerate(heatmap.cells)
+        for row, force in enumerate(forces)
+        if force
+    ]
+
+
+LAST_CELL = (WIDTH // cell_size - 1, HEIGHT // cell_size - 1)
+
+
+def test_records_in_the_cell_under_the_point() -> None:
+    assert recorded_cells((1.5 * cell_size, 2.5 * cell_size)) == [(1, 2)]
+
+
+def test_a_point_on_the_far_edge_lands_in_the_last_cell() -> None:
+    assert recorded_cells((WIDTH, HEIGHT)) == [LAST_CELL]
+
+
+def test_a_point_past_the_far_edge_lands_in_the_last_cell() -> None:
+    assert recorded_cells((WIDTH + 50, HEIGHT + 50)) == [LAST_CELL]
+
+
+def test_a_point_before_the_origin_lands_in_the_first_cell() -> None:
+    assert recorded_cells((-30, -30)) == [(0, 0)]
+
+
 def test_covers_the_room_from_corner_to_corner() -> None:
     heatmap = Heatmap.empty(WIDTH, HEIGHT)
     heatmap.record((0, 0), FORCE)

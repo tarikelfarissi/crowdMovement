@@ -24,6 +24,10 @@ class Heatmap:
     def record(self, point: Vec, force: Vec) -> None:
         """Add the force, over one step, to the cell holding the point."""
         x, y = point
-        column = int(x / cell_size)
-        row = int(y / cell_size)
-        self.cells[column][row] += norm(force) * params.dt
+        columns, rows = len(self.cells), len(self.cells[0])
+        self.cells[_cell_index(x, columns)][_cell_index(y, rows)] += norm(force) * params.dt
+
+
+def _cell_index(coordinate: float, cell_count: int) -> int:
+    """The cell holding the coordinate, the edge one for a body pushed past a wall."""
+    return min(max(int(coordinate / cell_size), 0), cell_count - 1)
