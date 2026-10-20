@@ -16,7 +16,7 @@ def simulation_of(people: list[Person], layout: Layout = LAYOUT) -> Simulation:
 
 def test_people_crossing_a_door_leave_in_the_same_step() -> None:
     just_inside = (LAYOUT.width / 2, LAYOUT.height - 1)
-    simulation = simulation_of([Person(just_inside, velocity=(0.0, 2 / Simulation.dt))])
+    simulation = simulation_of([Person(just_inside, velocity=(0.0, 2 / Simulation.DT))])
     simulation.step()
     assert simulation.is_over
 
@@ -33,15 +33,7 @@ def run_until_over(simulation: Simulation) -> Simulation:
 def test_a_run_where_nobody_leaves_ends_with_them_inside() -> None:
     simulation = run_until_over(simulation_of([Person((500, 300))], CLOSED))
     assert len(simulation.people) == 1
-    assert simulation.steps * simulation.dt > simulation.stall_time
-
-
-def test_a_longer_time_step_ends_a_stalled_run_in_fewer_steps() -> None:
-    def steps(dt: float) -> int:
-        heatmap = Heatmap.empty(CLOSED.width, CLOSED.height)
-        return run_until_over(Simulation(CLOSED, [Person((500, 300))], heatmap, dt=dt)).steps
-
-    assert abs(2 * steps(2 * Simulation.dt) - steps(Simulation.dt)) <= 2
+    assert simulation.steps * Simulation.DT > simulation.stall_time
 
 
 def test_a_body_against_a_wall_heats_the_heatmap() -> None:

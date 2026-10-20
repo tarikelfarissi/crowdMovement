@@ -1,5 +1,5 @@
 from dataclasses import dataclass, field
-from typing import Self
+from typing import ClassVar, Self
 
 from crowdmovement.contact import along_wall, push_off_walls, push_people
 from crowdmovement.exits import exit_direction, exit_target, has_left
@@ -11,11 +11,12 @@ from crowdmovement.placement import place_people
 
 @dataclass
 class Simulation:
+    DT: ClassVar[float] = 0.01  # s
+
     layout: Layout
     people: list[Person]
     heatmap: Heatmap
     steps: int = 0
-    dt: float = 0.01  # s
     stall_time: float = 10  # s
     deadline: float = field(init=False)  # s
 
@@ -33,22 +34,22 @@ class Simulation:
     @property
     def is_over(self) -> bool:
         """Everyone has left, or nobody left before the deadline."""
-        return not self.people or self.steps * self.dt >= self.deadline
+        return not self.people or self.steps * self.DT >= self.deadline
 
     def step(self) -> None:
         """Advance one time step and record its contact forces in the heatmap."""
         record = self.heatmap.record
-        push_people(self.people, self.dt, record)
+        push_people(self.people, self.DT, record)
         for person in self.people:
             wish = exit_direction(person, self.layout)
-            wall = push_off_walls(person, self.layout.polygons, self.dt, record)
+            wall = push_off_walls(person, self.layout.polygons, self.DT, record)
             if wall is not None:
                 wish = along_wall(wish, wall, exit_target(person, self.layout))
             person.walk_to_exit(wish)
         for person in self.people:
-            person.move(self.dt)
+            person.move(self.DT)
         inside = [person for person in self.people if not has_left(person, self.layout)]
         self.steps += 1
         if len(inside) < len(self.people):
-            self.deadline = self.steps * self.dt + self.stall_time
+            self.deadline = self.steps * self.DT + self.stall_time
         self.people = inside

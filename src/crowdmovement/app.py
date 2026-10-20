@@ -35,7 +35,7 @@ def main() -> None:
     pygame.display.set_caption("crowdMovement")
     clock = pygame.time.Clock()
     simulation = Simulation.start(PRESETS[args.layout], args.crowd_size)
-    fps = int(1 / simulation.dt)
+    fps = int(1 / Simulation.DT)
     if len(simulation.people) < args.crowd_size:
         print(f"Placed only {len(simulation.people)} of {args.crowd_size} people")
     while not any(event.type == pygame.QUIT for event in pygame.event.get()):
@@ -44,7 +44,7 @@ def main() -> None:
             simulation.step()
         pygame.display.update()
         clock.tick(fps)
-    elapsed = simulation.steps * simulation.dt
+    elapsed = simulation.steps * Simulation.DT
     if simulation.people:
         print(f"{len(simulation.people)} people still inside after {elapsed:g} s")
     else:

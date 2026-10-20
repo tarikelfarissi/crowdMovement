@@ -69,8 +69,8 @@ HOTTEST, WEAKER, EMPTY = (162, 112), (312, 112), (237, 112)
 
 def two_hot_cells() -> Heatmap:
     heatmap = empty_heatmap()
-    heatmap.record(HOTTEST, (100.0, 0.0), Simulation.dt)
-    heatmap.record(WEAKER, (25.0, 0.0), Simulation.dt)
+    heatmap.record(HOTTEST, (100.0, 0.0), Simulation.DT)
+    heatmap.record(WEAKER, (25.0, 0.0), Simulation.DT)
     return heatmap
 
 
@@ -92,7 +92,7 @@ def test_an_empty_cell_leaves_the_room_white() -> None:
 def test_the_heatmap_stays_inside_the_room() -> None:
     # The last row overhangs the bottom wall: the room height isn't a whole number of cells
     heatmap = empty_heatmap()
-    heatmap.record((300, LAYOUT.height - 2), (100.0, 0.0), Simulation.dt)
+    heatmap.record((300, LAYOUT.height - 2), (100.0, 0.0), Simulation.DT)
     surface = frame(Simulation(LAYOUT, [], heatmap))
     assert pixel(surface, (305, LAYOUT.height - 5)) == Color(255, 0, 0)
     assert pixel(surface, (305, LAYOUT.height + 10)) == render.white

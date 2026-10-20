@@ -31,13 +31,13 @@ def momentum(people: list[Person]) -> Vec:
 
 def move(people: list[Person]) -> None:
     for person in people:
-        person.move(Simulation.dt)
+        person.move(Simulation.DT)
 
 
 def test_no_force_without_overlap() -> None:
     people = [Person((100, 0)), Person((100 + 2 * Person.MEAN_RADIUS + 1, 0))]
     recorded: list[tuple[Vec, Vec]] = []
-    push_people(people, Simulation.dt, lambda point, force, _: recorded.append((point, force)))
+    push_people(people, Simulation.DT, lambda point, force, _: recorded.append((point, force)))
     move(people)
     assert recorded == []
     assert all(person.velocity == (0, 0) for person in people)
@@ -49,7 +49,7 @@ def test_conserves_momentum_with_unequal_masses() -> None:
         Person((145, 0), 30, velocity=(-30, 0)),
     ]
     before = momentum(people)
-    push_people(people, Simulation.dt, ignore)
+    push_people(people, Simulation.DT, ignore)
     move(people)
     assert all(abs(d) < TOLERANCE for d in sub(momentum(people), before))
 
@@ -64,7 +64,7 @@ def test_each_person_of_a_pair_is_pressed_where_they_stand_in_opposite_ways() ->
     recorded: list[tuple[Vec, Vec]] = []
     push_people(
         [Person((200, 0)), Person((240, 0))],
-        Simulation.dt,
+        Simulation.DT,
         lambda point, force, _: recorded.append((point, force)),
     )
     (first_point, first_force), (second_point, second_force) = recorded
@@ -77,7 +77,7 @@ def test_damper_brakes_people_moving_apart() -> None:
         Person((200, 0), velocity=(-100, 0)),
         Person((248, 0), velocity=(100, 0)),
     ]
-    push_people(people, Simulation.dt, ignore)
+    push_people(people, Simulation.DT, ignore)
     move(people)
     assert people[0].velocity[0] > -100
     assert people[1].velocity[0] < 100
@@ -85,19 +85,19 @@ def test_damper_brakes_people_moving_apart() -> None:
 
 def test_a_contact_stresses_both_people() -> None:
     people = [Person((200, 0)), Person((240, 0))]
-    push_people(people, Simulation.dt, ignore)
+    push_people(people, Simulation.DT, ignore)
     assert all(person.stress > 0 for person in people)
 
 
 OVERLAP = 5  # cm
 SPRING = WALL_STIFFNESS * OVERLAP  # push of the squeeze
-SPRING_KICK = SPRING * Simulation.dt / Person.MEAN_MASS  # speed it gives a mean person in one step
+SPRING_KICK = SPRING * Simulation.DT / Person.MEAN_MASS  # speed it gives a mean person in one step
 
 
 def test_pushed_along_the_normal_of_a_wall() -> None:
     person = Person((person_radius() - OVERLAP, 300))
-    push_off_walls(person, [LAYOUT.room], Simulation.dt, ignore)
-    person.move(Simulation.dt)
+    push_off_walls(person, [LAYOUT.room], Simulation.DT, ignore)
+    person.move(Simulation.DT)
     assert person.velocity == pytest.approx((SPRING_KICK, 0))
 
 
@@ -105,31 +105,31 @@ def test_pushed_away_from_a_corner() -> None:
     corner_x, corner_y = LAYOUT.obstacles[0].walls[0].start
     away = person_radius() - OVERLAP
     person = Person((corner_x - 0.6 * away, corner_y - 0.8 * away))
-    push_off_walls(person, [LAYOUT.obstacles[0]], Simulation.dt, ignore)
-    person.move(Simulation.dt)
+    push_off_walls(person, [LAYOUT.obstacles[0]], Simulation.DT, ignore)
+    person.move(Simulation.DT)
     assert person.velocity == pytest.approx((-0.6 * SPRING_KICK, -0.8 * SPRING_KICK))
 
 
 def test_pushed_once_near_an_obstacle_corner() -> None:
     corner_x, corner_y = LAYOUT.obstacles[0].walls[0].start
     person = Person((corner_x + 1, corner_y - (person_radius() - OVERLAP)))
-    push_off_walls(person, [LAYOUT.obstacles[0]], Simulation.dt, ignore)
-    person.move(Simulation.dt)
+    push_off_walls(person, [LAYOUT.obstacles[0]], Simulation.DT, ignore)
+    person.move(Simulation.DT)
     assert person.velocity == pytest.approx((0, -SPRING_KICK))
 
 
 def test_damper_resists_the_approach() -> None:
     person = Person((person_radius() - OVERLAP, 300), velocity=(-10, 0))
-    push_off_walls(person, [LAYOUT.room], Simulation.dt, ignore)
-    person.move(Simulation.dt)
-    damper_kick = WALL_DAMPING * 10 * Simulation.dt / Person.MEAN_MASS
+    push_off_walls(person, [LAYOUT.room], Simulation.DT, ignore)
+    person.move(Simulation.DT)
+    damper_kick = WALL_DAMPING * 10 * Simulation.DT / Person.MEAN_MASS
     assert person.velocity == pytest.approx((-10 + SPRING_KICK + damper_kick, 0))
 
 
 def test_damper_brakes_a_body_moving_away() -> None:
     person = Person((person_radius() - 1, 300), velocity=(100, 0))
-    push_off_walls(person, [LAYOUT.room], Simulation.dt, ignore)
-    person.move(Simulation.dt)
+    push_off_walls(person, [LAYOUT.room], Simulation.DT, ignore)
+    person.move(Simulation.DT)
     assert person.velocity[0] < 100
 
 
@@ -139,31 +139,31 @@ def test_records_the_force_on_the_body_where_it_stands_over_the_step() -> None:
     push_off_walls(
         person,
         [LAYOUT.room],
-        Simulation.dt,
+        Simulation.DT,
         lambda point, force, step: recorded.append((point, force, step)),
     )
     ((point, force, step),) = recorded
     assert norm(force) == pytest.approx(SPRING)
     assert point == person.position
-    assert step == Simulation.dt
+    assert step == Simulation.DT
 
 
 def test_untouched_when_clear() -> None:
     person = Person((300, 300), velocity=(3, 4))
-    assert push_off_walls(person, LAYOUT.polygons, Simulation.dt, ignore) is None
-    person.move(Simulation.dt)
+    assert push_off_walls(person, LAYOUT.polygons, Simulation.DT, ignore) is None
+    person.move(Simulation.DT)
     assert person.velocity == (3, 4)
 
 
 def test_a_wall_contact_stresses() -> None:
     person = Person((person_radius() - OVERLAP, 300))
-    push_off_walls(person, [LAYOUT.room], Simulation.dt, ignore)
+    push_off_walls(person, [LAYOUT.room], Simulation.DT, ignore)
     assert person.stress > 0
 
 
 def test_no_stress_when_clear() -> None:
     person = Person((300, 300))
-    push_off_walls(person, [LAYOUT.room], Simulation.dt, ignore)
+    push_off_walls(person, [LAYOUT.room], Simulation.DT, ignore)
     assert person.stress == 0
 
 
@@ -177,24 +177,24 @@ def velocity_between_wall_and_person(walls_first: bool) -> Vec:
     person = Person((person_radius() - OVERLAP, 300), velocity=(-10, 0))
     people = [person, Person((person.position[0] + 40, 300))]
     if walls_first:
-        push_off_walls(person, [LAYOUT.room], Simulation.dt, ignore)
-    push_people(people, Simulation.dt, ignore)
+        push_off_walls(person, [LAYOUT.room], Simulation.DT, ignore)
+    push_people(people, Simulation.DT, ignore)
     if not walls_first:
-        push_off_walls(person, [LAYOUT.room], Simulation.dt, ignore)
-    person.move(Simulation.dt)
+        push_off_walls(person, [LAYOUT.room], Simulation.DT, ignore)
+    person.move(Simulation.DT)
     return person.velocity
 
 
 def test_returns_the_wall_it_pushes_off() -> None:
     person = Person((person_radius() - OVERLAP, 300))
-    wall = push_off_walls(person, LAYOUT.polygons, Simulation.dt, ignore)
+    wall = push_off_walls(person, LAYOUT.polygons, Simulation.DT, ignore)
     assert wall is not None
     assert (wall.start, wall.end) == ((0, 0), (0, LAYOUT.height))
 
 
 def test_at_a_sharp_corner_the_body_leans_on_the_side_it_faces() -> None:
     triangle = convex_polygon([(600, 230), (750, 470), (660, 470), (540, 470), (450, 470)])
-    wall = push_off_walls(Person((430, 465)), [triangle], Simulation.dt, ignore)
+    wall = push_off_walls(Person((430, 465)), [triangle], Simulation.DT, ignore)
     assert wall is not None
     assert (wall.start, wall.end) == ((450, 470), (600, 230))
 
