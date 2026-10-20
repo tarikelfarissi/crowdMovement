@@ -11,9 +11,7 @@ from crowdmovement.view import View
 # TODO evaluate Dear PyGui for rendering
 white = (255, 255, 255)
 black = (0, 0, 0)
-blue = (0, 0, 200)
 wall_width = 3  # px
-obstacle_width = 5  # px
 
 
 def stress_color(stress: float) -> tuple[int, int, int]:
@@ -47,7 +45,7 @@ def draw_room(surface: pygame.Surface, view: View, layout: Layout) -> None:
     for polygon in layout.obstacles:
         for wall in polygon.walls:
             pygame.draw.line(
-                surface, blue, view.to_pixels(wall.start), view.to_pixels(wall.end), obstacle_width
+                surface, black, view.to_pixels(wall.start), view.to_pixels(wall.end), wall_width
             )
 
 
