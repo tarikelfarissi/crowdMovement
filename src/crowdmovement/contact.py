@@ -20,7 +20,7 @@ from crowdmovement.person import Person
 type Recorder = Callable[[Vec, Vec, float], None]
 
 CONTACT_STIFFNESS = 120_000  # kg/s²
-CONTACT_RESTITUTION = 0.3  # share of the approach speed left after a collision
+CONTACT_RESTITUTION = 0.3
 CONTACT_DAMPING = (
     -2
     * log(CONTACT_RESTITUTION)

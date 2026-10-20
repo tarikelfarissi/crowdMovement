@@ -11,7 +11,7 @@ class Person:
     MEAN_RADIUS: ClassVar[float] = 25  # cm
     RADIUS_SPREAD: ClassVar[float] = MEAN_RADIUS / 10
     DESIRED_SPEED: ClassVar[float] = 150  # cm/s
-    RELAXATION_TIME: ClassVar[float] = 0.5  # s, closes 63% of the gap to the desired speed
+    RELAXATION_TIME: ClassVar[float] = 0.5  # s
     STRESS_GROWTH: ClassVar[float] = 0.1  # 1/s
     STRESS_DECAY: ClassVar[float] = 0.5  # 1/s
     STRESS_PER_FORCE: ClassVar[float] = (
