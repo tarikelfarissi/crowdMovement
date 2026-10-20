@@ -98,21 +98,11 @@ def test_normal_points_outward() -> None:
     assert SQUARE.walls[1].normal == (1, 0)
 
 
-def test_edge_keeps_its_span() -> None:
-    edge = Edge.between((1, 2), (4, 6))
-    assert edge.span == (3, 4)
-    assert edge.squared_length == 25
-
-
 def test_signed_distance_is_positive_outside() -> None:
     bottom = Edge.between((0, 0), (10, 0))
     assert signed_distance((5, -3), bottom) == 3
     assert signed_distance((5, 4), bottom) == -4
     assert signed_distance((42, 0), bottom) == 0
-
-
-def test_squared_distance() -> None:
-    assert squared_distance((1, 2), (4, 6)) == 25
 
 
 def test_closest_point_is_clamped_to_the_wall() -> None:

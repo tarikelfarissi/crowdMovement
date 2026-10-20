@@ -76,9 +76,3 @@ All at once:
 ```bash
 uv run ruff format --check && uv run ruff check && uv run mypy && uv run pytest
 ```
-
-Regenerate the golden baseline (only when a physics change is intended):
-
-```bash
-UPDATE_GOLDEN=1 uv run pytest
-```
