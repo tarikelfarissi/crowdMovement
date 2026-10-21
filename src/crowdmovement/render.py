@@ -3,7 +3,7 @@ from typing import NamedTuple
 
 import pygame
 
-from crowdmovement.heatmap import Heatmap, cell_size
+from crowdmovement.heatmap import Heatmap
 from crowdmovement.layout import Layout
 from crowdmovement.person import Person
 from crowdmovement.simulation import Simulation
@@ -63,7 +63,7 @@ def draw_people(surface: pygame.Surface, view: View, people: list[Person]) -> No
 
 def draw_heatmap(surface: pygame.Surface, view: View, heatmap: Heatmap, layout: Layout) -> None:
     """Paint every cell with heat, leaving the others untouched."""
-    cell_pixels = cell_size * view.scale
+    cell_pixels = heatmap.CELL_SIZE * view.scale
     size = (round(heatmap.columns * cell_pixels), round(heatmap.rows * cell_pixels))
     # The last column and row overhang the room: the grid is rounded up to whole cells
     room_area = (0, 0, round(layout.width * view.scale), round(layout.height * view.scale))
