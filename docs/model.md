@@ -7,7 +7,7 @@ Units are cm, kg and s.
 
 | Force | Type | Formula | Values |
 |---|---|---|---|
-| Walking | Relaxation [1] | $m\,(v_0\mathbf e - \mathbf v)/\tau$ | $v_0 = 1.5$ m/s, $\tau = 0.5$ s |
+| Walking | Relaxation [1] | $m\,(v_0\mathbf e - \mathbf v)/\tau$ | $v_0 = 1.5 \pm 0.15$ m/s, $\tau = 0.5$ s |
 | Contact | Linear spring–dashpot [2] | $k\,\delta + c\,\dot\delta$ | $k = 1.2\times10^5$ kg/s² [1], $c = 1470$ kg/s |
 | Wall | Linear spring–dashpot [2] | $2k\,\delta + 2c\,\dot\delta$ | |
 
@@ -28,17 +28,17 @@ Units are cm, kg and s.
 - Two people squeeze in series, so a wall, where only the person deforms, pushes with $2k$ and $2c$.
   Walls then bounce at 0.3 too. [1] and [3] use the same constants for both.
 - 1.5 m/s is a hurried walk, the top of the range in [1].
+  Each person draws their own desired speed uniformly within ± 10 %, as [3] does.
 - No force before contact, so the model suits dense crowds [4].
 - Stress and heatmap are our own. Stress is only displayed.
 
 ## Limits
 
 - Crowds jam at narrow doors. People form an arch across the door, pressed against both sides.
-- Everyone walks to the same door at the same speed, and nothing else pushes them.
+- Everyone walks to the same door, and nothing else pushes them.
   So the arch holds and the flow can stop for good.
 - In [1], arches break again and people get out in bursts. Not here.
-- Missing: friction between people and on walls [1], [2], different walking speeds [3], [4],
-  and impatience that makes people push harder over time [1].
+- Missing: friction between people and on walls [1], [2], and impatience that makes people push harder over time [1].
   These change how arches form and break.
 
 ## References

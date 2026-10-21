@@ -27,8 +27,9 @@ class Simulation:
         return cls(layout, place_people(layout, crowd_size), heatmap)
 
     def __post_init__(self) -> None:
-        """Leave time to walk along two walls to a door, then the usual stall time."""
-        walk = (self.layout.width + self.layout.height) / Person.SPEED_MEAN
+        """Leave the slowest time to walk along two walls to a door, then the usual stall time."""
+        slowest = Person.SPEED_MEAN - Person.SPEED_SPREAD
+        walk = (self.layout.width + self.layout.height) / slowest
         self.deadline = walk + self.stall_time
 
     @property

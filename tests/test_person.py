@@ -46,21 +46,21 @@ def test_a_force_stresses_by_its_magnitude_whatever_its_direction() -> None:
 
 
 def test_closes_the_gap_to_the_desired_velocity_over_the_relaxation_time() -> None:
-    person = Person((500, 100), velocity=(0, -100))
+    person = Person((500, 100), velocity=(0, -100), desired_speed=120)
     person.walk_to_exit(DOWN)
     person.move(Simulation.DT)
-    gap = Person.SPEED_MEAN + 100
+    gap = 120 + 100
     assert person.velocity == pytest.approx(
         (0, -100 + gap * Simulation.DT / Person.RELAXATION_TIME)
     )
 
 
 def test_fast_person_slows_down_to_desired_speed() -> None:
-    person = Person((500, 100), velocity=(0, 400))
+    person = Person((500, 100), velocity=(0, 400), desired_speed=120)
     for _ in range(500):
         person.walk_to_exit(DOWN)
         person.move(Simulation.DT)
-    assert abs(norm(person.velocity) - Person.SPEED_MEAN) < 0.01 * Person.SPEED_MEAN
+    assert abs(norm(person.velocity) - 120) < 0.01 * 120
 
 
 def test_moves_one_step_at_its_velocity() -> None:
@@ -83,3 +83,9 @@ def test_stress_saturates_at_one() -> None:
 
 def test_a_random_person_starts_at_rest() -> None:
     assert Person.random(100, 100).velocity == (0.0, 0.0)
+
+
+def test_random_people_want_different_speeds_within_the_spread() -> None:
+    speeds = {Person.random(100, 100).desired_speed for _ in range(100)}
+    assert len(speeds) > 1
+    assert all(abs(speed - Person.SPEED_MEAN) <= Person.SPEED_SPREAD for speed in speeds)
