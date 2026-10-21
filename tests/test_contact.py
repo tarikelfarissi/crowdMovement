@@ -35,7 +35,7 @@ def move(people: list[Person]) -> None:
 
 
 def test_no_force_without_overlap() -> None:
-    people = [Person((100, 0)), Person((100 + 2 * Person.MEAN_RADIUS + 1, 0))]
+    people = [Person((100, 0)), Person((100 + 2 * Person.RADIUS_MEAN + 1, 0))]
     recorded: list[tuple[Vec, Vec]] = []
     push_people(people, Simulation.DT, lambda point, force, _: recorded.append((point, force)))
     move(people)
@@ -91,7 +91,7 @@ def test_a_contact_stresses_both_people() -> None:
 
 OVERLAP = 5  # cm
 SPRING = WALL_STIFFNESS * OVERLAP  # push of the squeeze
-SPRING_KICK = SPRING * Simulation.DT / Person.MEAN_MASS  # speed it gives a mean person in one step
+SPRING_KICK = SPRING * Simulation.DT / Person.MASS_MEAN  # speed it gives a mean person in one step
 
 
 def test_pushed_along_the_normal_of_a_wall() -> None:
@@ -122,7 +122,7 @@ def test_damper_resists_the_approach() -> None:
     person = Person((person_radius() - OVERLAP, 300), velocity=(-10, 0))
     push_off_walls(person, [LAYOUT.room], Simulation.DT, ignore)
     person.move(Simulation.DT)
-    damper_kick = WALL_DAMPING * 10 * Simulation.DT / Person.MEAN_MASS
+    damper_kick = WALL_DAMPING * 10 * Simulation.DT / Person.MASS_MEAN
     assert person.velocity == pytest.approx((-10 + SPRING_KICK + damper_kick, 0))
 
 

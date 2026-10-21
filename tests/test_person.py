@@ -49,7 +49,7 @@ def test_closes_the_gap_to_the_desired_velocity_over_the_relaxation_time() -> No
     person = Person((500, 100), velocity=(0, -100))
     person.walk_to_exit(DOWN)
     person.move(Simulation.DT)
-    gap = Person.DESIRED_SPEED + 100
+    gap = Person.SPEED_MEAN + 100
     assert person.velocity == pytest.approx(
         (0, -100 + gap * Simulation.DT / Person.RELAXATION_TIME)
     )
@@ -60,7 +60,7 @@ def test_fast_person_slows_down_to_desired_speed() -> None:
     for _ in range(500):
         person.walk_to_exit(DOWN)
         person.move(Simulation.DT)
-    assert abs(norm(person.velocity) - Person.DESIRED_SPEED) < 0.01 * Person.DESIRED_SPEED
+    assert abs(norm(person.velocity) - Person.SPEED_MEAN) < 0.01 * Person.SPEED_MEAN
 
 
 def test_moves_one_step_at_its_velocity() -> None:

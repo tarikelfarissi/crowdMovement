@@ -37,6 +37,6 @@ def test_a_run_where_nobody_leaves_ends_with_them_inside() -> None:
 
 
 def test_a_body_against_a_wall_heats_the_heatmap() -> None:
-    simulation = simulation_of([Person((Person.MEAN_RADIUS - 5, 300))])
+    simulation = simulation_of([Person((Person.RADIUS_MEAN - 5, 300))])
     simulation.step()
     assert sum(map(sum, simulation.heatmap.cells)) > 0

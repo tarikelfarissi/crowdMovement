@@ -24,7 +24,7 @@ CONTACT_RESTITUTION = 0.3
 CONTACT_DAMPING = (
     -2
     * log(CONTACT_RESTITUTION)
-    * sqrt(CONTACT_STIFFNESS * Person.MEAN_MASS / 2)
+    * sqrt(CONTACT_STIFFNESS * Person.MASS_MEAN / 2)
     / sqrt(pi**2 + log(CONTACT_RESTITUTION) ** 2)
 )  # kg/s
 # Two people squeeze in series; against a wall the person alone deforms

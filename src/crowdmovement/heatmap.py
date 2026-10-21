@@ -5,7 +5,7 @@ from typing import Self
 from crowdmovement.geometry import Vec, norm
 from crowdmovement.person import Person
 
-cell_size = Person.MEAN_RADIUS
+cell_size = Person.RADIUS_MEAN
 
 
 @dataclass

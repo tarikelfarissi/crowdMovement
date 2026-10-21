@@ -28,7 +28,7 @@ class Simulation:
 
     def __post_init__(self) -> None:
         """Leave time to walk along two walls to a door, then the usual stall time."""
-        walk = (self.layout.width + self.layout.height) / Person.DESIRED_SPEED
+        walk = (self.layout.width + self.layout.height) / Person.SPEED_MEAN
         self.deadline = walk + self.stall_time
 
     @property
