@@ -31,12 +31,11 @@ class Person:
     @classmethod
     def random(cls, width: float, height: float, rng: Random) -> Self:
         """A person at rest somewhere in a width by height space, with a random radius and speed."""
-        radius = _uniform(rng, cls.RADIUS_MEAN, cls.RADIUS_SPREAD)
-        position = (
-            rng.random() * (width - 2 * radius) + radius,
-            rng.random() * (height - 2 * radius) + radius,
+        radius = rng.uniform(
+            cls.RADIUS_MEAN - cls.RADIUS_SPREAD, cls.RADIUS_MEAN + cls.RADIUS_SPREAD
         )
-        speed = _uniform(rng, cls.SPEED_MEAN, cls.SPEED_SPREAD)
+        position = (rng.uniform(0, width), rng.uniform(0, height))
+        speed = rng.uniform(cls.SPEED_MEAN - cls.SPEED_SPREAD, cls.SPEED_MEAN + cls.SPEED_SPREAD)
         return cls(position, radius, desired_speed=speed)
 
     def _add_force(self, force: Vec) -> None:
@@ -59,7 +58,3 @@ class Person:
         self.force = (0.0, 0.0)
         self.position = add(self.position, scale(dt, self.velocity))
         self.stress = max(0, min(self.stress - self.STRESS_DECAY * dt, 1))
-
-
-def _uniform(rng: Random, mean: float, spread: float) -> float:
-    return mean + (2 * rng.random() - 1) * spread
