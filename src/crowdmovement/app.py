@@ -1,11 +1,25 @@
-from argparse import ArgumentParser, Namespace
+from argparse import ArgumentParser, ArgumentTypeError, Namespace
 from random import Random
 
 import pygame
 
 from crowdmovement.presets import PRESETS
 from crowdmovement.render import draw_frame
-from crowdmovement.simulation import Simulation
+from crowdmovement.simulation import Simulation, check_fits
+
+
+def positive_int(text: str) -> int:
+    value = int(text)
+    if value < 1:
+        raise ArgumentTypeError(f"must be at least 1, not {value}")
+    return value
+
+
+def non_negative_int(text: str) -> int:
+    value = int(text)
+    if value < 0:
+        raise ArgumentTypeError(f"must be at least 0, not {value}")
+    return value
 
 
 def parse_args(argv: list[str] | None = None) -> Namespace:
@@ -21,18 +35,23 @@ def parse_args(argv: list[str] | None = None) -> Namespace:
     )
     parser.add_argument(
         "--crowd-size",
-        type=int,
+        type=positive_int,
         default=100,
         metavar="N",
         help="number of people (default: 100)",
     )
     parser.add_argument(
         "--seed",
-        type=int,
+        type=non_negative_int,
         metavar="N",
         help="seed of the random crowd (default: drawn at random and printed)",
     )
-    return parser.parse_args(argv)
+    args = parser.parse_args(argv)
+    try:
+        check_fits(PRESETS[args.layout], args.crowd_size)
+    except ValueError as error:
+        parser.error(str(error))
+    return args
 
 
 def main() -> None:
