@@ -40,18 +40,18 @@ def test_the_walls_are_closed_except_at_the_exit() -> None:
     width, height = LAYOUT.width, LAYOUT.height
     door_x, _ = LAYOUT.doors[0].start
 
-    assert pixel(surface, (width / 2, 0)) == render.black
-    assert pixel(surface, (0, height / 2)) == render.black
-    assert pixel(surface, (width, height / 2)) == render.black
-    assert pixel(surface, (door_x / 2, height)) == render.black
-    assert pixel(surface, (width / 2, height)) == render.white
+    assert pixel(surface, (width / 2, 0)) == render.BLACK
+    assert pixel(surface, (0, height / 2)) == render.BLACK
+    assert pixel(surface, (width, height / 2)) == render.BLACK
+    assert pixel(surface, (door_x / 2, height)) == render.BLACK
+    assert pixel(surface, (width / 2, height)) == render.WHITE
 
 
 def test_draws_the_walls_of_the_simulation_room() -> None:
     hall = Layout.of(convex_polygon([(0, 0), (0, 3), (4, 3), (4, 0)]), [])
     surface = frame(Simulation(hall, [], Heatmap.empty(hall.width, hall.height)))
-    assert pixel(surface, (2, 0), hall) == render.black
-    assert pixel(surface, (4, 1.5), hall) == render.black
+    assert pixel(surface, (2, 0), hall) == render.BLACK
+    assert pixel(surface, (4, 1.5), hall) == render.BLACK
 
 
 def test_draws_a_person_at_their_position_and_size() -> None:
@@ -59,9 +59,9 @@ def test_draws_a_person_at_their_position_and_size() -> None:
     surface = frame(simulation_of([person]))
 
     x, y = person.position
-    assert pixel(surface, (x, y)) != render.white
-    assert pixel(surface, (x + 0.9 * person.radius, y)) != render.white
-    assert pixel(surface, (x + 1.5 * person.radius, y)) == render.white
+    assert pixel(surface, (x, y)) != render.WHITE
+    assert pixel(surface, (x + 0.9 * person.radius, y)) != render.WHITE
+    assert pixel(surface, (x + 1.5 * person.radius, y)) == render.WHITE
 
 
 HOTTEST, WEAKER, EMPTY = (1.62, 1.12), (3.12, 1.12), (2.37, 1.12)
@@ -86,7 +86,7 @@ def test_a_weaker_cell_is_lighter() -> None:
 
 def test_an_empty_cell_leaves_the_room_white() -> None:
     surface = frame(Simulation(LAYOUT, [], two_hot_cells()))
-    assert pixel(surface, EMPTY) == render.white
+    assert pixel(surface, EMPTY) == render.WHITE
 
 
 def test_the_heatmap_stays_inside_the_room() -> None:
@@ -96,15 +96,15 @@ def test_the_heatmap_stays_inside_the_room() -> None:
     heatmap.record((3, hall.height - 0.02), (100.0, 0.0), Simulation.DT)
     surface = frame(Simulation(hall, [], heatmap))
     assert pixel(surface, (3.05, hall.height - 0.05), hall) == Color(255, 0, 0)
-    assert pixel(surface, (3.05, hall.height + 0.1), hall) == render.white
+    assert pixel(surface, (3.05, hall.height + 0.1), hall) == render.WHITE
 
 
 def test_the_heatmap_is_hidden_while_anyone_is_inside() -> None:
     surface = frame(Simulation(LAYOUT, [Person((7, 4))], two_hot_cells()))
-    assert pixel(surface, HOTTEST) == render.white
+    assert pixel(surface, HOTTEST) == render.WHITE
 
 
 def test_the_walls_stay_over_the_heatmap() -> None:
     hot_everywhere = Heatmap([[1.0] * len(column) for column in empty_heatmap().cells])
     surface = frame(Simulation(LAYOUT, [], hot_everywhere))
-    assert pixel(surface, (LAYOUT.width / 2, 0)) == render.black
+    assert pixel(surface, (LAYOUT.width / 2, 0)) == render.BLACK
