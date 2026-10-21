@@ -19,18 +19,15 @@ class Color(NamedTuple):
 
 white = Color(255, 255, 255)
 black = Color(0, 0, 0)
+grey = Color(100, 100, 100)
+red = Color(255, 0, 0)
+dark_red = Color(200, 0, 0)
 wall_width = 3  # px
 
 
-def stress_color(stress: float) -> Color:
-    level = min(int(100 * stress), 100)
-    return Color(100 + level, 100 - level, 100 - level)
-
-
-def heat_color(force: float, hottest: float) -> Color:
-    """From white to red at the hottest cell, on a square-root scale."""
-    level = int(255 * sqrt(force / hottest))
-    return Color(255, 255 - level, 255 - level)
+def _blend(start: Color, end: Color, t: float) -> Color:
+    """start at t = 0, end at t = 1."""
+    return Color(*(a + int((b - a) * t) for a, b in zip(start, end, strict=True)))
 
 
 def draw_frame(surface: pygame.Surface, simulation: Simulation) -> None:
@@ -57,7 +54,7 @@ def draw_people(surface: pygame.Surface, view: View, people: list[Person]) -> No
     for person in people:
         pygame.draw.circle(
             surface,
-            stress_color(person.stress),
+            _blend(grey, dark_red, min(person.stress, 1)),
             view.to_pixels(person.position),
             person.radius * view.scale,
         )
@@ -73,7 +70,7 @@ def draw_heatmap(surface: pygame.Surface, view: View, heatmap: Heatmap, layout: 
     for column, forces in enumerate(heatmap.cells):
         for row, force in enumerate(forces):
             if force > 0:
-                cells.set_at((column, row), heat_color(force, hottest))
+                cells.set_at((column, row), _blend(white, red, sqrt(force / hottest)))
     cell_pixels = cell_size * view.scale
     size = (round(columns * cell_pixels), round(rows * cell_pixels))
     room = (0, 0, round(layout.width * view.scale), round(layout.height * view.scale))
