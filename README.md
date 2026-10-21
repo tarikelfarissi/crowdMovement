@@ -62,6 +62,7 @@ Layouts:
 - `two-doors`: a long room with a door at each end.
 - `funnel`: walls closing in toward the door.
 - `stairwell`: a closed floor whose only way out is a stairwell in the middle.
+- `triangle-stairwell`: the same floor with a triangular stairwell, its door on the wide side.
 
 ## Checks
 
