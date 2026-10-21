@@ -29,7 +29,9 @@ def recorded_cells(point: tuple[float, float]) -> list[tuple[int, int]]:
     ]
 
 
-LAST_CELL = (WIDTH // cell_size - 1, HEIGHT // cell_size - 1)
+def last_cell() -> tuple[int, int]:
+    cells = Heatmap.empty(WIDTH, HEIGHT).cells
+    return len(cells) - 1, len(cells[0]) - 1
 
 
 def test_records_in_the_cell_under_the_point() -> None:
@@ -37,11 +39,11 @@ def test_records_in_the_cell_under_the_point() -> None:
 
 
 def test_a_point_on_the_far_edge_lands_in_the_last_cell() -> None:
-    assert recorded_cells((WIDTH, HEIGHT)) == [LAST_CELL]
+    assert recorded_cells((WIDTH, HEIGHT)) == [last_cell()]
 
 
 def test_a_point_past_the_far_edge_lands_in_the_last_cell() -> None:
-    assert recorded_cells((WIDTH + 50, HEIGHT + 50)) == [LAST_CELL]
+    assert recorded_cells((WIDTH + 50, HEIGHT + 50)) == [last_cell()]
 
 
 def test_a_point_before_the_origin_lands_in_the_first_cell() -> None:
