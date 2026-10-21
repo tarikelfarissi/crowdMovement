@@ -49,6 +49,7 @@ uv sync                                           # create .venv and install loc
 ```bash
 uv run crowdmovement                          # 100 people around a central obstacle
 uv run crowdmovement funnel --crowd-size 200  # another layout, another crowd
+uv run crowdmovement --seed 42                # replay the crowd of a seed
 uv run crowdmovement --help                   # every option
 ```
 

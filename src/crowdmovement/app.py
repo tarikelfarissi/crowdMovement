@@ -9,7 +9,7 @@ from crowdmovement.simulation import Simulation
 
 
 def parse_args(argv: list[str] | None = None) -> Namespace:
-    """The layout and crowd size asked on the command line."""
+    """The layout, crowd size and seed asked on the command line."""
     parser = ArgumentParser(prog="crowdmovement", description="Watch a crowd evacuate a room.")
     parser.add_argument(
         "layout",
@@ -26,12 +26,20 @@ def parse_args(argv: list[str] | None = None) -> Namespace:
         metavar="N",
         help="number of people (default: 100)",
     )
+    parser.add_argument(
+        "--seed",
+        type=int,
+        metavar="N",
+        help="seed of the random crowd (default: drawn at random and printed)",
+    )
     return parser.parse_args(argv)
 
 
 def main() -> None:
     args = parse_args()
-    simulation = Simulation.start(PRESETS[args.layout], args.crowd_size, Random())
+    seed = Random().getrandbits(32) if args.seed is None else args.seed
+    print(f"Seed: {seed}")
+    simulation = Simulation.start(PRESETS[args.layout], args.crowd_size, Random(seed))
     pygame.init()
     window = pygame.display.set_mode((0, 0), pygame.RESIZABLE)
     pygame.display.set_caption("crowdMovement")
