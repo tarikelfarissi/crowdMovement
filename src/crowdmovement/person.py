@@ -11,7 +11,7 @@ class Person:
     RADIUS_MEAN: ClassVar[float] = 25  # cm
     RADIUS_SPREAD: ClassVar[float] = RADIUS_MEAN / 10
     SPEED_MEAN: ClassVar[float] = 150  # cm/s
-    SPEED_SPREAD: ClassVar[float] = SPEED_MEAN / 10
+    SPEED_SPREAD: ClassVar[float] = 30  # cm/s
     RELAXATION_TIME: ClassVar[float] = 0.5  # s
     STRESS_GROWTH: ClassVar[float] = 0.1  # 1/s
     STRESS_DECAY: ClassVar[float] = 0.5  # 1/s

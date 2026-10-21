@@ -7,7 +7,7 @@ Units are cm, kg and s.
 
 | Force | Type | Formula | Values |
 |---|---|---|---|
-| Walking | Relaxation [1] | $m\,(v_0\mathbf e - \mathbf v)/\tau$ | $v_0 = 1.5 \pm 0.15$ m/s, $\tau = 0.5$ s |
+| Walking | Relaxation [1] | $m\,(v_0\mathbf e - \mathbf v)/\tau$ | $v_0 = 1.5 \pm 0.3$ m/s, $\tau = 0.5$ s |
 | Contact | Linear spring–dashpot [2] | $k\,\delta + c\,\dot\delta$ | $k = 1.2\times10^5$ kg/s² [1], $c = 1470$ kg/s |
 | Wall | Linear spring–dashpot [2] | $2k\,\delta + 2c\,\dot\delta$ | |
 
@@ -28,7 +28,7 @@ Units are cm, kg and s.
 - Two people squeeze in series, so a wall, where only the person deforms, pushes with $2k$ and $2c$.
   Walls then bounce at 0.3 too. [1] and [3] use the same constants for both.
 - 1.5 m/s is a hurried walk, the top of the range in [1].
-  Each person draws their own desired speed uniformly within ± 10 %, as [3] does.
+  Each person draws their own desired speed uniformly within ± 0.3 m/s, the spread [3] gives adults.
 - No force before contact, so the model suits dense crowds [4].
 - Stress and heatmap are our own. Stress is only displayed.
 
