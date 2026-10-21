@@ -1,17 +1,33 @@
 from dataclasses import dataclass, field
+from math import pi, sqrt
 from typing import ClassVar, Self
 
-from crowdmovement.contact import along_wall, push_off_walls, push_people
+from crowdmovement.contact import along_wall, overlaps, push_off_walls, push_people
 from crowdmovement.exits import exit_direction, exit_target, has_left
+from crowdmovement.geometry import area
 from crowdmovement.heatmap import Heatmap
-from crowdmovement.layout import Layout
+from crowdmovement.layout import Layout, closed
 from crowdmovement.person import Person
-from crowdmovement.placement import place_people
+
+DISC_PACKING_LIMIT = pi / (2 * sqrt(3))  # densest disc packing
+
+
+def check_fits(layout: Layout, crowd_size: int) -> None:
+    """Raise ValueError if the crowd can't fit, even packed at best."""
+    floor = area(layout.room) - sum(area(obstacle) for obstacle in layout.obstacles)
+    needed = crowd_size * pi * Person.RADIUS_MEAN**2
+    available = DISC_PACKING_LIMIT * floor
+    if needed > available:
+        raise ValueError(
+            f"{crowd_size} people need {needed:,.0f} cm², the room fits {available:,.0f} cm² at most"
+        )
 
 
 @dataclass
 class Simulation:
     DT: ClassVar[float] = 0.01  # s
+    SPAWN_INTERVAL: ClassVar[float] = 0.1  # s
+    SETTLE_TIME: ClassVar[float] = 1  # s
 
     layout: Layout
     people: list[Person]
@@ -22,9 +38,13 @@ class Simulation:
 
     @classmethod
     def start(cls, layout: Layout, crowd_size: int) -> Self:
-        """The crowd placed at random in the layout, before any force."""
-        heatmap = Heatmap.empty(layout.width, layout.height)
-        return cls(layout, place_people(layout, crowd_size), heatmap)
+        """Spawn the crowd with the doors closed, then open them."""
+        check_fits(layout, crowd_size)
+        filling = cls(closed(layout), [], Heatmap.empty(layout.width, layout.height))
+        filling._fill(crowd_size)
+        for person in filling.people:
+            person.stress = 0.0
+        return cls(layout, filling.people, Heatmap.empty(layout.width, layout.height))
 
     def __post_init__(self) -> None:
         """Leave the slowest time to walk along two walls to a door, then the usual stall time."""
@@ -36,6 +56,20 @@ class Simulation:
     def is_over(self) -> bool:
         """Everyone has left, or nobody left before the deadline."""
         return not self.people or self.steps * self.DT >= self.deadline
+
+    def _fill(self, crowd_size: int) -> None:
+        """Spawn people one by one, each pushing the others aside."""
+        while len(self.people) < crowd_size:
+            newcomer = Person.random(self.layout.width, self.layout.height)
+            if any(overlaps(newcomer, polygon) for polygon in self.layout.polygons):
+                continue
+            self.people.append(newcomer)
+            self._settle(self.SPAWN_INTERVAL)
+        self._settle(self.SETTLE_TIME)
+
+    def _settle(self, duration: float) -> None:
+        for _ in range(round(duration / self.DT)):
+            self.step()
 
     def step(self) -> None:
         """Advance one time step and record its contact forces in the heatmap."""

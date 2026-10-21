@@ -9,6 +9,7 @@ from crowdmovement.geometry import (
     closest_point,
     distance,
     dot,
+    nearest_edge,
     norm,
     scale,
     signed_distance,
@@ -27,7 +28,7 @@ CONTACT_DAMPING = (
     * sqrt(CONTACT_STIFFNESS * Person.MASS_MEAN / 2)
     / sqrt(pi**2 + log(CONTACT_RESTITUTION) ** 2)
 )  # kg/s
-# Two people squeeze in series; against a wall the person alone deforms
+# against a wall : a person alone deforms (not two)
 WALL_STIFFNESS = 2 * CONTACT_STIFFNESS
 WALL_DAMPING = 2 * CONTACT_DAMPING
 
@@ -35,6 +36,15 @@ WALL_DAMPING = 2 * CONTACT_DAMPING
 def in_contact(person: Person, other: Person) -> bool:
     reach = person.radius + other.radius
     return squared_distance(person.position, other.position) < reach * reach
+
+
+def overlaps(person: Person, polygon: Polygon) -> bool:
+    """Whether the body touches the polygon or stands on its side away from the people."""
+    position = person.position
+    edge = nearest_edge(position, [*polygon.walls, *polygon.doors])
+    if signed_distance(position, edge) <= 0:
+        return True
+    return squared_distance(position, closest_point(position, edge)) < person.radius * person.radius
 
 
 def spring_dashpot(

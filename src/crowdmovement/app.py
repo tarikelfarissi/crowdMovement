@@ -30,14 +30,12 @@ def parse_args(argv: list[str] | None = None) -> Namespace:
 
 def main() -> None:
     args = parse_args()
+    simulation = Simulation.start(PRESETS[args.layout], args.crowd_size)
     pygame.init()
     window = pygame.display.set_mode((0, 0), pygame.RESIZABLE)
     pygame.display.set_caption("crowdMovement")
     clock = pygame.time.Clock()
-    simulation = Simulation.start(PRESETS[args.layout], args.crowd_size)
     fps = int(1 / Simulation.DT)
-    if len(simulation.people) < args.crowd_size:
-        print(f"Placed only {len(simulation.people)} of {args.crowd_size} people")
     while not any(event.type == pygame.QUIT for event in pygame.event.get()):
         draw_frame(window, simulation)
         if not simulation.is_over:

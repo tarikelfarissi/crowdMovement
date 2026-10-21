@@ -6,6 +6,7 @@ from crowdmovement.geometry import (
     Edge,
     Polygon,
     Segment,
+    area,
     bounding_box,
     closest_point,
     closest_point_inset,
@@ -176,3 +177,13 @@ def test_translate_keeps_distances_to_a_point_moved_alongside() -> None:
 def test_concave_ring_is_rejected() -> None:
     with pytest.raises(ValueError, match="convex"):
         convex_polygon([(0, 0), (20, 0), (20, 10), (10, 10), (10, 20), (0, 20)])
+
+
+def test_area_whatever_the_orientation() -> None:
+    clockwise = convex_polygon([(0, 0), (0, 10), (10, 10), (10, 0)])
+    assert area(SQUARE) == area(clockwise) == 100
+
+
+def test_area_spans_the_doors() -> None:
+    room = convex_polygon([(0, 0), (4, 0), (6, 0), (10, 0), (10, 10), (0, 10)])
+    assert area(room) == 100

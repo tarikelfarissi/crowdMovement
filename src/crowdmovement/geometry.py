@@ -171,6 +171,12 @@ def translate(polygon: Polygon, offset: Vec) -> Polygon:
     )
 
 
+def area(polygon: Polygon) -> float:
+    """Area of the ring, whatever its orientation."""
+    edges = [*polygon.walls, *polygon.doors]
+    return abs(sum(cross(edge.start, edge.end) for edge in edges)) / 2
+
+
 def is_point_in_polygon(pt: Vec, polygon: Polygon) -> bool:
     """Left of or on every wall of a counter-clockwise ring."""
     return all(signed_distance(pt, wall) <= 0 for wall in polygon.walls)

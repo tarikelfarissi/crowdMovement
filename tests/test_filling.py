@@ -1,0 +1,75 @@
+"""The crowd spawns one by one, pushing its way in; checked with independent geometry."""
+
+import random
+
+import pytest
+
+from crowdmovement.geometry import Polygon, Vec, convex_polygon
+from crowdmovement.layout import Layout
+from crowdmovement.presets import PRESETS
+from crowdmovement.simulation import Simulation
+
+SEEDS = range(10)
+CROWD_SIZE = 100
+LAYOUT = PRESETS["central-obstacle"]
+OCTAGON = Layout.of(
+    convex_polygon(
+        [(200, 0), (0, 200), (0, 400), (200, 600), (400, 600), (600, 400), (600, 200), (400, 0)]
+    ),
+    [],
+)
+
+
+def started(seed: int, layout: Layout = LAYOUT) -> Simulation:
+    random.seed(seed)
+    return Simulation.start(layout, CROWD_SIZE)
+
+
+def square(side: float) -> Layout:
+    return Layout.of(convex_polygon([(0, 0), (0, side), (side, side), (side, 0)]), [])
+
+
+def inside(p: Vec, polygon: Polygon) -> bool:
+    # Even-odd rule with a horizontal ray towards +x
+    px, py = p
+    crossings = 0
+    for wall in polygon.walls:
+        (ax, ay), (bx, by) = wall.start, wall.end
+        if (ay > py) != (by > py) and px < ax + (py - ay) * (bx - ax) / (by - ay):
+            crossings += 1
+    return crossings % 2 == 1
+
+
+@pytest.mark.parametrize("seed", SEEDS)
+@pytest.mark.parametrize("layout", [LAYOUT, OCTAGON], ids=["central-obstacle", "octagon"])
+def test_the_whole_crowd_stands_in_the_room(layout: Layout, seed: int) -> None:
+    people = started(seed, layout).people
+    assert len(people) == CROWD_SIZE
+    assert [p.position for p in people if not inside(p.position, layout.room)] == []
+
+
+@pytest.mark.parametrize("seed", SEEDS)
+def test_nobody_stands_in_an_obstacle(seed: int) -> None:
+    blocked = [
+        p.position
+        for p in started(seed).people
+        for obstacle in LAYOUT.obstacles
+        if inside(p.position, obstacle)
+    ]
+    assert blocked == []
+
+
+def test_a_crowd_too_dense_to_drop_in_still_pushes_its_way_in() -> None:
+    random.seed(0)
+    assert len(Simulation.start(square(300), 30).people) == 30
+
+
+def test_a_crowd_larger_than_the_room_is_refused() -> None:
+    with pytest.raises(ValueError, match="3 people"):
+        Simulation.start(square(60), 3)
+
+
+def test_filling_leaves_no_stress_and_no_heat() -> None:
+    simulation = started(0)
+    assert all(person.stress == 0 for person in simulation.people)
+    assert sum(map(sum, simulation.heatmap.cells)) == 0

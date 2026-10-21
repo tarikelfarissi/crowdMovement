@@ -28,3 +28,12 @@ class Layout:
         doors = [door for polygon in polygons for door in polygon.doors]
         width, height = sub(max_corner, min_corner)
         return cls(shifted_room, shifted_obstacles, polygons, doors, width, height)
+
+
+def closed(layout: Layout) -> Layout:
+    """The layout with its doors walled up."""
+    return Layout.of(_wall_up(layout.room), [_wall_up(obstacle) for obstacle in layout.obstacles])
+
+
+def _wall_up(polygon: Polygon) -> Polygon:
+    return Polygon(walls=[*polygon.walls, *polygon.doors], doors=[])
