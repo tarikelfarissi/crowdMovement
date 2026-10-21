@@ -8,10 +8,10 @@ from crowdmovement.geometry import Vec, add, norm, scale, sub
 @dataclass(eq=False)
 class Person:
     MASS_MEAN: ClassVar[float] = 70  # kg
-    RADIUS_MEAN: ClassVar[float] = 25  # cm
+    RADIUS_MEAN: ClassVar[float] = 0.25  # m
     RADIUS_SPREAD: ClassVar[float] = RADIUS_MEAN / 10
-    SPEED_MEAN: ClassVar[float] = 150  # cm/s
-    SPEED_SPREAD: ClassVar[float] = 30  # cm/s
+    SPEED_MEAN: ClassVar[float] = 1.5  # m/s
+    SPEED_SPREAD: ClassVar[float] = 0.3  # m/s
     RELAXATION_TIME: ClassVar[float] = 0.5  # s
     STRESS_GROWTH: ClassVar[float] = 0.1  # 1/s
     STRESS_DECAY: ClassVar[float] = 0.5  # 1/s

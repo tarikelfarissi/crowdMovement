@@ -5,13 +5,13 @@ import pytest
 from crowdmovement.view import View
 
 SURFACE_SIZES = [(1920, 1080), (1280, 1024), (500, 500)]
-ROOM_SIZES = [(1000, 562), (1000, 3000), (3000, 1000)]
+ROOM_SIZES = [(10, 5.625), (10, 30), (30, 10)]
 
 
 @pytest.mark.parametrize("surface_size", SURFACE_SIZES)
 @pytest.mark.parametrize("room_size", ROOM_SIZES)
 def test_the_room_is_centered_on_the_surface(
-    surface_size: tuple[int, int], room_size: tuple[int, int]
+    surface_size: tuple[int, int], room_size: tuple[float, float]
 ) -> None:
     width, height = surface_size
     view = View.fit(surface_size, room_size)
@@ -24,7 +24,7 @@ def test_the_room_is_centered_on_the_surface(
 @pytest.mark.parametrize("surface_size", SURFACE_SIZES)
 @pytest.mark.parametrize("room_size", ROOM_SIZES)
 def test_the_room_fits_inside_the_surface(
-    surface_size: tuple[int, int], room_size: tuple[int, int]
+    surface_size: tuple[int, int], room_size: tuple[float, float]
 ) -> None:
     width, height = surface_size
     view = View.fit(surface_size, room_size)
@@ -37,7 +37,7 @@ def test_the_room_fits_inside_the_surface(
 @pytest.mark.parametrize("surface_size", SURFACE_SIZES)
 @pytest.mark.parametrize("room_size", ROOM_SIZES)
 def test_the_room_keeps_its_proportions(
-    surface_size: tuple[int, int], room_size: tuple[int, int]
+    surface_size: tuple[int, int], room_size: tuple[float, float]
 ) -> None:
     room_width, _ = room_size
     view = View.fit(surface_size, room_size)

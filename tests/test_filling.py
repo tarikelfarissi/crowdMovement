@@ -13,9 +13,7 @@ SEEDS = range(10)
 CROWD_SIZE = 100
 LAYOUT = PRESETS["central-obstacle"]
 OCTAGON = Layout.of(
-    convex_polygon(
-        [(200, 0), (0, 200), (0, 400), (200, 600), (400, 600), (600, 400), (600, 200), (400, 0)]
-    ),
+    convex_polygon([(2, 0), (0, 2), (0, 4), (2, 6), (4, 6), (6, 4), (6, 2), (4, 0)]),
     [],
 )
 
@@ -59,12 +57,12 @@ def test_nobody_stands_in_an_obstacle(seed: int) -> None:
 
 
 def test_a_crowd_too_dense_to_drop_in_still_pushes_its_way_in() -> None:
-    assert len(Simulation.start(square(300), 30, Random(0)).people) == 30
+    assert len(Simulation.start(square(3), 30, Random(0)).people) == 30
 
 
 def test_a_crowd_larger_than_the_room_is_refused() -> None:
     with pytest.raises(ValueError, match="3 people"):
-        Simulation.start(square(60), 3, Random(0))
+        Simulation.start(square(0.6), 3, Random(0))
 
 
 def test_filling_leaves_no_stress_and_no_heat() -> None:

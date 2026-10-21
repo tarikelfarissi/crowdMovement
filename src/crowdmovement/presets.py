@@ -5,9 +5,9 @@ from crowdmovement.layout import Layout
 
 
 def _central_obstacle() -> Layout:
-    width = 1000
-    height = int(width / 1920 * 1080)
-    exit_width = height // 2
+    width = 10
+    height = width * 9 / 16
+    exit_width = height / 2
     room = convex_polygon(
         [
             (0, 0),
@@ -18,10 +18,10 @@ def _central_obstacle() -> Layout:
             (width, 0),
         ]
     )
-    obstacle_width = 200
-    obstacle_height = 140
+    obstacle_width = 2
+    obstacle_height = 1.4
     obstacle_x = width / 2 - obstacle_width / 2
-    obstacle_y = 140
+    obstacle_y = 1.4
     obstacle = convex_polygon(
         [
             (obstacle_x, obstacle_y),
@@ -34,8 +34,8 @@ def _central_obstacle() -> Layout:
 
 
 def _empty_room() -> Layout:
-    side = 800
-    door_width = 200
+    side = 8
+    door_width = 2
     room = convex_polygon(
         [
             (0, 0),
@@ -50,9 +50,9 @@ def _empty_room() -> Layout:
 
 
 def _bottleneck() -> Layout:
-    width = 1200
-    height = 500
-    door_width = 90
+    width = 12
+    height = 5
+    door_width = 0.9
     room = convex_polygon(
         [
             (0, 0),
@@ -67,9 +67,9 @@ def _bottleneck() -> Layout:
 
 
 def _exit_pillar() -> Layout:
-    side = 800
-    corner_cut = 240
-    door_width = 200
+    side = 8
+    corner_cut = 2.4
+    door_width = 2
     room = convex_polygon(
         [
             (corner_cut, 0),
@@ -84,9 +84,9 @@ def _exit_pillar() -> Layout:
             (side - corner_cut, 0),
         ]
     )
-    pillar_side = 60
-    gap_to_door = 100
-    off_centre = 40
+    pillar_side = 0.6
+    gap_to_door = 1
+    off_centre = 0.4
     pillar_x = side / 2 - pillar_side / 2 + off_centre
     pillar_y = side - gap_to_door - pillar_side
     pillar = convex_polygon(
@@ -101,9 +101,9 @@ def _exit_pillar() -> Layout:
 
 
 def _two_doors() -> Layout:
-    width = 1400
-    height = 400
-    door_width = 200
+    width = 14
+    height = 4
+    door_width = 2
     room = convex_polygon(
         [
             (0, 0),
@@ -120,10 +120,10 @@ def _two_doors() -> Layout:
 
 
 def _funnel() -> Layout:
-    wide_width = 1000
-    narrow_width = 400
-    length = 700
-    door_width = 200
+    wide_width = 10
+    narrow_width = 4
+    length = 7
+    door_width = 2
     centre = wide_width / 2
     room = convex_polygon(
         [
@@ -139,12 +139,12 @@ def _funnel() -> Layout:
 
 
 def _stairwell() -> Layout:
-    width = 1200
-    height = 700
+    width = 12
+    height = 7
     room = convex_polygon([(0, 0), (0, height), (width, height), (width, 0)])
-    stairwell_width = 300
-    stairwell_height = 240
-    door_width = 120
+    stairwell_width = 3
+    stairwell_height = 2.4
+    door_width = 1.2
     stairwell_x = width / 2 - stairwell_width / 2
     stairwell_y = height / 2 - stairwell_height / 2
     door_y = stairwell_y + stairwell_height
@@ -162,12 +162,12 @@ def _stairwell() -> Layout:
 
 
 def _triangle_stairwell() -> Layout:
-    width = 1200
-    height = 700
+    width = 12
+    height = 7
     room = convex_polygon([(0, 0), (0, height), (width, height), (width, 0)])
-    base = 300
-    depth = 240
-    door_width = 120
+    base = 3
+    depth = 2.4
+    door_width = 1.2
     apex_y = height / 2 - depth / 2
     door_y = apex_y + depth
     stairwell = convex_polygon(

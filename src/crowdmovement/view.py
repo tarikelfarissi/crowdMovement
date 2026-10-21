@@ -8,7 +8,7 @@ from crowdmovement.geometry import Vec
 class View:
     """Where the room lands on a surface."""
 
-    scale: float  # px per cm
+    scale: float  # px per m
     left: float  # top-left corner of the room on the surface (px)
     top: float
 

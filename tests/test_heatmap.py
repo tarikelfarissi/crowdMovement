@@ -5,14 +5,14 @@ import pytest
 from crowdmovement.heatmap import Heatmap, cell_size
 from crowdmovement.simulation import Simulation
 
-WIDTH, HEIGHT = 300, 200
+WIDTH, HEIGHT = 3, 2
 FORCE = (3, 4)
 
 
 def test_sums_contact_forces_over_time_in_their_cell() -> None:
     heatmap = Heatmap.empty(WIDTH, HEIGHT)
     heatmap.record((0, 0), FORCE, Simulation.DT)
-    heatmap.record((cell_size - 0.1, cell_size - 0.1), FORCE, Simulation.DT)
+    heatmap.record((cell_size - 0.001, cell_size - 0.001), FORCE, Simulation.DT)
     heatmap.record((cell_size, 2 * cell_size), FORCE, Simulation.DT)
     forces = sorted(force for column in heatmap.cells for force in column if force)
     assert forces == pytest.approx([5 * Simulation.DT, 10 * Simulation.DT])
@@ -43,16 +43,16 @@ def test_a_point_on_the_far_edge_lands_in_the_last_cell() -> None:
 
 
 def test_a_point_past_the_far_edge_lands_in_the_last_cell() -> None:
-    assert recorded_cells((WIDTH + 50, HEIGHT + 50)) == [last_cell()]
+    assert recorded_cells((WIDTH + 0.5, HEIGHT + 0.5)) == [last_cell()]
 
 
 def test_a_point_before_the_origin_lands_in_the_first_cell() -> None:
-    assert recorded_cells((-30, -30)) == [(0, 0)]
+    assert recorded_cells((-0.3, -0.3)) == [(0, 0)]
 
 
 def test_covers_the_room_from_corner_to_corner() -> None:
     heatmap = Heatmap.empty(WIDTH, HEIGHT)
     heatmap.record((0, 0), FORCE, Simulation.DT)
-    heatmap.record((WIDTH - 0.1, HEIGHT - 0.1), FORCE, Simulation.DT)
+    heatmap.record((WIDTH - 0.001, HEIGHT - 0.001), FORCE, Simulation.DT)
     assert heatmap.cells[0][0] > 0
     assert heatmap.cells[-1][-1] > 0

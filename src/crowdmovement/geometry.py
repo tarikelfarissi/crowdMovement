@@ -6,7 +6,7 @@ from typing import Self
 type Vec = tuple[float, float]
 type Segment = tuple[Vec, Vec]
 
-TOLERANCE = 1e-9  # cm
+TOLERANCE = 1e-9  # m
 
 
 @dataclass(frozen=True)

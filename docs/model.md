@@ -1,7 +1,7 @@
 # Model
 
 Each person is a disc moved by two forces.
-Units are cm, kg and s.
+Units are SI: m, kg and s.
 
 ## Forces
 
@@ -23,7 +23,7 @@ Units are cm, kg and s.
 
 ## Choices
 
-- Radius 25 cm ± 10 %, mass grows with size (57–85 kg). [4] also varies the mass.
+- Radius 0.25 m ± 10 %, mass grows with size (57–85 kg). [4] also varies the mass.
 - $c$ gives a bounce of 0.3 between two average people. [4] measured 0.1 to 0.5.
 - Two people squeeze in series, so a wall, where only the person deforms, pushes with $2k$ and $2c$.
   Walls then bounce at 0.3 too. [1] and [3] use the same constants for both.

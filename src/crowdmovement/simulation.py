@@ -20,7 +20,7 @@ def check_fits(layout: Layout, crowd_size: int) -> None:
     available = DISC_PACKING_LIMIT * floor
     if needed > available:
         raise ValueError(
-            f"{crowd_size} people need {needed:,.0f} cm², the room fits {available:,.0f} cm² at most"
+            f"{crowd_size} people need {needed:.1f} m², the room fits {available:.1f} m² at most"
         )
 
 

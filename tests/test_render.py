@@ -48,14 +48,14 @@ def test_the_walls_are_closed_except_at_the_exit() -> None:
 
 
 def test_draws_the_walls_of_the_simulation_room() -> None:
-    hall = Layout.of(convex_polygon([(0, 0), (0, 300), (400, 300), (400, 0)]), [])
+    hall = Layout.of(convex_polygon([(0, 0), (0, 3), (4, 3), (4, 0)]), [])
     surface = frame(Simulation(hall, [], Heatmap.empty(hall.width, hall.height)))
-    assert pixel(surface, (200, 0), hall) == render.black
-    assert pixel(surface, (400, 150), hall) == render.black
+    assert pixel(surface, (2, 0), hall) == render.black
+    assert pixel(surface, (4, 1.5), hall) == render.black
 
 
 def test_draws_a_person_at_their_position_and_size() -> None:
-    person = Person((500, 300))
+    person = Person((5, 3))
     surface = frame(simulation_of([person]))
 
     x, y = person.position
@@ -64,7 +64,7 @@ def test_draws_a_person_at_their_position_and_size() -> None:
     assert pixel(surface, (x + 1.5 * person.radius, y)) == render.white
 
 
-HOTTEST, WEAKER, EMPTY = (162, 112), (312, 112), (237, 112)
+HOTTEST, WEAKER, EMPTY = (1.62, 1.12), (3.12, 1.12), (2.37, 1.12)
 
 
 def two_hot_cells() -> Heatmap:
@@ -90,16 +90,17 @@ def test_an_empty_cell_leaves_the_room_white() -> None:
 
 
 def test_the_heatmap_stays_inside_the_room() -> None:
-    # The last row overhangs the bottom wall: the room height isn't a whole number of cells
-    heatmap = empty_heatmap()
-    heatmap.record((300, LAYOUT.height - 2), (100.0, 0.0), Simulation.DT)
-    surface = frame(Simulation(LAYOUT, [], heatmap))
-    assert pixel(surface, (305, LAYOUT.height - 5)) == Color(255, 0, 0)
-    assert pixel(surface, (305, LAYOUT.height + 10)) == render.white
+    # The last row overhangs the bottom wall: the hall height isn't a whole number of cells
+    hall = Layout.of(convex_polygon([(0, 0), (0, 3.1), (4, 3.1), (4, 0)]), [])
+    heatmap = Heatmap.empty(hall.width, hall.height)
+    heatmap.record((3, hall.height - 0.02), (100.0, 0.0), Simulation.DT)
+    surface = frame(Simulation(hall, [], heatmap))
+    assert pixel(surface, (3.05, hall.height - 0.05), hall) == Color(255, 0, 0)
+    assert pixel(surface, (3.05, hall.height + 0.1), hall) == render.white
 
 
 def test_the_heatmap_is_hidden_while_anyone_is_inside() -> None:
-    surface = frame(Simulation(LAYOUT, [Person((700, 400))], two_hot_cells()))
+    surface = frame(Simulation(LAYOUT, [Person((7, 4))], two_hot_cells()))
     assert pixel(surface, HOTTEST) == render.white
 
 
