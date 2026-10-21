@@ -62,16 +62,20 @@ def draw_people(surface: pygame.Surface, view: View, people: list[Person]) -> No
 
 def draw_heatmap(surface: pygame.Surface, view: View, heatmap: Heatmap, layout: Layout) -> None:
     """Paint every cell with heat, leaving the others untouched."""
+    cell_pixels = cell_size * view.scale
+    size = (round(heatmap.columns * cell_pixels), round(heatmap.rows * cell_pixels))
+    # The last column and row overhang the room: the grid is rounded up to whole cells
+    room_area = (0, 0, round(layout.width * view.scale), round(layout.height * view.scale))
+    scaled = pygame.transform.scale(_heat_grid(heatmap), size)
+    surface.blit(scaled, view.to_pixels((0, 0)), area=room_area)
+
+
+def _heat_grid(heatmap: Heatmap) -> pygame.Surface:
+    """One pixel per cell, transparent where no force was recorded."""
+    grid = pygame.Surface((heatmap.columns, heatmap.rows), pygame.SRCALPHA)
     hottest = heatmap.hottest
-    if hottest == 0:
-        return
-    columns, rows = heatmap.columns, heatmap.rows
-    cells = pygame.Surface((columns, rows), pygame.SRCALPHA)
     for column, forces in enumerate(heatmap.cells):
         for row, force in enumerate(forces):
             if force > 0:
-                cells.set_at((column, row), _blend(white, red, sqrt(force / hottest)))
-    cell_pixels = cell_size * view.scale
-    size = (round(columns * cell_pixels), round(rows * cell_pixels))
-    room = (0, 0, round(layout.width * view.scale), round(layout.height * view.scale))
-    surface.blit(pygame.transform.scale(cells, size), view.to_pixels((0, 0)), area=room)
+                grid.set_at((column, row), _blend(white, red, sqrt(force / hottest)))
+    return grid
