@@ -1,5 +1,6 @@
 from dataclasses import dataclass, field
 from math import pi, sqrt
+from random import Random
 from typing import ClassVar, Self
 
 from crowdmovement.contact import along_wall, overlaps, push_off_walls, push_people
@@ -37,11 +38,11 @@ class Simulation:
     deadline: float = field(init=False)  # s
 
     @classmethod
-    def start(cls, layout: Layout, crowd_size: int) -> Self:
+    def start(cls, layout: Layout, crowd_size: int, rng: Random) -> Self:
         """Spawn the crowd with the doors closed, then open them."""
         check_fits(layout, crowd_size)
         filling = cls(closed(layout), [], Heatmap.empty(layout.width, layout.height))
-        filling._fill(crowd_size)
+        filling._fill(crowd_size, rng)
         for person in filling.people:
             person.stress = 0.0
         return cls(layout, filling.people, Heatmap.empty(layout.width, layout.height))
@@ -57,10 +58,10 @@ class Simulation:
         """Everyone has left, or nobody left before the deadline."""
         return not self.people or self.steps * self.DT >= self.deadline
 
-    def _fill(self, crowd_size: int) -> None:
+    def _fill(self, crowd_size: int, rng: Random) -> None:
         """Spawn people one by one, each pushing the others aside."""
         while len(self.people) < crowd_size:
-            newcomer = Person.random(self.layout.width, self.layout.height)
+            newcomer = Person.random(self.layout.width, self.layout.height, rng)
             if any(overlaps(newcomer, polygon) for polygon in self.layout.polygons):
                 continue
             self.people.append(newcomer)

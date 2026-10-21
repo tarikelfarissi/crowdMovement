@@ -1,6 +1,6 @@
 """Every preset holds a full crowd and lets people out; a crowd may jam at a door."""
 
-import random
+from random import Random
 
 import pytest
 
@@ -22,8 +22,7 @@ NAMES = [
 
 @pytest.mark.parametrize("name", NAMES)
 def test_the_whole_crowd_fits_and_people_get_out(name: str) -> None:
-    random.seed(0)
-    simulation = Simulation.start(PRESETS[name], CROWD_SIZE)
+    simulation = Simulation.start(PRESETS[name], CROWD_SIZE, Random(0))
     assert len(simulation.people) == CROWD_SIZE
     while not simulation.is_over:
         simulation.step()

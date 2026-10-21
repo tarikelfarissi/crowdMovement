@@ -1,5 +1,7 @@
 """A person over one step: pushed by forces, heading for the exit, moving on."""
 
+from random import Random
+
 import pytest
 
 from crowdmovement.geometry import add, norm, scale
@@ -82,10 +84,11 @@ def test_stress_saturates_at_one() -> None:
 
 
 def test_a_random_person_starts_at_rest() -> None:
-    assert Person.random(100, 100).velocity == (0.0, 0.0)
+    assert Person.random(100, 100, Random(0)).velocity == (0.0, 0.0)
 
 
 def test_random_people_want_different_speeds_within_the_spread() -> None:
-    speeds = {Person.random(100, 100).desired_speed for _ in range(100)}
+    rng = Random(0)
+    speeds = {Person.random(100, 100, rng).desired_speed for _ in range(100)}
     assert len(speeds) > 1
     assert all(abs(speed - Person.SPEED_MEAN) <= Person.SPEED_SPREAD for speed in speeds)

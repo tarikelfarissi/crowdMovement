@@ -1,4 +1,5 @@
 from argparse import ArgumentParser, Namespace
+from random import Random
 
 import pygame
 
@@ -30,7 +31,7 @@ def parse_args(argv: list[str] | None = None) -> Namespace:
 
 def main() -> None:
     args = parse_args()
-    simulation = Simulation.start(PRESETS[args.layout], args.crowd_size)
+    simulation = Simulation.start(PRESETS[args.layout], args.crowd_size, Random())
     pygame.init()
     window = pygame.display.set_mode((0, 0), pygame.RESIZABLE)
     pygame.display.set_caption("crowdMovement")

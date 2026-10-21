@@ -1,5 +1,5 @@
-import random as rd
 from dataclasses import dataclass, field
+from random import Random
 from typing import ClassVar, Self
 
 from crowdmovement.geometry import Vec, add, norm, scale, sub
@@ -29,14 +29,15 @@ class Person:
         self.mass = ((self.radius / self.RADIUS_MEAN) ** 2) * self.MASS_MEAN
 
     @classmethod
-    def random(cls, width: float, height: float) -> Self:
+    def random(cls, width: float, height: float, rng: Random) -> Self:
         """A person at rest somewhere in a width by height space, with a random radius and speed."""
-        radius = _uniform(cls.RADIUS_MEAN, cls.RADIUS_SPREAD)
+        radius = _uniform(rng, cls.RADIUS_MEAN, cls.RADIUS_SPREAD)
         position = (
-            rd.random() * (width - 2 * radius) + radius,
-            rd.random() * (height - 2 * radius) + radius,
+            rng.random() * (width - 2 * radius) + radius,
+            rng.random() * (height - 2 * radius) + radius,
         )
-        return cls(position, radius, desired_speed=_uniform(cls.SPEED_MEAN, cls.SPEED_SPREAD))
+        speed = _uniform(rng, cls.SPEED_MEAN, cls.SPEED_SPREAD)
+        return cls(position, radius, desired_speed=speed)
 
     def _add_force(self, force: Vec) -> None:
         self.force = add(self.force, force)
@@ -60,5 +61,5 @@ class Person:
         self.stress = max(0, min(self.stress - self.STRESS_DECAY * dt, 1))
 
 
-def _uniform(mean: float, spread: float) -> float:
-    return mean + (2 * rd.random() - 1) * spread
+def _uniform(rng: Random, mean: float, spread: float) -> float:
+    return mean + (2 * rng.random() - 1) * spread

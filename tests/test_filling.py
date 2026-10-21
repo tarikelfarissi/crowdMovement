@@ -1,6 +1,6 @@
 """The crowd spawns one by one, pushing its way in; checked with independent geometry."""
 
-import random
+from random import Random
 
 import pytest
 
@@ -21,8 +21,7 @@ OCTAGON = Layout.of(
 
 
 def started(seed: int, layout: Layout = LAYOUT) -> Simulation:
-    random.seed(seed)
-    return Simulation.start(layout, CROWD_SIZE)
+    return Simulation.start(layout, CROWD_SIZE, Random(seed))
 
 
 def square(side: float) -> Layout:
@@ -60,13 +59,12 @@ def test_nobody_stands_in_an_obstacle(seed: int) -> None:
 
 
 def test_a_crowd_too_dense_to_drop_in_still_pushes_its_way_in() -> None:
-    random.seed(0)
-    assert len(Simulation.start(square(300), 30).people) == 30
+    assert len(Simulation.start(square(300), 30, Random(0)).people) == 30
 
 
 def test_a_crowd_larger_than_the_room_is_refused() -> None:
     with pytest.raises(ValueError, match="3 people"):
-        Simulation.start(square(60), 3)
+        Simulation.start(square(60), 3, Random(0))
 
 
 def test_filling_leaves_no_stress_and_no_heat() -> None:
