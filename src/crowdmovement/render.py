@@ -65,10 +65,10 @@ def draw_people(surface: pygame.Surface, view: View, people: list[Person]) -> No
 
 def draw_heatmap(surface: pygame.Surface, view: View, heatmap: Heatmap, layout: Layout) -> None:
     """Paint every cell with heat, leaving the others untouched."""
-    hottest = max(map(max, heatmap.cells))
+    hottest = heatmap.hottest
     if hottest == 0:
         return
-    columns, rows = len(heatmap.cells), len(heatmap.cells[0])
+    columns, rows = heatmap.columns, heatmap.rows
     cells = pygame.Surface((columns, rows), pygame.SRCALPHA)
     for column, forces in enumerate(heatmap.cells):
         for row, force in enumerate(forces):
