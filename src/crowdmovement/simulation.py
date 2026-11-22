@@ -1,4 +1,4 @@
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from math import pi, sqrt
 from random import Random
 from typing import ClassVar, Self
@@ -35,7 +35,7 @@ class Simulation:
     heatmap: Heatmap
     steps: int = 0
     stall_time: float = 10  # s
-    deadline: float = field(init=False)  # s
+    last_exit: float = 0.0  # s
 
     @classmethod
     def start(cls, layout: Layout, crowd_size: int, rng: Random) -> Self:
@@ -47,16 +47,25 @@ class Simulation:
             person.stress = 0.0
         return cls(layout, filling.people, Heatmap.empty(layout.width, layout.height))
 
-    def __post_init__(self) -> None:
-        """Leave the slowest time to walk along two walls to a door, then the usual stall time."""
+    @property
+    def elapsed(self) -> float:
+        return self.steps * self.DT
+
+    @property
+    def deadline(self) -> float:
+        """The stall time after the last exit, or after the slowest walk along two walls to a door."""
         slowest = Person.SPEED_MEAN - Person.SPEED_SPREAD
         walk = (self.layout.width + self.layout.height) / slowest
-        self.deadline = walk + self.stall_time
+        return max(walk, self.last_exit) + self.stall_time
 
     @property
     def is_over(self) -> bool:
         """Everyone has left, or nobody left before the deadline."""
-        return not self.people or self.steps * self.DT >= self.deadline
+        return not self.people or self.elapsed >= self.deadline
+
+    def run(self) -> None:
+        while not self.is_over:
+            self.step()
 
     def _fill(self, crowd_size: int, rng: Random) -> None:
         """Spawn people one by one, each pushing the others aside."""
@@ -87,5 +96,5 @@ class Simulation:
         inside = [person for person in self.people if not has_left(person, self.layout)]
         self.steps += 1
         if len(inside) < len(self.people):
-            self.deadline = self.steps * self.DT + self.stall_time
+            self.last_exit = self.elapsed
         self.people = inside

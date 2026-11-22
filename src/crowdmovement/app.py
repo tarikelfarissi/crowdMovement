@@ -54,6 +54,16 @@ def parse_args(argv: list[str] | None = None) -> Namespace:
     return args
 
 
+def outcome(simulation: Simulation) -> str:
+    """How the run ended, or where it stands if it was stopped before its end."""
+    inside = len(simulation.people)
+    if not inside:
+        return f"evacuated in {simulation.last_exit:g} s"
+    if simulation.is_over:
+        return f"stalled with {inside} still inside, none left since {simulation.last_exit:g} s"
+    return f"stopped at {simulation.elapsed:g} s with {inside} still inside"
+
+
 def main() -> int:
     args = parse_args()
     seed = Random().getrandbits(32) if args.seed is None else args.seed
@@ -70,11 +80,7 @@ def main() -> int:
             simulation.step()
         pygame.display.update()
         clock.tick(fps)
-    elapsed = simulation.steps * Simulation.DT
-    if simulation.people:
-        print(f"{len(simulation.people)} people still inside after {elapsed:g} s")
-    else:
-        print(f"Evacuation time: {elapsed:g} s")
+    print(f"Result: {outcome(simulation)}")
     pygame.quit()
     return 1 if simulation.people else 0
 
