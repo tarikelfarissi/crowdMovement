@@ -3,7 +3,7 @@ from math import pi, sqrt
 from random import Random
 from typing import ClassVar, Self
 
-from crowdmovement.contact import along_wall, overlaps, push_off_walls, push_people
+from crowdmovement.contact import along_wall, is_inside, overlaps, push_off_walls, push_people
 from crowdmovement.exits import exit_direction, exit_target, has_left
 from crowdmovement.geometry import area
 from crowdmovement.heatmap import Heatmap
@@ -71,7 +71,8 @@ class Simulation:
         """Spawn people one by one, each pushing the others aside."""
         while len(self.people) < crowd_size:
             newcomer = Person.random(self.layout.width, self.layout.height, rng)
-            if any(overlaps(newcomer, polygon) for polygon in self.layout.polygons):
+            blocked = any(overlaps(newcomer, obstacle) for obstacle in self.layout.obstacles)
+            if blocked or not is_inside(newcomer, self.layout.room):
                 continue
             self.people.append(newcomer)
             self._settle(self.SPAWN_INTERVAL)

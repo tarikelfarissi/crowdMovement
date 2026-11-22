@@ -7,6 +7,7 @@ from crowdmovement.contact import (
     WALL_STIFFNESS,
     along_wall,
     force_between,
+    overlaps,
     push_off_walls,
     push_people,
 )
@@ -192,11 +193,17 @@ def test_returns_the_wall_it_pushes_off() -> None:
     assert (wall.start, wall.end) == ((0, 0), (0, LAYOUT.height))
 
 
+TRIANGLE = convex_polygon([(6, 2.3), (7.5, 4.7), (6.6, 4.7), (5.4, 4.7), (4.5, 4.7)])
+
+
 def test_at_a_sharp_corner_the_body_leans_on_the_side_it_faces() -> None:
-    triangle = convex_polygon([(6, 2.3), (7.5, 4.7), (6.6, 4.7), (5.4, 4.7), (4.5, 4.7)])
-    wall = push_off_walls(Person((4.3, 4.65)), [triangle], Simulation.DT, ignore)
+    wall = push_off_walls(Person((4.3, 4.65)), [TRIANGLE], Simulation.DT, ignore)
     assert wall is not None
     assert (wall.start, wall.end) == ((4.5, 4.7), (6, 2.3))
+
+
+def test_a_body_a_metre_off_a_sharp_corner_is_clear_of_the_obstacle() -> None:
+    assert not overlaps(Person((3.5, 4.2)), TRIANGLE)
 
 
 WALL = Edge.between((0, 0), (10, 0))
