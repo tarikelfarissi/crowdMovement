@@ -1,5 +1,7 @@
 """People leave as they cross a door; their contacts heat the heatmap."""
 
+import pytest
+
 from crowdmovement.geometry import convex_polygon
 from crowdmovement.heatmap import Heatmap
 from crowdmovement.layout import Layout
@@ -34,6 +36,15 @@ def test_a_run_where_nobody_leaves_ends_with_them_inside() -> None:
     simulation = run_until_over(simulation_of([Person((5, 3))], CLOSED))
     assert len(simulation.people) == 1
     assert simulation.steps * Simulation.DT > simulation.stall_time
+
+
+def test_a_lone_walker_leaves_after_the_walk_and_the_time_to_get_going() -> None:
+    room = PRESETS["empty-room"]
+    start_y = 2
+    simulation = simulation_of([Person((room.width / 2, start_y))], room)
+    simulation.run()
+    walk = (room.height - start_y) / Person.SPEED_MEAN
+    assert simulation.last_exit == pytest.approx(walk + Person.RELAXATION_TIME, abs=0.05)
 
 
 def test_a_body_against_a_wall_heats_the_heatmap() -> None:

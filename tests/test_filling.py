@@ -1,5 +1,7 @@
 """The crowd spawns one by one, pushing its way in; checked with independent geometry."""
 
+from itertools import combinations
+from math import dist
 from random import Random
 
 import pytest
@@ -63,6 +65,14 @@ def test_a_crowd_too_dense_to_drop_in_still_pushes_its_way_in() -> None:
 def test_a_crowd_larger_than_the_room_is_refused() -> None:
     with pytest.raises(ValueError, match="3 people"):
         Simulation.start(square(0.6), 3, Random(0))
+
+
+def test_filling_leaves_nobody_pressed_into_another() -> None:
+    people = started(0).people
+    deepest = max(
+        a.radius + b.radius - dist(a.position, b.position) for a, b in combinations(people, 2)
+    )
+    assert deepest < 0.01  # m
 
 
 def test_filling_leaves_no_stress_and_no_heat() -> None:
