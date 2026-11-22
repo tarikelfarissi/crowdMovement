@@ -13,7 +13,7 @@ This project reworks and optimizes an old computer science school project.
 - Measures total evacuation time.
 - Sums the contact forces people feel over time, from each other and from walls,
   into a heatmap that locates dangerous congestion zones.
-- Renders the simulation live with pygame, then shows the heatmap once everyone has left.
+- Renders the simulation live with pygame, then shows the heatmap once the run is over.
 
 The forces, their values and their sources are in [docs/model.md](docs/model.md).
 
@@ -26,10 +26,6 @@ The forces, their values and their sources are in [docs/model.md](docs/model.md)
 
 ## References
 
-- Separating Axis Theorem, video: https://www.youtube.com/watch?v=Ap5eBYKlGDo.
-  Idea of the wall contact rule behind our model: a disc and a convex polygon
-  are apart iff their projections do not overlap on one of the polygon's edge normals
-  or on the axis from the disc center to the nearest vertex.
 - Christer Ericson, *Real-Time Collision Detection*, Morgan Kaufmann, 2005,
   chapter 5 "Basic Primitive Tests": closest-point computations (5.1).
 
@@ -53,6 +49,9 @@ uv run crowdmovement --seed 42                # replay the crowd of a seed
 uv run crowdmovement funnel --runs 20         # 20 seeds without a window, then a summary
 uv run crowdmovement --help                   # every option
 ```
+
+A run is over once everyone has left, or stalled once nobody has left for 10 s.
+The command exits with 0 when everyone got out, with 1 otherwise.
 
 Layouts:
 

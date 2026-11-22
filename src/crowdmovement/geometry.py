@@ -117,7 +117,8 @@ def convex_polygon(vertices: list[Vec]) -> Polygon:
     """Build a polygon from its vertices, listed with the people on the right of each edge.
 
     A room is listed clockwise and an obstacle counter-clockwise, so every normal points
-    toward the people. Two consecutive aligned vertices mark a door: the edge between them
+    toward the people. Right and clockwise are meant with y pointing up; the window draws
+    y pointing down. Two consecutive aligned vertices mark a door: the edge between them
     is left open. Raises ValueError for a concave or flat ring, a zero-length edge, or an
     aligned vertex that does not belong to a door.
     """
