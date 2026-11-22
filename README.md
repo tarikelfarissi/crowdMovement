@@ -50,6 +50,7 @@ uv sync                                           # create .venv and install loc
 uv run crowdmovement                          # 100 people around a central obstacle
 uv run crowdmovement funnel --crowd-size 200  # another layout, another crowd
 uv run crowdmovement --seed 42                # replay the crowd of a seed
+uv run crowdmovement funnel --runs 20         # 20 seeds without a window, then a summary
 uv run crowdmovement --help                   # every option
 ```
 

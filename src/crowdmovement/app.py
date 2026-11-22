@@ -1,8 +1,10 @@
 from argparse import ArgumentParser, ArgumentTypeError, Namespace
 from random import Random
+from statistics import mean, stdev
 
 import pygame
 
+from crowdmovement.layout import Layout
 from crowdmovement.presets import PRESETS
 from crowdmovement.render import draw_frame
 from crowdmovement.simulation import Simulation, check_fits
@@ -23,7 +25,7 @@ def non_negative_int(text: str) -> int:
 
 
 def parse_args(argv: list[str] | None = None) -> Namespace:
-    """The layout, crowd size and seed asked on the command line."""
+    """The layout, crowd size, seed and number of runs asked on the command line."""
     parser = ArgumentParser(prog="crowdmovement", description="Watch a crowd evacuate a room.")
     parser.add_argument(
         "layout",
@@ -46,6 +48,12 @@ def parse_args(argv: list[str] | None = None) -> Namespace:
         metavar="N",
         help="seed of the random crowd (default: drawn at random and printed)",
     )
+    parser.add_argument(
+        "--runs",
+        type=positive_int,
+        metavar="N",
+        help="run N seeds without a window, counting up from the seed, and print their results",
+    )
     args = parser.parse_args(argv)
     try:
         check_fits(PRESETS[args.layout], args.crowd_size)
@@ -64,11 +72,10 @@ def outcome(simulation: Simulation) -> str:
     return f"stopped at {simulation.elapsed:g} s with {inside} still inside"
 
 
-def main() -> int:
-    args = parse_args()
-    seed = Random().getrandbits(32) if args.seed is None else args.seed
+def watch(layout: Layout, crowd_size: int, seed: int) -> int:
+    """Show one run in a window; 0 once everyone has left, else 1."""
     print(f"Seed: {seed}")
-    simulation = Simulation.start(PRESETS[args.layout], args.crowd_size, Random(seed))
+    simulation = Simulation.start(layout, crowd_size, Random(seed))
     pygame.init()
     window = pygame.display.set_mode((0, 0), pygame.RESIZABLE)
     pygame.display.set_caption("crowdMovement")
@@ -83,6 +90,30 @@ def main() -> int:
     print(f"Result: {outcome(simulation)}")
     pygame.quit()
     return 1 if simulation.people else 0
+
+
+def run_seeds(layout: Layout, crowd_size: int, seeds: range) -> int:
+    """Run each seed without a window, printing its result; 0 if all were evacuated, else 1."""
+    times = []
+    for seed in seeds:
+        simulation = Simulation.start(layout, crowd_size, Random(seed))
+        simulation.run()
+        print(f"Seed {seed}: {outcome(simulation)}")
+        if not simulation.people:
+            times.append(simulation.last_exit)
+    print(f"Evacuated: {len(times)} of {len(seeds)} runs")
+    if len(times) > 1:
+        print(f"Evacuation time: {mean(times):.2f} ± {stdev(times):.2f} s")
+    return 0 if len(times) == len(seeds) else 1
+
+
+def main() -> int:
+    args = parse_args()
+    layout = PRESETS[args.layout]
+    seed = Random().getrandbits(32) if args.seed is None else args.seed
+    if args.runs is None:
+        return watch(layout, args.crowd_size, seed)
+    return run_seeds(layout, args.crowd_size, range(seed, seed + args.runs))
 
 
 if __name__ == "__main__":
