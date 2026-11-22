@@ -3,7 +3,15 @@
 from dataclasses import dataclass
 from typing import Self
 
-from crowdmovement.geometry import Edge, Polygon, bounding_box, scale, sub, translate
+from crowdmovement.geometry import (
+    Edge,
+    Polygon,
+    bounding_box,
+    scale,
+    signed_area,
+    sub,
+    translate,
+)
 
 
 @dataclass(frozen=True)
@@ -19,7 +27,14 @@ class Layout:
 
     @classmethod
     def of(cls, room: Polygon, obstacles: list[Polygon]) -> Self:
-        """Move the room and its obstacles, drawn anywhere, to the origin."""
+        """Move the room and its obstacles, drawn anywhere, to the origin.
+
+        Raises ValueError unless the room is listed clockwise and the obstacles counter-clockwise.
+        """
+        if signed_area(room) > 0:
+            raise ValueError("Room must be listed clockwise")
+        if any(signed_area(obstacle) < 0 for obstacle in obstacles):
+            raise ValueError("Obstacles must be listed counter-clockwise")
         min_corner, max_corner = bounding_box([room, *obstacles])
         shift = scale(-1, min_corner)
         shifted_room = translate(room, shift)

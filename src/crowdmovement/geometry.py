@@ -171,10 +171,15 @@ def translate(polygon: Polygon, offset: Vec) -> Polygon:
     )
 
 
+def signed_area(polygon: Polygon) -> float:
+    """Area of the ring, positive when it is listed counter-clockwise."""
+    edges = [*polygon.walls, *polygon.doors]
+    return sum(cross(edge.start, edge.end) for edge in edges) / 2
+
+
 def area(polygon: Polygon) -> float:
     """Area of the ring, whatever its orientation."""
-    edges = [*polygon.walls, *polygon.doors]
-    return abs(sum(cross(edge.start, edge.end) for edge in edges)) / 2
+    return abs(signed_area(polygon))
 
 
 def is_point_in_polygon(pt: Vec, polygon: Polygon) -> bool:
