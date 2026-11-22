@@ -54,7 +54,7 @@ def parse_args(argv: list[str] | None = None) -> Namespace:
     return args
 
 
-def main() -> None:
+def main() -> int:
     args = parse_args()
     seed = Random().getrandbits(32) if args.seed is None else args.seed
     print(f"Seed: {seed}")
@@ -76,7 +76,8 @@ def main() -> None:
     else:
         print(f"Evacuation time: {elapsed:g} s")
     pygame.quit()
+    return 1 if simulation.people else 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())
