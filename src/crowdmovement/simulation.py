@@ -29,6 +29,7 @@ class Simulation:
     DT: ClassVar[float] = 0.01  # s
     SPAWN_INTERVAL: ClassVar[float] = 0.1  # s
     SETTLE_TIME: ClassVar[float] = 1  # s
+    MAX_SPAWN_DRAWS: ClassVar[int] = 1000
 
     layout: Layout
     people: list[Person]
@@ -70,13 +71,18 @@ class Simulation:
     def _fill(self, crowd_size: int, rng: Random) -> None:
         """Spawn people one by one, each pushing the others aside."""
         while len(self.people) < crowd_size:
-            newcomer = Person.random(self.layout.width, self.layout.height, rng)
-            blocked = any(overlaps(newcomer, obstacle) for obstacle in self.layout.obstacles)
-            if blocked or not is_inside(newcomer, self.layout.room):
-                continue
-            self.people.append(newcomer)
+            self.people.append(self._newcomer(rng))
             self._settle(self.SPAWN_INTERVAL)
         self._settle(self.SETTLE_TIME)
+
+    def _newcomer(self, rng: Random) -> Person:
+        """A random person standing clear of the walls and obstacles."""
+        for _ in range(self.MAX_SPAWN_DRAWS):
+            newcomer = Person.random(self.layout.width, self.layout.height, rng)
+            blocked = any(overlaps(newcomer, obstacle) for obstacle in self.layout.obstacles)
+            if is_inside(newcomer, self.layout.room) and not blocked:
+                return newcomer
+        raise ValueError(f"No free spot for a body in {self.MAX_SPAWN_DRAWS} draws")
 
     def _settle(self, duration: float) -> None:
         for _ in range(round(duration / self.DT)):
