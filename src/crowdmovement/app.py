@@ -1,4 +1,6 @@
 from argparse import ArgumentParser, ArgumentTypeError, Namespace
+from concurrent.futures import ProcessPoolExecutor
+from functools import partial
 from random import Random
 from statistics import mean, stdev
 
@@ -92,15 +94,25 @@ def watch(layout: Layout, crowd_size: int, seed: int) -> int:
     return 1 if simulation.people else 0
 
 
+def evacuate(layout: Layout, crowd_size: int, seed: int) -> Simulation:
+    """The finished run of a seed."""
+    simulation = Simulation.start(layout, crowd_size, Random(seed))
+    simulation.run()
+    return simulation
+
+
 def run_seeds(layout: Layout, crowd_size: int, seeds: range) -> int:
-    """Run each seed without a window, printing its result; 0 if all were evacuated, else 1."""
+    """Run the seeds without a window, one process per core, printing each result in seed order.
+
+    Returns 0 if every run was evacuated, else 1.
+    """
     times = []
-    for seed in seeds:
-        simulation = Simulation.start(layout, crowd_size, Random(seed))
-        simulation.run()
-        print(f"Seed {seed}: {outcome(simulation)}")
-        if not simulation.people:
-            times.append(simulation.last_exit)
+    with ProcessPoolExecutor() as pool:
+        runs = pool.map(partial(evacuate, layout, crowd_size), seeds)
+        for seed, simulation in zip(seeds, runs, strict=True):
+            print(f"Seed {seed}: {outcome(simulation)}")
+            if not simulation.people:
+                times.append(simulation.last_exit)
     print(f"Evacuated: {len(times)} of {len(seeds)} runs")
     if len(times) > 1:
         print(f"Evacuation time: {mean(times):.2f} ± {stdev(times):.2f} s")
