@@ -4,7 +4,7 @@ from typing import NamedTuple
 
 import pygame
 
-from crowdmovement.geometry import vertices
+from crowdmovement.geometry import Edge, Polygon, Vec, add, dot, scale, sub, vertices
 from crowdmovement.heatmap import Heatmap
 from crowdmovement.layout import Layout
 from crowdmovement.person import Person
@@ -26,7 +26,7 @@ GREY = Color(100, 100, 100)
 RED = Color(255, 0, 0)
 DARK_RED = Color(200, 0, 0)
 CLEAR = pygame.Color(0, 0, 0, 0)
-WALL_WIDTH = 3  # px
+WALL_THICKNESS = 0.1  # m
 OUTLINE_WIDTH = 2  # px
 TEXT_SIZE = 1 / 30  # of the surface height
 
@@ -67,11 +67,32 @@ def _font(size: int) -> pygame.font.Font:
 
 
 def draw_room(surface: pygame.Surface, view: View, layout: Layout) -> None:
+    """Every wall as a band behind it, away from the people, so a body pressed into it looks flush."""
     for polygon in layout.polygons:
-        for wall in polygon.walls:
-            pygame.draw.line(
-                surface, BLACK, view.to_pixels(wall.start), view.to_pixels(wall.end), WALL_WIDTH
-            )
+        for band in _wall_bands(polygon):
+            pygame.draw.polygon(surface, BLACK, [view.to_pixels(corner) for corner in band])
+
+
+def _wall_bands(polygon: Polygon) -> list[list[Vec]]:
+    """The corners of each wall thickened behind it, joined to the edges on either side."""
+    edges = [*polygon.walls, *polygon.doors]
+    ending_at = {edge.end: edge for edge in edges}
+    starting_at = {edge.start: edge for edge in edges}
+    return [
+        [
+            wall.start,
+            wall.end,
+            _behind(wall.end, wall, starting_at[wall.end]),
+            _behind(wall.start, ending_at[wall.start], wall),
+        ]
+        for wall in polygon.walls
+    ]
+
+
+def _behind(corner: Vec, before: Edge, after: Edge) -> Vec:
+    """Where the lines of both edges cross once moved WALL_THICKNESS away from the people."""
+    shift = WALL_THICKNESS / (1 + dot(before.normal, after.normal))
+    return sub(corner, scale(shift, add(before.normal, after.normal)))
 
 
 def draw_people(surface: pygame.Surface, view: View, people: list[Person]) -> None:

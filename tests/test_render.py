@@ -96,7 +96,7 @@ def test_the_heatmap_stays_inside_the_room() -> None:
     heatmap.record((3, hall.height - 0.02), (100.0, 0.0), Simulation.DT)
     surface = frame(Simulation(hall, [], heatmap))
     assert pixel(surface, (3.05, hall.height - 0.05), hall) == Color(255, 0, 0)
-    assert pixel(surface, (3.05, hall.height + 0.1), hall) == render.WHITE
+    assert pixel(surface, (3.05, hall.height + 2 * render.WALL_THICKNESS), hall) == render.WHITE
 
 
 def test_the_heatmap_is_hidden_while_anyone_is_inside() -> None:
