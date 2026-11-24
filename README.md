@@ -1,43 +1,21 @@
 # crowdMovement
 
-![Seeded evacuation run: 100 people leaving a room around a central obstacle](docs/social-preview.gif)
+![100 people leaving a room around a central obstacle, then the heatmap of where they were pressed](docs/run.gif)
 
-A force-based (Lagrangian) model of pedestrians evacuating a room, written in Python.
+A crowd evacuating a room, simulated in Python.
+Each person is a disc that walks to the nearest door and gets pushed by the people and walls it touches.
+The simulation measures how long the room takes to empty, and maps where people were pressed the hardest.
 
-This project reworks and optimizes an old computer science school project.
+It started as a computer science school project, reworked since.
 
-## What it does
+## Install
 
-- Simulates each person as a disc with its own mass and velocity, pulled toward the exit.
-- Models collisions with other people, walls and polygonal obstacles.
-- Measures total evacuation time.
-- Sums the contact forces people feel over time, from each other and from walls,
-  into a heatmap that locates dangerous congestion zones.
-- Renders the simulation live with pygame, then shows the heatmap once the run is over.
-
-The forces, their values and their sources are in [docs/model.md](docs/model.md).
-
-## Goals of the rework
-
-- Make the code readable: English names, type hints, a clear module structure.
-- Speed up the simulation, through optimization.
-- Make layouts and obstacles configurable, so setups can be compared.
-- Test with pytest.
-
-## References
-
-- Christer Ericson, *Real-Time Collision Detection*, Morgan Kaufmann, 2005,
-  chapter 5 "Basic Primitive Tests": closest-point computations (5.1).
-
-## Setup
-
-Requires [uv](https://docs.astral.sh/uv/). uv installs Python 3.12 itself if it's missing.
+Requires [uv](https://docs.astral.sh/uv/), which installs Python 3.12 if it's missing.
 
 ```bash
-curl -LsSf https://astral.sh/uv/install.sh | sh   # install uv
 git clone git@github.com:tarikelfarissi/crowdMovement.git
 cd crowdMovement
-uv sync                                           # create .venv and install locked deps
+uv sync
 ```
 
 ## Run
@@ -46,14 +24,39 @@ uv sync                                           # create .venv and install loc
 uv run crowdmovement                          # 100 people around a central obstacle
 uv run crowdmovement funnel --crowd-size 200  # another layout, another crowd
 uv run crowdmovement --seed 42                # replay the crowd of a seed
-uv run crowdmovement funnel --runs 20         # 20 seeds without a window, then a summary
 uv run crowdmovement --help                   # every option
 ```
 
+The window shows the run live.
+People turn from grey to red the longer and harder they are pressed.
+The line on top gives the seed, the time and how many people are still inside.
+
 A run is over once everyone has left, or stalled once nobody has left for 10 s.
+The window then shows the contact forces people felt, summed over the run:
+the redder a cell, the harder and longer people were pressed there.
+After a stall, whoever is still inside is outlined over it.
+
 The command exits with 0 when everyone got out, with 1 otherwise.
 
-Layouts:
+## Many runs
+
+A single run depends on where people start.
+`--runs` runs several seeds without a window, on every core, then sums them up:
+
+```console
+$ uv run crowdmovement funnel --runs 20 --seed 0
+Seed 0: evacuated in 12.4 s
+Seed 1: evacuated in 12.9 s
+...
+Seed 19: evacuated in 12.18 s
+Evacuated: 20 of 20 runs
+Evacuation time: 12.52 ± 0.38 s
+```
+
+The seeds count up from `--seed`, or from a random one.
+The time is the mean and standard deviation over the runs where everyone got out.
+
+## Layouts
 
 - `central-obstacle`: a wide room with a block between the crowd and the door.
 - `empty-room`: a square room with one door and nothing in the way.
@@ -64,7 +67,15 @@ Layouts:
 - `stairwell`: a closed floor whose only way out is a stairwell in the middle.
 - `triangle-stairwell`: the same floor with a triangular stairwell, its door on the wide side.
 
-## Checks
+## Model
+
+The forces, their values and their sources are in [docs/model.md](docs/model.md).
+
+Times are not calibrated on real crowds: compare layouts with each other, not with real evacuations.
+At a narrow door, people can form an arch pressed against both sides and block it for good.
+`bottleneck` stalls in about half its runs.
+
+## Development
 
 ```bash
 uv run pytest               # tests
@@ -73,8 +84,9 @@ uv run ruff check           # lint (add --fix for safe autofixes)
 uv run mypy                 # type check
 ```
 
-All at once:
+The closest-point computations follow Christer Ericson,
+*Real-Time Collision Detection*, Morgan Kaufmann, 2005, section 5.1.
 
-```bash
-uv run ruff format --check && uv run ruff check && uv run mypy && uv run pytest
-```
+## License
+
+MIT, see [LICENSE](LICENSE).
