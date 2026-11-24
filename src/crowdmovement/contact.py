@@ -1,6 +1,6 @@
 from collections.abc import Callable
 from itertools import combinations
-from math import log, pi, sqrt
+from math import sqrt
 
 from crowdmovement.geometry import (
     Edge,
@@ -20,13 +20,8 @@ from crowdmovement.person import Person
 type Recorder = Callable[[Vec, Vec, float], None]
 
 CONTACT_STIFFNESS = 120_000  # kg/s²
-CONTACT_RESTITUTION = 0.3
-CONTACT_DAMPING = (
-    -2
-    * log(CONTACT_RESTITUTION)
-    * sqrt(CONTACT_STIFFNESS * Person.MASS_MEAN / 2)
-    / sqrt(pi**2 + log(CONTACT_RESTITUTION) ** 2)
-)  # kg/s
+CONTACT_DAMPING_RATIO = 0.358  # of critical damping: two mean people bounce at 0.4
+CONTACT_DAMPING = 2 * CONTACT_DAMPING_RATIO * sqrt(CONTACT_STIFFNESS * Person.MASS_MEAN / 2)  # kg/s
 # against a wall : a person alone deforms (not two)
 WALL_STIFFNESS = 2 * CONTACT_STIFFNESS
 WALL_DAMPING = 2 * CONTACT_DAMPING
@@ -58,8 +53,8 @@ def overlaps(person: Person, obstacle: Polygon) -> bool:
 def spring_dashpot(
     overlap: float, approach_speed: float, stiffness: float, damping: float
 ) -> float:
-    """Linear spring-dashpot force"""
-    return stiffness * overlap + damping * approach_speed
+    """Linear spring-dashpot force, which pushes and never pulls."""
+    return max(0.0, stiffness * overlap + damping * approach_speed)
 
 
 def force_between(person: Person, other: Person) -> Vec:

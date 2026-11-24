@@ -73,15 +73,14 @@ def test_each_person_of_a_pair_is_pressed_where_they_stand_in_opposite_ways() ->
     assert first_force == scale(-1, second_force)
 
 
-def test_damper_brakes_people_moving_apart() -> None:
+def test_people_moving_apart_are_not_pulled_back_together() -> None:
     people = [
         Person((2, 0), velocity=(-1, 0)),
         Person((2.48, 0), velocity=(1, 0)),
     ]
     push_people(people, Simulation.DT, ignore)
     move(people)
-    assert people[0].velocity[0] > -1
-    assert people[1].velocity[0] < 1
+    assert [person.velocity for person in people] == [(-1, 0), (1, 0)]
 
 
 def test_a_contact_stresses_both_people() -> None:
@@ -127,11 +126,11 @@ def test_damper_resists_the_approach() -> None:
     assert person.velocity == pytest.approx((-0.1 + SPRING_KICK + damper_kick, 0))
 
 
-def test_damper_brakes_a_body_moving_away() -> None:
+def test_a_body_moving_away_is_not_pulled_back_to_the_wall() -> None:
     person = Person((person_radius() - 0.01, 3), velocity=(1, 0))
     push_off_walls(person, [LAYOUT.room], Simulation.DT, ignore)
     person.move(Simulation.DT)
-    assert person.velocity[0] < 1
+    assert person.velocity == (1, 0)
 
 
 def test_records_the_force_on_the_body_where_it_stands_over_the_step() -> None:
