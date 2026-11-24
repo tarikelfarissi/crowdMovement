@@ -74,8 +74,15 @@ def outcome(simulation: Simulation) -> str:
     return f"stopped at {simulation.elapsed:g} s with {inside} still inside"
 
 
+def window_closed() -> bool:
+    return any(event.type == pygame.QUIT for event in pygame.event.get())
+
+
 def watch(layout: Layout, crowd_size: int, seed: int) -> int:
-    """Show one run in a window; 0 once everyone has left, else 1."""
+    """Show one run in a window, then its heatmap; 0 once everyone has left, else 1.
+
+    The result is printed as soon as the run ends, or when the window is closed before.
+    """
     print(f"Seed: {seed}")
     simulation = Simulation.start(layout, crowd_size, Random(seed))
     pygame.init()
@@ -83,13 +90,16 @@ def watch(layout: Layout, crowd_size: int, seed: int) -> int:
     pygame.display.set_caption("crowdMovement")
     clock = pygame.time.Clock()
     fps = int(1 / Simulation.DT)
-    while not any(event.type == pygame.QUIT for event in pygame.event.get()):
+    while not simulation.is_over and not window_closed():
         draw_frame(window, simulation)
-        if not simulation.is_over:
-            simulation.step()
+        simulation.step()
         pygame.display.update()
         clock.tick(fps)
     print(f"Result: {outcome(simulation)}")
+    while simulation.is_over and not window_closed():
+        draw_frame(window, simulation)
+        pygame.display.update()
+        clock.tick(fps)
     pygame.quit()
     return 1 if simulation.people else 0
 
