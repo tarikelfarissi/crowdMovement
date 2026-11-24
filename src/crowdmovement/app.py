@@ -8,7 +8,7 @@ import pygame
 
 from crowdmovement.layout import Layout
 from crowdmovement.presets import PRESETS
-from crowdmovement.render import draw_frame
+from crowdmovement.render import draw_frame, draw_status
 from crowdmovement.simulation import Simulation, check_fits
 
 
@@ -74,6 +74,13 @@ def outcome(simulation: Simulation) -> str:
     return f"stopped at {simulation.elapsed:g} s with {inside} still inside"
 
 
+def status(simulation: Simulation, seed: int) -> list[str]:
+    """What the window says about the run, line by line."""
+    if simulation.is_over:
+        return [f"Seed {seed} · {outcome(simulation)}", "Red: where people were pressed the most"]
+    return [f"Seed {seed} · {simulation.elapsed:.1f} s · {len(simulation.people)} inside"]
+
+
 def window_closed() -> bool:
     return any(event.type == pygame.QUIT for event in pygame.event.get())
 
@@ -92,12 +99,14 @@ def watch(layout: Layout, crowd_size: int, seed: int) -> int:
     fps = int(1 / Simulation.DT)
     while not simulation.is_over and not window_closed():
         draw_frame(window, simulation)
+        draw_status(window, status(simulation, seed))
         simulation.step()
         pygame.display.update()
         clock.tick(fps)
     print(f"Result: {outcome(simulation)}")
     while simulation.is_over and not window_closed():
         draw_frame(window, simulation)
+        draw_status(window, status(simulation, seed))
         pygame.display.update()
         clock.tick(fps)
     pygame.quit()

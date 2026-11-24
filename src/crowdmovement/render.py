@@ -1,3 +1,4 @@
+from functools import cache
 from math import sqrt
 from typing import NamedTuple
 
@@ -26,6 +27,7 @@ RED = Color(255, 0, 0)
 DARK_RED = Color(200, 0, 0)
 CLEAR = pygame.Color(0, 0, 0, 0)
 WALL_WIDTH = 3  # px
+TEXT_SIZE = 1 / 30  # of the surface height
 
 
 def _blend(start: Color, end: Color, t: float) -> Color:
@@ -43,6 +45,23 @@ def draw_frame(surface: pygame.Surface, simulation: Simulation) -> None:
     else:
         draw_people(surface, view, simulation.people)
     draw_room(surface, view, layout)
+
+
+def draw_status(surface: pygame.Surface, lines: list[str]) -> None:
+    """The lines centered in the top margin, which the room never takes."""
+    width, height = surface.get_size()
+    font = _font(round(height * TEXT_SIZE))
+    texts = [font.render(line, True, BLACK) for line in lines]
+    margin = height * (1 - View.FILL) / 2
+    top = (margin - sum(text.get_height() for text in texts)) / 2
+    for text in texts:
+        surface.blit(text, ((width - text.get_width()) / 2, top))
+        top += text.get_height()
+
+
+@cache
+def _font(size: int) -> pygame.font.Font:
+    return pygame.font.Font(None, size)
 
 
 def draw_room(surface: pygame.Surface, view: View, layout: Layout) -> None:
