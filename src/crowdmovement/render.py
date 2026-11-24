@@ -27,6 +27,7 @@ RED = Color(255, 0, 0)
 DARK_RED = Color(200, 0, 0)
 CLEAR = pygame.Color(0, 0, 0, 0)
 WALL_WIDTH = 3  # px
+OUTLINE_WIDTH = 2  # px
 TEXT_SIZE = 1 / 30  # of the surface height
 
 
@@ -36,12 +37,13 @@ def _blend(start: Color, end: Color, t: float) -> Color:
 
 
 def draw_frame(surface: pygame.Surface, simulation: Simulation) -> None:
-    """The people while anyone is inside, then the heatmap they left."""
+    """The people while the run lasts, then the heatmap they left, outlining whoever is still inside."""
     layout = simulation.layout
     view = View.fit(surface.get_size(), (layout.width, layout.height))
     surface.fill(WHITE)
     if simulation.is_over:
         draw_heatmap(surface, view, simulation.heatmap, layout)
+        draw_outlines(surface, view, simulation.people)
     else:
         draw_people(surface, view, simulation.people)
     draw_room(surface, view, layout)
@@ -79,6 +81,17 @@ def draw_people(surface: pygame.Surface, view: View, people: list[Person]) -> No
             _blend(GREY, DARK_RED, min(person.stress, 1)),
             view.to_pixels(person.position),
             person.radius * view.scale,
+        )
+
+
+def draw_outlines(surface: pygame.Surface, view: View, people: list[Person]) -> None:
+    for person in people:
+        pygame.draw.circle(
+            surface,
+            BLACK,
+            view.to_pixels(person.position),
+            person.radius * view.scale,
+            OUTLINE_WIDTH,
         )
 
 
