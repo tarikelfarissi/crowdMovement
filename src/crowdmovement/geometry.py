@@ -172,6 +172,15 @@ def translate(polygon: Polygon, offset: Vec) -> Polygon:
     )
 
 
+def vertices(polygon: Polygon) -> list[Vec]:
+    """The corners of the ring, in the order it is listed."""
+    following = {edge.start: edge.end for edge in (*polygon.walls, *polygon.doors)}
+    ring = [next(iter(following))]
+    while len(ring) < len(following):
+        ring.append(following[ring[-1]])
+    return ring
+
+
 def signed_area(polygon: Polygon) -> float:
     """Area of the ring, positive when it is listed counter-clockwise."""
     edges = [*polygon.walls, *polygon.doors]

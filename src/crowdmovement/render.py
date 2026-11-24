@@ -3,6 +3,7 @@ from typing import NamedTuple
 
 import pygame
 
+from crowdmovement.geometry import vertices
 from crowdmovement.heatmap import Heatmap
 from crowdmovement.layout import Layout
 from crowdmovement.person import Person
@@ -23,6 +24,7 @@ BLACK = Color(0, 0, 0)
 GREY = Color(100, 100, 100)
 RED = Color(255, 0, 0)
 DARK_RED = Color(200, 0, 0)
+CLEAR = pygame.Color(0, 0, 0, 0)
 WALL_WIDTH = 3  # px
 
 
@@ -62,13 +64,22 @@ def draw_people(surface: pygame.Surface, view: View, people: list[Person]) -> No
 
 
 def draw_heatmap(surface: pygame.Surface, view: View, heatmap: Heatmap, layout: Layout) -> None:
-    """Paint every cell with heat, leaving the others untouched."""
+    """Paint every cell with heat on the floor of the room, leaving the rest untouched."""
     cell_pixels = heatmap.CELL_SIZE * view.scale
     size = (round(heatmap.columns * cell_pixels), round(heatmap.rows * cell_pixels))
-    # The last column and row overhang the room: the grid is rounded up to whole cells
-    room_area = (0, 0, round(layout.width * view.scale), round(layout.height * view.scale))
-    scaled = pygame.transform.scale(_heat_grid(heatmap), size)
-    surface.blit(scaled, view.to_pixels((0, 0)), area=room_area)
+    heat = pygame.Surface(surface.get_size(), pygame.SRCALPHA)
+    heat.blit(pygame.transform.scale(_heat_grid(heatmap), size), view.to_pixels((0, 0)))
+    heat.blit(_floor(surface.get_size(), view, layout), (0, 0), special_flags=pygame.BLEND_RGBA_MIN)
+    surface.blit(heat, (0, 0))
+
+
+def _floor(size: tuple[int, int], view: View, layout: Layout) -> pygame.Surface:
+    """Opaque white inside the room and out of the obstacles, transparent elsewhere."""
+    floor = pygame.Surface(size, pygame.SRCALPHA)
+    pygame.draw.polygon(floor, WHITE, [view.to_pixels(v) for v in vertices(layout.room)])
+    for obstacle in layout.obstacles:
+        pygame.draw.polygon(floor, CLEAR, [view.to_pixels(v) for v in vertices(obstacle)])
+    return floor
 
 
 def _heat_grid(heatmap: Heatmap) -> pygame.Surface:
