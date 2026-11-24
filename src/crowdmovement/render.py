@@ -11,8 +11,6 @@ from crowdmovement.person import Person
 from crowdmovement.simulation import Simulation
 from crowdmovement.view import View
 
-# TODO evaluate Dear PyGui for rendering
-
 
 class Color(NamedTuple):
     red: int
