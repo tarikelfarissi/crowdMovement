@@ -1,7 +1,7 @@
 [project]
 name = "crowdmovement"
 version = "0.1.0"
-description = "Lagrangian force-based model of pedestrian evacuation dynamics in Python. Testing differents layouts and obstacles, then measure evacuation time and pinpoint dangerous congestion zones."
+description = "Force-based simulation of a crowd evacuating a room: compare layouts and obstacles, measure evacuation time and locate dangerous congestion zones."
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
