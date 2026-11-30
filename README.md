@@ -82,6 +82,7 @@ uv run pytest               # tests
 uv run ruff format --check  # formatting (drop --check to apply)
 uv run ruff check           # lint (add --fix for safe autofixes)
 uv run mypy                 # type check
+./benchmarks/run.sh         # time and CPU instructions of 100 runs (Linux, needs perf)
 ```
 
 The closest-point computations follow Christer Ericson,
