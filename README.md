@@ -13,7 +13,7 @@ It started as a computer science school project, reworked since.
 Requires [uv](https://docs.astral.sh/uv/), which installs Python 3.12 if it's missing.
 
 ```bash
-git clone git@github.com:tarikelfarissi/crowdMovement.git
+git clone https://github.com/tarikelfarissi/crowdMovement.git
 cd crowdMovement
 uv sync
 ```
