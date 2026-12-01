@@ -54,4 +54,4 @@ timeout = 10  # s, per test
 
 [tool.mypy]
 python_version = "3.12"
-files = ["src", "tests"]
+files = ["src", "tests", "docs", "benchmarks"]

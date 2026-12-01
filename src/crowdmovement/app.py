@@ -9,7 +9,7 @@ import pygame
 from crowdmovement.layout import Layout
 from crowdmovement.presets import PRESETS
 from crowdmovement.render import draw_frame, draw_status
-from crowdmovement.simulation import Simulation, check_fits
+from crowdmovement.simulation import Simulation, check_fits, outcome
 
 
 def positive_int(text: str) -> int:
@@ -62,16 +62,6 @@ def parse_args(argv: list[str] | None = None) -> Namespace:
     except ValueError as error:
         parser.error(str(error))
     return args
-
-
-def outcome(simulation: Simulation) -> str:
-    """How the run ended, or where it stands if it was stopped before its end."""
-    inside = len(simulation.people)
-    if not inside:
-        return f"evacuated in {simulation.last_exit:g} s"
-    if simulation.is_over:
-        return f"stalled with {inside} still inside, none left since {simulation.last_exit:g} s"
-    return f"stopped at {simulation.elapsed:g} s with {inside} still inside"
 
 
 def status(simulation: Simulation, seed: int) -> list[str]:

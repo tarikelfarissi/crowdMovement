@@ -105,3 +105,13 @@ class Simulation:
         if len(inside) < len(self.people):
             self.last_exit = self.elapsed
         self.people = inside
+
+
+def outcome(simulation: Simulation) -> str:
+    """How the run ended, or where it stands if it was stopped before its end."""
+    inside = len(simulation.people)
+    if not inside:
+        return f"evacuated in {simulation.last_exit:g} s"
+    if simulation.is_over:
+        return f"stalled with {inside} still inside, none left since {simulation.last_exit:g} s"
+    return f"stopped at {simulation.elapsed:g} s with {inside} still inside"

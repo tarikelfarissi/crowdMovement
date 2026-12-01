@@ -58,14 +58,57 @@ The time is the mean and standard deviation over the runs where everyone got out
 
 ## Layouts
 
-- `central-obstacle`: a wide room with a block between the crowd and the door.
-- `empty-room`: a square room with one door and nothing in the way.
-- `bottleneck`: a long room with a narrow door.
-- `exit-pillar`: an octagonal room with a pillar just in front of the door.
-- `two-doors`: a long room with a door at each end.
-- `funnel`: walls closing in toward the door.
-- `stairwell`: a closed floor whose only way out is a stairwell in the middle.
-- `triangle-stairwell`: the same floor with a triangular stairwell, its door on the wide side.
+Each picture is one run of 100 people, seed 0.
+Left, the crowd once half of it has left, or halfway through the stall, if it stalls;
+right, where people were pressed over the whole run.
+
+### `central-obstacle`
+
+A wide room with a block between the crowd and the door.
+
+![the crowd splitting around a block in front of the door](docs/layouts/central-obstacle.png)
+
+### `empty-room`
+
+A square room with one door and nothing in the way.
+
+![the crowd packed in a half-circle at a single door](docs/layouts/empty-room.png)
+
+### `bottleneck`
+
+A long room with a narrow door.
+
+![the crowd blocked for good by an arch at a narrow door](docs/layouts/bottleneck.png)
+
+### `exit-pillar`
+
+An octagonal room with a pillar just in front of the door.
+
+![the crowd flowing around a pillar just in front of the door](docs/layouts/exit-pillar.png)
+
+### `two-doors`
+
+A long room with a door at each end.
+
+![the crowd splitting between two doors at opposite ends](docs/layouts/two-doors.png)
+
+### `funnel`
+
+Walls closing in toward the door.
+
+![the crowd squeezed between walls closing in toward the door](docs/layouts/funnel.png)
+
+### `stairwell`
+
+A closed floor whose only way out is a stairwell in the middle.
+
+![the crowd gathering at the door of a central stairwell](docs/layouts/stairwell.png)
+
+### `triangle-stairwell`
+
+The same floor with a triangular stairwell, its door on the wide side.
+
+![the crowd gathering at the door of a triangular stairwell](docs/layouts/triangle-stairwell.png)
 
 ## Model
 
@@ -83,6 +126,7 @@ uv run ruff format --check  # formatting (drop --check to apply)
 uv run ruff check           # lint (add --fix for safe autofixes)
 uv run mypy                 # type check
 ./benchmarks/run.sh         # time and CPU instructions of 100 runs (Linux, needs perf)
+uv run docs/layouts.py      # redraw the layout pictures of this readme
 ```
 
 The closest-point computations follow Christer Ericson,

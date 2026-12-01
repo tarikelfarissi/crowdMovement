@@ -34,8 +34,11 @@ def _blend(start: Color, end: Color, t: float) -> Color:
     return Color(*(a + int((b - a) * t) for a, b in zip(start, end, strict=True)))
 
 
-def draw_frame(surface: pygame.Surface, simulation: Simulation) -> None:
-    """The people while the run lasts, then the heatmap they left, outlining whoever is still inside."""
+def draw_frame(surface: pygame.Surface, simulation: Simulation) -> View:
+    """The people while the run lasts, then the heatmap they left, outlining whoever is still inside.
+
+    Returns where the room landed on the surface.
+    """
     layout = simulation.layout
     view = View.fit(surface.get_size(), (layout.width, layout.height))
     surface.fill(WHITE)
@@ -45,13 +48,14 @@ def draw_frame(surface: pygame.Surface, simulation: Simulation) -> None:
     else:
         draw_people(surface, view, simulation.people)
     draw_room(surface, view, layout)
+    return view
 
 
 def draw_status(surface: pygame.Surface, lines: list[str]) -> None:
     """The lines centered in the top margin, which the room never takes."""
     width, height = surface.get_size()
-    font = _font(round(height * TEXT_SIZE))
-    texts = [font.render(line, True, BLACK) for line in lines]
+    lettering = font(round(height * TEXT_SIZE))
+    texts = [lettering.render(line, True, BLACK) for line in lines]
     margin = height * (1 - View.FILL) / 2
     top = (margin - sum(text.get_height() for text in texts)) / 2
     for text in texts:
@@ -60,7 +64,8 @@ def draw_status(surface: pygame.Surface, lines: list[str]) -> None:
 
 
 @cache
-def _font(size: int) -> pygame.font.Font:
+def font(size: int) -> pygame.font.Font:
+    """The default font at a size in px, loaded once."""
     return pygame.font.Font(None, size)
 
 
