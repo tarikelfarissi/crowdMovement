@@ -2,7 +2,7 @@ from collections.abc import Callable
 from itertools import combinations
 from math import sqrt
 
-from crowdmovement.geometry import Edge, Polygon, closest_point, dot, signed_distance
+from crowdmovement.geometry import Edge, Polygon, closest_point, signed_distance
 from crowdmovement.person import Person
 
 type Recorder = Callable[[complex, complex, float], None]
@@ -48,7 +48,7 @@ def force_between(person: Person, other: Person) -> complex:
     overlap = person.radius + other.radius - dist
     # Superposed people have no direction between them: push along x
     direction = gap / dist if dist > 0 else 1 + 0j
-    approach_speed = dot(person.velocity - other.velocity, direction)
+    approach_speed = ((person.velocity - other.velocity) / direction).real
     push = spring_dashpot(overlap, approach_speed, CONTACT_STIFFNESS, CONTACT_DAMPING)
     return push * direction
 
@@ -68,23 +68,26 @@ def push_people(people: list[Person], dt: float, record: Recorder) -> None:
 
 def along_wall(wish: complex, wall: Edge, target: complex) -> complex:
     """The wish turned along the wall, toward its end nearer the target."""
-    along = wall.span / abs(wall.span)
-    if abs(target - wall.start) < abs(target - wall.end):
-        along = -along
-    return abs(wish) * along
+    along = ((target - wall.start) / wall.direction).real
+    heading = wall.direction if along >= wall.length / 2 else -wall.direction
+    return abs(wish) * heading
 
 
 def nearest_wall(person: Person, polygons: list[Polygon]) -> Edge | None:
     """The nearest wall of the polygons the body touches from the front, if any."""
+    position = person.position
     nearest = None
     nearest_distance = person.radius
     for polygon in polygons:
         for wall in polygon.walls:
-            line = signed_distance(person.position, wall)
+            # The body as the wall sees it: real along the wall, imaginary to its left
+            seen = (position - wall.start) / wall.direction
+            line = -seen.imag
             # The wall is never closer than its line
             if line <= 0 or line >= nearest_distance:
                 continue
-            dist = abs(person.position - closest_point(person.position, wall))
+            along = min(wall.length, max(0.0, seen.real))
+            dist = abs(seen - along)
             if dist < nearest_distance:
                 nearest, nearest_distance = wall, dist
     return nearest
@@ -101,7 +104,7 @@ def push_off_walls(
     dist = abs(away)
     overlap = person.radius - dist
     direction = away / dist if dist > 0 else wall.normal
-    approach_speed = -dot(person.velocity, direction)
+    approach_speed = -(person.velocity / direction).real
     push = spring_dashpot(overlap, approach_speed, WALL_STIFFNESS, WALL_DAMPING)
     force = push * direction
     person.get_pushed(force, dt)

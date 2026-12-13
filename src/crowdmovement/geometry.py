@@ -1,28 +1,29 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Self
-
-type Segment = tuple[complex, complex]
 
 TOLERANCE = 1e-9  # m
 
 
 @dataclass(frozen=True)
 class Edge:
-    """Oriented segment with its unit normal on the right: outward for a counter-clockwise ring."""
+    """Oriented segment with its unit normal on the right: outward for a counter-clockwise ring.
+
+    A vector from start, divided by direction, has its distance along the edge as real part
+    and its distance to the left of the edge as imaginary part.
+    """
 
     start: complex
-    end: complex
+    direction: complex  # unit
+    length: float
     normal: complex
-    offset: float
-    span: complex
-    squared_length: float
     is_door: bool
 
     @classmethod
     def between(cls, start: complex, end: complex, is_door: bool = False) -> Self:
         span = end - start
-        normal = complex(span.imag, -span.real) / abs(span)
-        return cls(start, end, normal, dot(normal, start), span, dot(span, span), is_door)
+        length = abs(span)
+        direction = span / length
+        return cls(start, direction, length, -1j * direction, is_door)
 
 
 @dataclass(frozen=True)
@@ -41,43 +42,28 @@ class Polygon:
         return cls(edges, walls, doors)
 
 
-def dot(a: complex, b: complex) -> float:
-    return a.real * b.real + a.imag * b.imag
-
-
 def cross(a: complex, b: complex) -> float:
     return a.real * b.imag - a.imag * b.real
 
 
 def signed_distance(pt: complex, edge: Edge) -> float:
     """Distance to the edge's line, positive on the normal's side."""
-    return dot(pt, edge.normal) - edge.offset
+    return -((pt - edge.start) / edge.direction).imag
 
 
-def closest_point(pt: complex, edge: Edge) -> complex:
-    """Closest point of the edge: one of its vertices when the projection falls outside it."""
-    along = dot(pt - edge.start, edge.span) / edge.squared_length
-    if along <= 0:
-        return edge.start
-    if along >= 1:
-        return edge.end
-    return edge.start + along * edge.span
+def closest_point(pt: complex, edge: Edge, inset: float = 0.0) -> complex:
+    """Closest point of the edge, kept at least inset away from its vertices.
+
+    The edge must be longer than twice the inset.
+    """
+    along = ((pt - edge.start) / edge.direction).real
+    along = min(edge.length - inset, max(inset, along))
+    return edge.start + along * edge.direction
 
 
 def nearest_edge(pt: complex, edges: list[Edge]) -> Edge:
     """The edge with the closest point to pt."""
     return min(edges, key=lambda edge: abs(pt - closest_point(pt, edge)))
-
-
-def closest_point_inset(pt: complex, edge: Edge, inset: float) -> complex:
-    """Closest point of the edge kept at least inset away from its vertices.
-
-    The edge must be longer than twice the inset.
-    """
-    length = abs(edge.span)
-    along = dot(pt - edge.start, edge.span) / edge.squared_length
-    along = min(1 - inset / length, max(inset / length, along))
-    return edge.start + along * edge.span
 
 
 def convex_polygon(vertices: list[tuple[float, float]]) -> Polygon:
@@ -120,24 +106,20 @@ def convex_polygon(vertices: list[tuple[float, float]]) -> Polygon:
 
 def bounding_box(polygons: list[Polygon]) -> tuple[complex, complex]:
     """Smallest axis-aligned box holding the polygons, as its min and max corners."""
-    edges = [edge for polygon in polygons for edge in polygon.edges]
-    xs = [point.real for edge in edges for point in (edge.start, edge.end)]
-    ys = [point.imag for edge in edges for point in (edge.start, edge.end)]
+    corners = [edge.start for polygon in polygons for edge in polygon.edges]
+    xs = [corner.real for corner in corners]
+    ys = [corner.imag for corner in corners]
     return complex(min(xs), min(ys)), complex(max(xs), max(ys))
-
-
-def _translate_edge(edge: Edge, offset: complex) -> Edge:
-    return Edge.between(edge.start + offset, edge.end + offset, edge.is_door)
 
 
 def translate(polygon: Polygon, offset: complex) -> Polygon:
     """The same polygon moved by the offset."""
-    return Polygon.of([_translate_edge(edge, offset) for edge in polygon.edges])
+    return Polygon.of([replace(edge, start=edge.start + offset) for edge in polygon.edges])
 
 
 def signed_area(polygon: Polygon) -> float:
     """Area of the ring, positive when it is listed counter-clockwise."""
-    return sum(cross(edge.start, edge.end) for edge in polygon.edges) / 2
+    return sum(edge.length * cross(edge.start, edge.direction) for edge in polygon.edges) / 2
 
 
 def area(polygon: Polygon) -> float:

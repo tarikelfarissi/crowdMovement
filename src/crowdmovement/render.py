@@ -4,7 +4,7 @@ from typing import NamedTuple
 
 import pygame
 
-from crowdmovement.geometry import Edge, Polygon, dot
+from crowdmovement.geometry import Edge, Polygon
 from crowdmovement.heatmap import Heatmap
 from crowdmovement.layout import Layout
 from crowdmovement.person import Person
@@ -81,7 +81,12 @@ def _wall_bands(polygon: Polygon) -> list[list[complex]]:
     edges = polygon.edges
     neighbours = zip(edges[-1:] + edges[:-1], edges, edges[1:] + edges[:1], strict=True)
     return [
-        [wall.start, wall.end, _behind(wall.end, wall, after), _behind(wall.start, before, wall)]
+        [
+            wall.start,
+            after.start,
+            _behind(after.start, wall, after),
+            _behind(wall.start, before, wall),
+        ]
         for before, wall, after in neighbours
         if not wall.is_door
     ]
@@ -89,7 +94,8 @@ def _wall_bands(polygon: Polygon) -> list[list[complex]]:
 
 def _behind(corner: complex, before: Edge, after: Edge) -> complex:
     """Where the lines of both edges cross once moved WALL_THICKNESS away from the people."""
-    shift = WALL_THICKNESS / (1 + dot(before.normal, after.normal))
+    turn = after.direction / before.direction
+    shift = WALL_THICKNESS / (1 + turn.real)
     return corner - shift * (before.normal + after.normal)
 
 

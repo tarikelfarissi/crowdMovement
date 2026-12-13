@@ -1,5 +1,5 @@
 from crowdmovement.geometry import (
-    closest_point_inset,
+    closest_point,
     is_point_in_polygon,
     nearest_edge,
     signed_distance,
@@ -13,7 +13,7 @@ def exit_target(person: Person, layout: Layout) -> complex:
     if not layout.doors:
         return person.position
     door = nearest_edge(person.position, layout.doors)
-    return closest_point_inset(person.position, door, person.radius)
+    return closest_point(person.position, door, person.radius)
 
 
 def exit_direction(person: Person, layout: Layout) -> complex:

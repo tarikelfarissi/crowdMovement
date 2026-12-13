@@ -5,11 +5,9 @@ import pytest
 from crowdmovement.geometry import (
     Edge,
     Polygon,
-    Segment,
     area,
     bounding_box,
     closest_point,
-    closest_point_inset,
     convex_polygon,
     is_point_in_polygon,
     nearest_edge,
@@ -34,12 +32,16 @@ OCTAGON = convex_polygon(
 )
 
 
-def segments(polygon: Polygon) -> list[Segment]:
-    return [(wall.start, wall.end) for wall in polygon.walls]
+def ends(edge: Edge) -> tuple[complex, complex]:
+    return edge.start, edge.start + edge.length * edge.direction
 
 
-def doorways(polygon: Polygon) -> list[Segment]:
-    return [(door.start, door.end) for door in polygon.doors]
+def segments(polygon: Polygon) -> list[tuple[complex, complex]]:
+    return [ends(wall) for wall in polygon.walls]
+
+
+def doorways(polygon: Polygon) -> list[tuple[complex, complex]]:
+    return [ends(door) for door in polygon.doors]
 
 
 def test_two_aligned_vertices_make_a_door() -> None:
@@ -102,11 +104,11 @@ def test_closest_point_is_clamped_to_the_wall() -> None:
     assert closest_point(12 + 2j, bottom) == 10 + 0j
 
 
-def test_closest_point_inset_keeps_away_from_the_vertices() -> None:
+def test_closest_point_keeps_its_inset_from_the_vertices() -> None:
     bottom = Edge.between(0j, 10 + 0j)
-    assert closest_point_inset(4 - 3j, bottom, 2) == 4 + 0j
-    assert closest_point_inset(-5 + 2j, bottom, 2) == 2 + 0j
-    assert closest_point_inset(12 + 2j, bottom, 2) == 8 + 0j
+    assert closest_point(4 - 3j, bottom, 2) == 4 + 0j
+    assert closest_point(-5 + 2j, bottom, 2) == 2 + 0j
+    assert closest_point(12 + 2j, bottom, 2) == 8 + 0j
 
 
 @pytest.mark.parametrize("pt", [5 + 5j, 1 + 9j, 10 + 5j, 10 + 10j])

@@ -32,8 +32,9 @@ def inside(p: complex, polygon: Polygon) -> bool:
     px, py = p.real, p.imag
     crossings = 0
     for wall in polygon.walls:
+        end = wall.start + wall.length * wall.direction
         ax, ay = wall.start.real, wall.start.imag
-        bx, by = wall.end.real, wall.end.imag
+        bx, by = end.real, end.imag
         if (ay > py) != (by > py) and px < ax + (py - ay) * (bx - ax) / (by - ay):
             crossings += 1
     return crossings % 2 == 1

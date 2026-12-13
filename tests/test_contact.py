@@ -189,7 +189,7 @@ def test_returns_the_wall_it_pushes_off() -> None:
     person = Person(complex(person_radius() - OVERLAP, 3))
     wall = push_off_walls(person, LAYOUT.polygons, Simulation.DT, ignore)
     assert wall is not None
-    assert (wall.start, wall.end) == (0j, complex(0, LAYOUT.height))
+    assert (wall.start, wall.direction, wall.length) == (0j, 1j, LAYOUT.height)
 
 
 TRIANGLE = convex_polygon([(6, 2.3), (7.5, 4.7), (6.6, 4.7), (5.4, 4.7), (4.5, 4.7)])
@@ -198,7 +198,7 @@ TRIANGLE = convex_polygon([(6, 2.3), (7.5, 4.7), (6.6, 4.7), (5.4, 4.7), (4.5, 4
 def test_at_a_sharp_corner_the_body_leans_on_the_side_it_faces() -> None:
     wall = push_off_walls(Person(4.3 + 4.65j), [TRIANGLE], Simulation.DT, ignore)
     assert wall is not None
-    assert (wall.start, wall.end) == (4.5 + 4.7j, 6 + 2.3j)
+    assert wall.start == 4.5 + 4.7j
 
 
 def test_a_body_a_metre_off_a_sharp_corner_is_clear_of_the_obstacle() -> None:
