@@ -1,6 +1,6 @@
 """Scenario geometry: the room, its doors and the obstacles."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Self
 
 from crowdmovement.geometry import Edge, Polygon, bounding_box, signed_area, translate
@@ -42,4 +42,4 @@ def closed(layout: Layout) -> Layout:
 
 
 def _wall_up(polygon: Polygon) -> Polygon:
-    return Polygon(walls=[*polygon.walls, *polygon.doors], doors=[])
+    return Polygon.of([replace(edge, is_door=False) for edge in polygon.edges])

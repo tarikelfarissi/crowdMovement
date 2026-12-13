@@ -22,15 +22,13 @@ def in_contact(person: Person, other: Person) -> bool:
 def is_inside(person: Person, room: Polygon) -> bool:
     """Whether the whole body stands inside the room."""
     position = person.position
-    return all(
-        signed_distance(position, edge) >= person.radius for edge in (*room.walls, *room.doors)
-    )
+    return all(signed_distance(position, edge) >= person.radius for edge in room.edges)
 
 
 def overlaps(person: Person, obstacle: Polygon) -> bool:
     """Whether the body touches the obstacle or stands inside it."""
     position = person.position
-    edges = [*obstacle.walls, *obstacle.doors]
+    edges = obstacle.edges
     if all(signed_distance(position, edge) <= 0 for edge in edges):
         return True
     return any(abs(position - closest_point(position, edge)) < person.radius for edge in edges)

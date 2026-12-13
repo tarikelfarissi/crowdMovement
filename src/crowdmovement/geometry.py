@@ -16,20 +16,29 @@ class Edge:
     offset: float
     span: complex
     squared_length: float
+    is_door: bool
 
     @classmethod
-    def between(cls, start: complex, end: complex) -> Self:
+    def between(cls, start: complex, end: complex, is_door: bool = False) -> Self:
         span = end - start
         normal = complex(span.imag, -span.real) / abs(span)
-        return cls(start, end, normal, dot(normal, start), span, dot(span, span))
+        return cls(start, end, normal, dot(normal, start), span, dot(span, span), is_door)
 
 
 @dataclass(frozen=True)
 class Polygon:
     """Convex ring; an edge between two aligned vertices is a door, left open."""
 
+    edges: list[Edge]  # in order around the ring
     walls: list[Edge]
     doors: list[Edge]
+
+    @classmethod
+    def of(cls, edges: list[Edge]) -> Self:
+        """The ring of these edges, listed in order, with its walls and its doors picked out."""
+        walls = [edge for edge in edges if not edge.is_door]
+        doors = [edge for edge in edges if edge.is_door]
+        return cls(edges, walls, doors)
 
 
 def dot(a: complex, b: complex) -> float:
@@ -104,45 +113,31 @@ def convex_polygon(vertices: list[tuple[float, float]]) -> Polygon:
         is_door[e] = straight[e] and straight[(e + 1) % n] and not is_door[e - 1]
     if any(flat and not (is_door[v - 1] or is_door[v]) for v, flat in enumerate(straight)):
         raise ValueError("Aligned vertices must pair into doors")
-    return Polygon(
-        walls=[Edge.between(a, b) for (a, b), door in zip(edges, is_door, strict=True) if not door],
-        doors=[Edge.between(a, b) for (a, b), door in zip(edges, is_door, strict=True) if door],
+    return Polygon.of(
+        [Edge.between(a, b, door) for (a, b), door in zip(edges, is_door, strict=True)]
     )
 
 
 def bounding_box(polygons: list[Polygon]) -> tuple[complex, complex]:
     """Smallest axis-aligned box holding the polygons, as its min and max corners."""
-    edges = [edge for polygon in polygons for edge in (*polygon.walls, *polygon.doors)]
+    edges = [edge for polygon in polygons for edge in polygon.edges]
     xs = [point.real for edge in edges for point in (edge.start, edge.end)]
     ys = [point.imag for edge in edges for point in (edge.start, edge.end)]
     return complex(min(xs), min(ys)), complex(max(xs), max(ys))
 
 
 def _translate_edge(edge: Edge, offset: complex) -> Edge:
-    return Edge.between(edge.start + offset, edge.end + offset)
+    return Edge.between(edge.start + offset, edge.end + offset, edge.is_door)
 
 
 def translate(polygon: Polygon, offset: complex) -> Polygon:
     """The same polygon moved by the offset."""
-    return Polygon(
-        walls=[_translate_edge(wall, offset) for wall in polygon.walls],
-        doors=[_translate_edge(door, offset) for door in polygon.doors],
-    )
-
-
-def vertices(polygon: Polygon) -> list[complex]:
-    """The corners of the ring, in the order it is listed."""
-    following = {edge.start: edge.end for edge in (*polygon.walls, *polygon.doors)}
-    ring = [next(iter(following))]
-    while len(ring) < len(following):
-        ring.append(following[ring[-1]])
-    return ring
+    return Polygon.of([_translate_edge(edge, offset) for edge in polygon.edges])
 
 
 def signed_area(polygon: Polygon) -> float:
     """Area of the ring, positive when it is listed counter-clockwise."""
-    edges = [*polygon.walls, *polygon.doors]
-    return sum(cross(edge.start, edge.end) for edge in edges) / 2
+    return sum(cross(edge.start, edge.end) for edge in polygon.edges) / 2
 
 
 def area(polygon: Polygon) -> float:
