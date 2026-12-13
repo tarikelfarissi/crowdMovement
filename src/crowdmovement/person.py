@@ -36,18 +36,15 @@ class Person:
         speed = rng.uniform(cls.SPEED_MEAN - cls.SPEED_SPREAD, cls.SPEED_MEAN + cls.SPEED_SPREAD)
         return cls(position, radius, desired_speed=speed)
 
-    def _add_force(self, force: complex) -> None:
-        self.force += force
-
     def get_pushed(self, force: complex, dt: float) -> None:
         """Get pushed by the force for this step and build up stress."""
-        self._add_force(force)
+        self.force += force
         self.stress += self.STRESS_PER_FORCE * abs(force) * dt
 
     def walk_to_exit(self, direction: complex) -> None:
         """Pull toward the desired speed in this direction, reached over the relaxation time."""
         gap = self.desired_speed * direction - self.velocity
-        self._add_force(self.mass / self.RELAXATION_TIME * gap)
+        self.force += self.mass / self.RELAXATION_TIME * gap
 
     def move(self, dt: float) -> None:
         """Accelerate by the forces of the step, then travel one step while stress fades."""

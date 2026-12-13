@@ -15,10 +15,6 @@ WALL_STIFFNESS = 2 * CONTACT_STIFFNESS
 WALL_DAMPING = 2 * CONTACT_DAMPING
 
 
-def in_contact(person: Person, other: Person) -> bool:
-    return abs(person.position - other.position) < person.radius + other.radius
-
-
 def is_inside(person: Person, room: Polygon) -> bool:
     """Whether the whole body stands inside the room."""
     position = person.position
@@ -56,7 +52,9 @@ def force_between(person: Person, other: Person) -> complex:
 def push_people(people: list[Person], dt: float, record: Recorder) -> None:
     """Apply every contact of this step and record the force on each person."""
     pairs = [
-        (person, other) for person, other in combinations(people, 2) if in_contact(person, other)
+        (person, other)
+        for person, other in combinations(people, 2)
+        if abs(person.position - other.position) < person.radius + other.radius
     ]
     pushes = [force_between(person, other) for person, other in pairs]
     for (person, other), push in zip(pairs, pushes, strict=True):
