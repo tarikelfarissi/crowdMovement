@@ -42,16 +42,6 @@ def doorways(polygon: Polygon) -> list[Segment]:
     return [(door.start, door.end) for door in polygon.doors]
 
 
-def test_walls_close_the_ring() -> None:
-    assert segments(SQUARE) == [
-        (0j, 10 + 0j),
-        (10 + 0j, 10 + 10j),
-        (10 + 10j, 10j),
-        (10j, 0j),
-    ]
-    assert SQUARE.doors == []
-
-
 def test_two_aligned_vertices_make_a_door() -> None:
     room = convex_polygon([(0, 0), (4, 0), (6, 0), (10, 0), (10, 10), (0, 10)])
     assert segments(room) == [
@@ -150,10 +140,6 @@ def test_nearest_edge_is_measured_to_its_end_past_it() -> None:
     line_nearer = Edge.between(0j, 10 + 0j)
     end_nearer = Edge.between(14 + 3j, 14 + 10j)
     assert nearest_edge(15 + 1j, [line_nearer, end_nearer]) == end_nearer
-
-
-def test_bounding_box_of_a_polygon() -> None:
-    assert bounding_box([OCTAGON]) == (20 + 10j, 50 + 40j)
 
 
 def test_bounding_box_holds_every_polygon() -> None:

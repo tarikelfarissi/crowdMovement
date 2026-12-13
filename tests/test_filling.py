@@ -41,20 +41,15 @@ def inside(p: complex, polygon: Polygon) -> bool:
 
 @pytest.mark.parametrize("seed", SEEDS)
 @pytest.mark.parametrize("layout", [LAYOUT, OCTAGON], ids=["central-obstacle", "octagon"])
-def test_the_whole_crowd_stands_in_the_room(layout: Layout, seed: int) -> None:
+def test_the_whole_crowd_stands_in_the_room_and_out_of_its_obstacles(
+    layout: Layout, seed: int
+) -> None:
     people = started(seed, layout).people
+    blocked = [
+        p.position for p in people for obstacle in layout.obstacles if inside(p.position, obstacle)
+    ]
     assert len(people) == CROWD_SIZE
     assert [p.position for p in people if not inside(p.position, layout.room)] == []
-
-
-@pytest.mark.parametrize("seed", SEEDS)
-def test_nobody_stands_in_an_obstacle(seed: int) -> None:
-    blocked = [
-        p.position
-        for p in started(seed).people
-        for obstacle in LAYOUT.obstacles
-        if inside(p.position, obstacle)
-    ]
     assert blocked == []
 
 

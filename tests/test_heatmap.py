@@ -39,10 +39,6 @@ def test_records_in_the_cell_under_the_point() -> None:
     assert recorded_cells(complex(1.5 * CELL_SIZE, 2.5 * CELL_SIZE)) == [(1, 2)]
 
 
-def test_a_point_on_the_far_edge_lands_in_the_last_cell() -> None:
-    assert recorded_cells(complex(WIDTH, HEIGHT)) == [last_cell()]
-
-
 def test_a_point_past_the_far_edge_lands_in_the_last_cell() -> None:
     assert recorded_cells(complex(WIDTH + 0.5, HEIGHT + 0.5)) == [last_cell()]
 

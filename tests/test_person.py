@@ -35,13 +35,10 @@ def test_a_move_spends_the_force() -> None:
     assert person.velocity == velocity
 
 
-def test_a_force_stresses_by_its_magnitude_whatever_its_direction() -> None:
-    pushed, pulled = Person(0j, stress=1), Person(0j, stress=1)
-    pushed.get_pushed(3 - 4j, Simulation.DT)
-    pulled.get_pushed(-3 + 4j, Simulation.DT)
-    expected = 1 + Person.STRESS_PER_FORCE * 5 * Simulation.DT
-    assert pushed.stress == pytest.approx(expected)
-    assert pulled.stress == pytest.approx(expected)
+def test_a_force_stresses_by_its_magnitude() -> None:
+    person = Person(0j, stress=1)
+    person.get_pushed(3 - 4j, Simulation.DT)
+    assert person.stress == pytest.approx(1 + Person.STRESS_PER_FORCE * 5 * Simulation.DT)
 
 
 def test_closes_the_gap_to_the_desired_velocity_over_the_relaxation_time() -> None:

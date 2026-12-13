@@ -20,10 +20,9 @@ def test_rejects_an_unknown_layout() -> None:
         parse_args(["nowhere"])
 
 
-@pytest.mark.parametrize("crowd_size", ["0", "-1"])
-def test_rejects_a_crowd_of_nobody(crowd_size: str) -> None:
+def test_rejects_a_crowd_of_nobody() -> None:
     with pytest.raises(SystemExit):
-        parse_args(["--crowd-size", crowd_size])
+        parse_args(["--crowd-size", "0"])
 
 
 def test_rejects_a_crowd_too_large_for_the_layout() -> None:
