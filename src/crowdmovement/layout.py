@@ -3,15 +3,7 @@
 from dataclasses import dataclass
 from typing import Self
 
-from crowdmovement.geometry import (
-    Edge,
-    Polygon,
-    bounding_box,
-    scale,
-    signed_area,
-    sub,
-    translate,
-)
+from crowdmovement.geometry import Edge, Polygon, bounding_box, signed_area, translate
 
 
 @dataclass(frozen=True)
@@ -36,13 +28,12 @@ class Layout:
         if any(signed_area(obstacle) < 0 for obstacle in obstacles):
             raise ValueError("Obstacles must be listed counter-clockwise")
         min_corner, max_corner = bounding_box([room, *obstacles])
-        shift = scale(-1, min_corner)
-        shifted_room = translate(room, shift)
-        shifted_obstacles = [translate(obstacle, shift) for obstacle in obstacles]
+        shifted_room = translate(room, -min_corner)
+        shifted_obstacles = [translate(obstacle, -min_corner) for obstacle in obstacles]
         polygons = [shifted_room, *shifted_obstacles]
         doors = [door for polygon in polygons for door in polygon.doors]
-        width, height = sub(max_corner, min_corner)
-        return cls(shifted_room, shifted_obstacles, polygons, doors, width, height)
+        size = max_corner - min_corner
+        return cls(shifted_room, shifted_obstacles, polygons, doors, size.real, size.imag)
 
 
 def closed(layout: Layout) -> Layout:

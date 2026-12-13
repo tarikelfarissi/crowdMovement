@@ -1,8 +1,6 @@
 from dataclasses import dataclass
 from typing import ClassVar, Self
 
-from crowdmovement.geometry import Vec
-
 
 @dataclass
 class View:
@@ -24,6 +22,5 @@ class View:
         top = (surface_height - room_height * scale) / 2
         return cls(scale, left, top)
 
-    def to_pixels(self, point: Vec) -> Vec:
-        x, y = point
-        return (x * self.scale + self.left, y * self.scale + self.top)
+    def to_pixels(self, point: complex) -> tuple[float, float]:
+        return (point.real * self.scale + self.left, point.imag * self.scale + self.top)

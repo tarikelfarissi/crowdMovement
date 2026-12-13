@@ -1,12 +1,11 @@
 """The crowd spawns one by one, pushing its way in; checked with independent geometry."""
 
 from itertools import combinations
-from math import dist
 from random import Random
 
 import pytest
 
-from crowdmovement.geometry import Polygon, Vec, convex_polygon
+from crowdmovement.geometry import Polygon, convex_polygon
 from crowdmovement.layout import Layout
 from crowdmovement.presets import PRESETS
 from crowdmovement.simulation import Simulation
@@ -28,12 +27,13 @@ def square(side: float) -> Layout:
     return Layout.of(convex_polygon([(0, 0), (0, side), (side, side), (side, 0)]), [])
 
 
-def inside(p: Vec, polygon: Polygon) -> bool:
+def inside(p: complex, polygon: Polygon) -> bool:
     # Even-odd rule with a horizontal ray towards +x
-    px, py = p
+    px, py = p.real, p.imag
     crossings = 0
     for wall in polygon.walls:
-        (ax, ay), (bx, by) = wall.start, wall.end
+        ax, ay = wall.start.real, wall.start.imag
+        bx, by = wall.end.real, wall.end.imag
         if (ay > py) != (by > py) and px < ax + (py - ay) * (bx - ax) / (by - ay):
             crossings += 1
     return crossings % 2 == 1
@@ -70,7 +70,7 @@ def test_a_crowd_larger_than_the_room_is_refused() -> None:
 def test_filling_leaves_nobody_pressed_into_another() -> None:
     people = started(0).people
     deepest = max(
-        a.radius + b.radius - dist(a.position, b.position) for a, b in combinations(people, 2)
+        a.radius + b.radius - abs(a.position - b.position) for a, b in combinations(people, 2)
     )
     assert deepest < 0.01  # m
 

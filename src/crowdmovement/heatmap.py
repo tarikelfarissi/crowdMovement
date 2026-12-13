@@ -2,7 +2,6 @@ from dataclasses import dataclass
 from math import ceil
 from typing import ClassVar, Self
 
-from crowdmovement.geometry import Vec, norm
 from crowdmovement.person import Person
 
 
@@ -33,12 +32,11 @@ class Heatmap:
     def hottest(self) -> float:
         return max(map(max, self.cells))
 
-    def record(self, point: Vec, force: Vec, dt: float) -> None:
+    def record(self, point: complex, force: complex, dt: float) -> None:
         """Add the force, over dt, to the cell holding the point."""
-        x, y = point
-        column = self._cell_index(x, self.columns)
-        row = self._cell_index(y, self.rows)
-        self.cells[column][row] += norm(force) * dt
+        column = self._cell_index(point.real, self.columns)
+        row = self._cell_index(point.imag, self.rows)
+        self.cells[column][row] += abs(force) * dt
 
     def _cell_index(self, coordinate: float, cell_count: int) -> int:
         """The cell holding the coordinate, the edge one for a body pushed past a wall."""

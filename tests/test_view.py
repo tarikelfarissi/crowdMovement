@@ -15,8 +15,8 @@ def test_the_room_is_centered_on_the_surface(
 ) -> None:
     width, height = surface_size
     view = View.fit(surface_size, room_size)
-    left, top = view.to_pixels((0, 0))
-    right, bottom = view.to_pixels(room_size)
+    left, top = view.to_pixels(0j)
+    right, bottom = view.to_pixels(complex(*room_size))
     assert left == pytest.approx(width - right)
     assert top == pytest.approx(height - bottom)
 
@@ -28,8 +28,8 @@ def test_the_room_fits_inside_the_surface(
 ) -> None:
     width, height = surface_size
     view = View.fit(surface_size, room_size)
-    left, top = view.to_pixels((0, 0))
-    right, bottom = view.to_pixels(room_size)
+    left, top = view.to_pixels(0j)
+    right, bottom = view.to_pixels(complex(*room_size))
     assert 0 <= left < right <= width
     assert 0 <= top < bottom <= height
 
@@ -41,6 +41,6 @@ def test_the_room_keeps_its_proportions(
 ) -> None:
     room_width, _ = room_size
     view = View.fit(surface_size, room_size)
-    x0, y0 = view.to_pixels((0, 0))
-    x1, y1 = view.to_pixels((room_width, room_width))
+    x0, y0 = view.to_pixels(0j)
+    x1, y1 = view.to_pixels(complex(room_width, room_width))
     assert x1 - x0 == pytest.approx(y1 - y0)

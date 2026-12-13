@@ -4,7 +4,7 @@ from typing import NamedTuple
 
 import pygame
 
-from crowdmovement.geometry import Edge, Polygon, Vec, add, dot, scale, sub, vertices
+from crowdmovement.geometry import Edge, Polygon, dot, vertices
 from crowdmovement.heatmap import Heatmap
 from crowdmovement.layout import Layout
 from crowdmovement.person import Person
@@ -76,7 +76,7 @@ def draw_room(surface: pygame.Surface, view: View, layout: Layout) -> None:
             pygame.draw.polygon(surface, BLACK, [view.to_pixels(corner) for corner in band])
 
 
-def _wall_bands(polygon: Polygon) -> list[list[Vec]]:
+def _wall_bands(polygon: Polygon) -> list[list[complex]]:
     """The corners of each wall thickened behind it, joined to the edges on either side."""
     edges = [*polygon.walls, *polygon.doors]
     ending_at = {edge.end: edge for edge in edges}
@@ -92,10 +92,10 @@ def _wall_bands(polygon: Polygon) -> list[list[Vec]]:
     ]
 
 
-def _behind(corner: Vec, before: Edge, after: Edge) -> Vec:
+def _behind(corner: complex, before: Edge, after: Edge) -> complex:
     """Where the lines of both edges cross once moved WALL_THICKNESS away from the people."""
     shift = WALL_THICKNESS / (1 + dot(before.normal, after.normal))
-    return sub(corner, scale(shift, add(before.normal, after.normal)))
+    return corner - shift * (before.normal + after.normal)
 
 
 def draw_people(surface: pygame.Surface, view: View, people: list[Person]) -> None:
@@ -124,7 +124,7 @@ def draw_heatmap(surface: pygame.Surface, view: View, heatmap: Heatmap, layout: 
     cell_pixels = heatmap.CELL_SIZE * view.scale
     size = (round(heatmap.columns * cell_pixels), round(heatmap.rows * cell_pixels))
     heat = pygame.Surface(surface.get_size(), pygame.SRCALPHA)
-    heat.blit(pygame.transform.scale(_heat_grid(heatmap), size), view.to_pixels((0, 0)))
+    heat.blit(pygame.transform.scale(_heat_grid(heatmap), size), view.to_pixels(0j))
     heat.blit(_floor(surface.get_size(), view, layout), (0, 0), special_flags=pygame.BLEND_RGBA_MIN)
     surface.blit(heat, (0, 0))
 

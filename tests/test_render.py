@@ -3,7 +3,7 @@
 import pygame
 
 import crowdmovement.render as render
-from crowdmovement.geometry import Vec, convex_polygon
+from crowdmovement.geometry import convex_polygon
 from crowdmovement.heatmap import Heatmap
 from crowdmovement.layout import Layout
 from crowdmovement.person import Person
@@ -23,7 +23,7 @@ def simulation_of(people: list[Person]) -> Simulation:
     return Simulation(LAYOUT, people, empty_heatmap())
 
 
-def pixel(surface: pygame.Surface, point: Vec, layout: Layout = LAYOUT) -> Color:
+def pixel(surface: pygame.Surface, point: complex, layout: Layout = LAYOUT) -> Color:
     x, y = View.fit(surface.get_size(), (layout.width, layout.height)).to_pixels(point)
     found = surface.get_at((int(x), int(y)))
     return Color(found.r, found.g, found.b)
@@ -38,39 +38,39 @@ def frame(simulation: Simulation) -> pygame.Surface:
 def test_the_walls_are_closed_except_at_the_exit() -> None:
     surface = frame(simulation_of([]))
     width, height = LAYOUT.width, LAYOUT.height
-    door_x, _ = LAYOUT.doors[0].start
+    door_x = LAYOUT.doors[0].start.real
 
-    assert pixel(surface, (width / 2, 0)) == render.BLACK
-    assert pixel(surface, (0, height / 2)) == render.BLACK
-    assert pixel(surface, (width, height / 2)) == render.BLACK
-    assert pixel(surface, (door_x / 2, height)) == render.BLACK
-    assert pixel(surface, (width / 2, height)) == render.WHITE
+    assert pixel(surface, complex(width / 2, 0)) == render.BLACK
+    assert pixel(surface, complex(0, height / 2)) == render.BLACK
+    assert pixel(surface, complex(width, height / 2)) == render.BLACK
+    assert pixel(surface, complex(door_x / 2, height)) == render.BLACK
+    assert pixel(surface, complex(width / 2, height)) == render.WHITE
 
 
 def test_draws_the_walls_of_the_simulation_room() -> None:
     hall = Layout.of(convex_polygon([(0, 0), (0, 3), (4, 3), (4, 0)]), [])
     surface = frame(Simulation(hall, [], Heatmap.empty(hall.width, hall.height)))
-    assert pixel(surface, (2, 0), hall) == render.BLACK
-    assert pixel(surface, (4, 1.5), hall) == render.BLACK
+    assert pixel(surface, 2 + 0j, hall) == render.BLACK
+    assert pixel(surface, 4 + 1.5j, hall) == render.BLACK
 
 
 def test_draws_a_person_at_their_position_and_size() -> None:
-    person = Person((5, 3))
+    person = Person(5 + 3j)
     surface = frame(simulation_of([person]))
 
-    x, y = person.position
-    assert pixel(surface, (x, y)) != render.WHITE
-    assert pixel(surface, (x + 0.9 * person.radius, y)) != render.WHITE
-    assert pixel(surface, (x + 1.5 * person.radius, y)) == render.WHITE
+    position = person.position
+    assert pixel(surface, position) != render.WHITE
+    assert pixel(surface, position + 0.9 * person.radius) != render.WHITE
+    assert pixel(surface, position + 1.5 * person.radius) == render.WHITE
 
 
-HOTTEST, WEAKER, EMPTY = (1.62, 1.12), (3.12, 1.12), (2.37, 1.12)
+HOTTEST, WEAKER, EMPTY = 1.62 + 1.12j, 3.12 + 1.12j, 2.37 + 1.12j
 
 
 def two_hot_cells() -> Heatmap:
     heatmap = empty_heatmap()
-    heatmap.record(HOTTEST, (100.0, 0.0), Simulation.DT)
-    heatmap.record(WEAKER, (25.0, 0.0), Simulation.DT)
+    heatmap.record(HOTTEST, 100 + 0j, Simulation.DT)
+    heatmap.record(WEAKER, 25 + 0j, Simulation.DT)
     return heatmap
 
 
@@ -93,18 +93,19 @@ def test_the_heatmap_stays_inside_the_room() -> None:
     # The last row overhangs the bottom wall: the hall height isn't a whole number of cells
     hall = Layout.of(convex_polygon([(0, 0), (0, 3.1), (4, 3.1), (4, 0)]), [])
     heatmap = Heatmap.empty(hall.width, hall.height)
-    heatmap.record((3, hall.height - 0.02), (100.0, 0.0), Simulation.DT)
+    heatmap.record(complex(3, hall.height - 0.02), 100 + 0j, Simulation.DT)
     surface = frame(Simulation(hall, [], heatmap))
-    assert pixel(surface, (3.05, hall.height - 0.05), hall) == Color(255, 0, 0)
-    assert pixel(surface, (3.05, hall.height + 2 * render.WALL_THICKNESS), hall) == render.WHITE
+    assert pixel(surface, complex(3.05, hall.height - 0.05), hall) == Color(255, 0, 0)
+    below_the_wall = complex(3.05, hall.height + 2 * render.WALL_THICKNESS)
+    assert pixel(surface, below_the_wall, hall) == render.WHITE
 
 
 def test_the_heatmap_is_hidden_while_anyone_is_inside() -> None:
-    surface = frame(Simulation(LAYOUT, [Person((7, 4))], two_hot_cells()))
+    surface = frame(Simulation(LAYOUT, [Person(7 + 4j)], two_hot_cells()))
     assert pixel(surface, HOTTEST) == render.WHITE
 
 
 def test_the_walls_stay_over_the_heatmap() -> None:
     hot_everywhere = Heatmap([[1.0] * len(column) for column in empty_heatmap().cells])
     surface = frame(Simulation(LAYOUT, [], hot_everywhere))
-    assert pixel(surface, (LAYOUT.width / 2, 0)) == render.BLACK
+    assert pixel(surface, complex(LAYOUT.width / 2, 0)) == render.BLACK
