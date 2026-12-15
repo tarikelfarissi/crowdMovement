@@ -2,22 +2,10 @@ from collections.abc import Callable
 from itertools import combinations
 from math import sqrt
 
-from crowdmovement.geometry import (
-    Edge,
-    Polygon,
-    Vec,
-    closest_point,
-    distance,
-    dot,
-    norm,
-    scale,
-    signed_distance,
-    squared_distance,
-    sub,
-)
+from crowdmovement.geometry import Edge, Polygon, closest_point, signed_distance
 from crowdmovement.person import Person
 
-type Recorder = Callable[[Vec, Vec, float], None]
+type Recorder = Callable[[complex, complex, float], None]
 
 CONTACT_STIFFNESS = 120_000  # kg/s²
 CONTACT_DAMPING_RATIO = 0.358  # of critical damping: two mean people bounce at 0.4
@@ -27,27 +15,19 @@ WALL_STIFFNESS = 2 * CONTACT_STIFFNESS
 WALL_DAMPING = 2 * CONTACT_DAMPING
 
 
-def in_contact(person: Person, other: Person) -> bool:
-    reach = person.radius + other.radius
-    return squared_distance(person.position, other.position) < reach * reach
-
-
 def is_inside(person: Person, room: Polygon) -> bool:
     """Whether the whole body stands inside the room."""
     position = person.position
-    return all(
-        signed_distance(position, edge) >= person.radius for edge in (*room.walls, *room.doors)
-    )
+    return all(signed_distance(position, edge) >= person.radius for edge in room.edges)
 
 
 def overlaps(person: Person, obstacle: Polygon) -> bool:
     """Whether the body touches the obstacle or stands inside it."""
     position = person.position
-    edges = [*obstacle.walls, *obstacle.doors]
+    edges = obstacle.edges
     if all(signed_distance(position, edge) <= 0 for edge in edges):
         return True
-    reach = person.radius * person.radius
-    return any(squared_distance(position, closest_point(position, edge)) < reach for edge in edges)
+    return any(abs(position - closest_point(position, edge)) < person.radius for edge in edges)
 
 
 def spring_dashpot(
@@ -57,52 +37,57 @@ def spring_dashpot(
     return max(0.0, stiffness * overlap + damping * approach_speed)
 
 
-def force_between(person: Person, other: Person) -> Vec:
+def force_between(person: Person, other: Person) -> complex:
     """Spring-dashpot force between two touching people"""
-    dist = distance(person.position, other.position)
+    gap = other.position - person.position
+    dist = abs(gap)
     overlap = person.radius + other.radius - dist
     # Superposed people have no direction between them: push along x
-    direction = scale(1 / dist, sub(other.position, person.position)) if dist > 0 else (1.0, 0.0)
-    approach_speed = dot(sub(person.velocity, other.velocity), direction)
+    direction = gap / dist if dist > 0 else 1 + 0j
+    approach_speed = ((person.velocity - other.velocity) / direction).real
     push = spring_dashpot(overlap, approach_speed, CONTACT_STIFFNESS, CONTACT_DAMPING)
-    return scale(push, direction)
+    return push * direction
 
 
 def push_people(people: list[Person], dt: float, record: Recorder) -> None:
     """Apply every contact of this step and record the force on each person."""
     pairs = [
-        (person, other) for person, other in combinations(people, 2) if in_contact(person, other)
+        (person, other)
+        for person, other in combinations(people, 2)
+        if abs(person.position - other.position) < person.radius + other.radius
     ]
     pushes = [force_between(person, other) for person, other in pairs]
     for (person, other), push in zip(pairs, pushes, strict=True):
-        pushback = scale(-1, push)
-        person.get_pushed(pushback, dt)
+        person.get_pushed(-push, dt)
         other.get_pushed(push, dt)
-        record(person.position, pushback, dt)
+        record(person.position, -push, dt)
         record(other.position, push, dt)
 
 
-def along_wall(wish: Vec, wall: Edge, target: Vec) -> Vec:
+def along_wall(wish: complex, wall: Edge, target: complex) -> complex:
     """The wish turned along the wall, toward its end nearer the target."""
-    along = scale(1 / norm(wall.span), wall.span)
-    if squared_distance(target, wall.start) < squared_distance(target, wall.end):
-        along = scale(-1, along)
-    return scale(norm(wish), along)
+    along = ((target - wall.start) / wall.direction).real
+    heading = wall.direction if along >= wall.length / 2 else -wall.direction
+    return abs(wish) * heading
 
 
 def nearest_wall(person: Person, polygons: list[Polygon]) -> Edge | None:
     """The nearest wall of the polygons the body touches from the front, if any."""
+    position = person.position
     nearest = None
-    nearest_squared = person.radius * person.radius
+    nearest_distance = person.radius
     for polygon in polygons:
         for wall in polygon.walls:
-            line = signed_distance(person.position, wall)
+            # The body as the wall sees it: real along the wall, imaginary to its left
+            seen = (position - wall.start) / wall.direction
+            line = -seen.imag
             # The wall is never closer than its line
-            if line <= 0 or line * line >= nearest_squared:
+            if line <= 0 or line >= nearest_distance:
                 continue
-            squared = squared_distance(person.position, closest_point(person.position, wall))
-            if squared < nearest_squared:
-                nearest, nearest_squared = wall, squared
+            along = min(wall.length, max(0.0, seen.real))
+            dist = abs(seen - along)
+            if dist < nearest_distance:
+                nearest, nearest_distance = wall, dist
     return nearest
 
 
@@ -113,13 +98,13 @@ def push_off_walls(
     wall = nearest_wall(person, polygons)
     if wall is None:
         return None
-    closest = closest_point(person.position, wall)
-    dist = distance(person.position, closest)
+    away = person.position - closest_point(person.position, wall)
+    dist = abs(away)
     overlap = person.radius - dist
-    direction = scale(1 / dist, sub(person.position, closest)) if dist > 0 else wall.normal
-    approach_speed = -dot(person.velocity, direction)
+    direction = away / dist if dist > 0 else wall.normal
+    approach_speed = -(person.velocity / direction).real
     push = spring_dashpot(overlap, approach_speed, WALL_STIFFNESS, WALL_DAMPING)
-    force = scale(push, direction)
+    force = push * direction
     person.get_pushed(force, dt)
     record(person.position, force, dt)
     return wall

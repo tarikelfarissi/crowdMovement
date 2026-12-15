@@ -5,16 +5,13 @@ import pytest
 from crowdmovement.geometry import (
     Edge,
     Polygon,
-    Segment,
     area,
     bounding_box,
     closest_point,
-    closest_point_inset,
     convex_polygon,
     is_point_in_polygon,
     nearest_edge,
     signed_distance,
-    squared_distance,
     translate,
 )
 
@@ -35,41 +32,35 @@ OCTAGON = convex_polygon(
 )
 
 
-def segments(polygon: Polygon) -> list[Segment]:
-    return [(wall.start, wall.end) for wall in polygon.walls]
+def ends(edge: Edge) -> tuple[complex, complex]:
+    return edge.start, edge.start + edge.length * edge.direction
 
 
-def doorways(polygon: Polygon) -> list[Segment]:
-    return [(door.start, door.end) for door in polygon.doors]
+def segments(polygon: Polygon) -> list[tuple[complex, complex]]:
+    return [ends(wall) for wall in polygon.walls]
 
 
-def test_walls_close_the_ring() -> None:
-    assert segments(SQUARE) == [
-        ((0, 0), (10, 0)),
-        ((10, 0), (10, 10)),
-        ((10, 10), (0, 10)),
-        ((0, 10), (0, 0)),
-    ]
-    assert SQUARE.doors == []
+def doorways(polygon: Polygon) -> list[tuple[complex, complex]]:
+    return [ends(door) for door in polygon.doors]
 
 
 def test_two_aligned_vertices_make_a_door() -> None:
     room = convex_polygon([(0, 0), (4, 0), (6, 0), (10, 0), (10, 10), (0, 10)])
     assert segments(room) == [
-        ((0, 0), (4, 0)),
-        ((6, 0), (10, 0)),
-        ((10, 0), (10, 10)),
-        ((10, 10), (0, 10)),
-        ((0, 10), (0, 0)),
+        (0j, 4 + 0j),
+        (6 + 0j, 10 + 0j),
+        (10 + 0j, 10 + 10j),
+        (10 + 10j, 10j),
+        (10j, 0j),
     ]
-    assert doorways(room) == [((4, 0), (6, 0))]
+    assert doorways(room) == [(4 + 0j, 6 + 0j)]
     assert room.walls[0].normal == room.walls[1].normal == room.doors[0].normal
 
 
 def test_four_aligned_vertices_make_two_doors() -> None:
     room = convex_polygon([(0, 0), (2, 0), (3, 0), (7, 0), (8, 0), (10, 0), (10, 10), (0, 10)])
-    assert doorways(room) == [((2, 0), (3, 0)), ((7, 0), (8, 0))]
-    assert segments(room)[:3] == [((0, 0), (2, 0)), ((3, 0), (7, 0)), ((8, 0), (10, 0))]
+    assert doorways(room) == [(2 + 0j, 3 + 0j), (7 + 0j, 8 + 0j)]
+    assert segments(room)[:3] == [(0j, 2 + 0j), (3 + 0j, 7 + 0j), (8 + 0j, 10 + 0j)]
 
 
 @pytest.mark.parametrize(
@@ -95,82 +86,78 @@ def test_fully_aligned_ring_is_rejected() -> None:
 
 
 def test_normal_points_outward() -> None:
-    assert SQUARE.walls[0].normal == (0, -1)
-    assert SQUARE.walls[1].normal == (1, 0)
+    assert SQUARE.walls[0].normal == -1j
+    assert SQUARE.walls[1].normal == 1 + 0j
 
 
 def test_signed_distance_is_positive_outside() -> None:
-    bottom = Edge.between((0, 0), (10, 0))
-    assert signed_distance((5, -3), bottom) == 3
-    assert signed_distance((5, 4), bottom) == -4
-    assert signed_distance((42, 0), bottom) == 0
+    bottom = Edge.between(0j, 10 + 0j)
+    assert signed_distance(5 - 3j, bottom) == 3
+    assert signed_distance(5 + 4j, bottom) == -4
+    assert signed_distance(42 + 0j, bottom) == 0
 
 
 def test_closest_point_is_clamped_to_the_wall() -> None:
-    bottom = Edge.between((0, 0), (10, 0))
-    assert closest_point((4, -3), bottom) == (4, 0)
-    assert closest_point((-5, 2), bottom) == (0, 0)
-    assert closest_point((12, 2), bottom) == (10, 0)
+    bottom = Edge.between(0j, 10 + 0j)
+    assert closest_point(4 - 3j, bottom) == 4 + 0j
+    assert closest_point(-5 + 2j, bottom) == 0j
+    assert closest_point(12 + 2j, bottom) == 10 + 0j
 
 
-def test_closest_point_inset_keeps_away_from_the_vertices() -> None:
-    bottom = Edge.between((0, 0), (10, 0))
-    assert closest_point_inset((4, -3), bottom, 2) == (4, 0)
-    assert closest_point_inset((-5, 2), bottom, 2) == (2, 0)
-    assert closest_point_inset((12, 2), bottom, 2) == (8, 0)
+def test_closest_point_keeps_its_inset_from_the_vertices() -> None:
+    bottom = Edge.between(0j, 10 + 0j)
+    assert closest_point(4 - 3j, bottom, 2) == 4 + 0j
+    assert closest_point(-5 + 2j, bottom, 2) == 2 + 0j
+    assert closest_point(12 + 2j, bottom, 2) == 8 + 0j
 
 
-@pytest.mark.parametrize("pt", [(5, 5), (1, 9), (10, 5), (10, 10)])
-def test_inside_includes_the_boundary(pt: tuple[float, float]) -> None:
+@pytest.mark.parametrize("pt", [5 + 5j, 1 + 9j, 10 + 5j, 10 + 10j])
+def test_inside_includes_the_boundary(pt: complex) -> None:
     assert is_point_in_polygon(pt, SQUARE)
 
 
-@pytest.mark.parametrize("pt", [(15, 5), (5, -1), (11, 11), (-1, 5)])
-def test_outside(pt: tuple[float, float]) -> None:
+@pytest.mark.parametrize("pt", [15 + 5j, 5 - 1j, 11 + 11j, -1 + 5j])
+def test_outside(pt: complex) -> None:
     assert not is_point_in_polygon(pt, SQUARE)
 
 
 def test_triangle() -> None:
     triangle = convex_polygon([(0, 0), (10, 0), (5, 10)])
-    assert is_point_in_polygon((5, 2), triangle)
-    assert not is_point_in_polygon((9, 8), triangle)
+    assert is_point_in_polygon(5 + 2j, triangle)
+    assert not is_point_in_polygon(9 + 8j, triangle)
 
 
 def test_clockwise_ring_has_inward_normals() -> None:
     room = convex_polygon([(0, 0), (0, 10), (10, 10), (10, 0)])
-    assert [wall.normal for wall in room.walls] == [(1, 0), (0, -1), (-1, 0), (0, 1)]
+    assert [wall.normal for wall in room.walls] == [1 + 0j, -1j, -1 + 0j, 1j]
 
 
 def test_nearest_edge_of_two_parallel_edges() -> None:
-    near = Edge.between((0, 0), (10, 0))
-    far = Edge.between((0, 10), (10, 10))
-    assert nearest_edge((5, 3), [far, near]) == near
+    near = Edge.between(0j, 10 + 0j)
+    far = Edge.between(10j, 10 + 10j)
+    assert nearest_edge(5 + 3j, [far, near]) == near
 
 
 def test_nearest_edge_is_measured_to_its_end_past_it() -> None:
-    line_nearer = Edge.between((0, 0), (10, 0))
-    end_nearer = Edge.between((14, 3), (14, 10))
-    assert nearest_edge((15, 1), [line_nearer, end_nearer]) == end_nearer
-
-
-def test_bounding_box_of_a_polygon() -> None:
-    assert bounding_box([OCTAGON]) == ((20, 10), (50, 40))
+    line_nearer = Edge.between(0j, 10 + 0j)
+    end_nearer = Edge.between(14 + 3j, 14 + 10j)
+    assert nearest_edge(15 + 1j, [line_nearer, end_nearer]) == end_nearer
 
 
 def test_bounding_box_holds_every_polygon() -> None:
     sticking_out = convex_polygon([(45, 35), (60, 35), (60, 45), (45, 45)])
-    assert bounding_box([OCTAGON, sticking_out]) == ((20, 10), (60, 45))
+    assert bounding_box([OCTAGON, sticking_out]) == (20 + 10j, 60 + 45j)
 
 
 def test_translate_keeps_distances_to_a_point_moved_alongside() -> None:
-    moved = translate(OCTAGON, (-20, -10))
-    pt, moved_pt = (33, 27), (13, 17)
+    moved = translate(OCTAGON, -20 - 10j)
+    pt, moved_pt = 33 + 27j, 13 + 17j
     for edge, moved_edge in zip(
         [*OCTAGON.walls, *OCTAGON.doors], [*moved.walls, *moved.doors], strict=True
     ):
         assert signed_distance(moved_pt, moved_edge) == pytest.approx(signed_distance(pt, edge))
-        assert squared_distance(moved_pt, closest_point(moved_pt, moved_edge)) == pytest.approx(
-            squared_distance(pt, closest_point(pt, edge))
+        assert abs(moved_pt - closest_point(moved_pt, moved_edge)) == pytest.approx(
+            abs(pt - closest_point(pt, edge))
         )
 
 

@@ -4,7 +4,7 @@ from typing import NamedTuple
 
 import pygame
 
-from crowdmovement.geometry import Edge, Polygon, Vec, add, dot, scale, sub, vertices
+from crowdmovement.geometry import Edge, Polygon
 from crowdmovement.heatmap import Heatmap
 from crowdmovement.layout import Layout
 from crowdmovement.person import Person
@@ -76,26 +76,27 @@ def draw_room(surface: pygame.Surface, view: View, layout: Layout) -> None:
             pygame.draw.polygon(surface, BLACK, [view.to_pixels(corner) for corner in band])
 
 
-def _wall_bands(polygon: Polygon) -> list[list[Vec]]:
+def _wall_bands(polygon: Polygon) -> list[list[complex]]:
     """The corners of each wall thickened behind it, joined to the edges on either side."""
-    edges = [*polygon.walls, *polygon.doors]
-    ending_at = {edge.end: edge for edge in edges}
-    starting_at = {edge.start: edge for edge in edges}
+    edges = polygon.edges
+    neighbours = zip(edges[-1:] + edges[:-1], edges, edges[1:] + edges[:1], strict=True)
     return [
         [
             wall.start,
-            wall.end,
-            _behind(wall.end, wall, starting_at[wall.end]),
-            _behind(wall.start, ending_at[wall.start], wall),
+            after.start,
+            _behind(after.start, wall, after),
+            _behind(wall.start, before, wall),
         ]
-        for wall in polygon.walls
+        for before, wall, after in neighbours
+        if not wall.is_door
     ]
 
 
-def _behind(corner: Vec, before: Edge, after: Edge) -> Vec:
+def _behind(corner: complex, before: Edge, after: Edge) -> complex:
     """Where the lines of both edges cross once moved WALL_THICKNESS away from the people."""
-    shift = WALL_THICKNESS / (1 + dot(before.normal, after.normal))
-    return sub(corner, scale(shift, add(before.normal, after.normal)))
+    turn = after.direction / before.direction
+    shift = WALL_THICKNESS / (1 + turn.real)
+    return corner - shift * (before.normal + after.normal)
 
 
 def draw_people(surface: pygame.Surface, view: View, people: list[Person]) -> None:
@@ -124,7 +125,7 @@ def draw_heatmap(surface: pygame.Surface, view: View, heatmap: Heatmap, layout: 
     cell_pixels = heatmap.CELL_SIZE * view.scale
     size = (round(heatmap.columns * cell_pixels), round(heatmap.rows * cell_pixels))
     heat = pygame.Surface(surface.get_size(), pygame.SRCALPHA)
-    heat.blit(pygame.transform.scale(_heat_grid(heatmap), size), view.to_pixels((0, 0)))
+    heat.blit(pygame.transform.scale(_heat_grid(heatmap), size), view.to_pixels(0j))
     heat.blit(_floor(surface.get_size(), view, layout), (0, 0), special_flags=pygame.BLEND_RGBA_MIN)
     surface.blit(heat, (0, 0))
 
@@ -132,9 +133,9 @@ def draw_heatmap(surface: pygame.Surface, view: View, heatmap: Heatmap, layout: 
 def _floor(size: tuple[int, int], view: View, layout: Layout) -> pygame.Surface:
     """Opaque white inside the room and out of the obstacles, transparent elsewhere."""
     floor = pygame.Surface(size, pygame.SRCALPHA)
-    pygame.draw.polygon(floor, WHITE, [view.to_pixels(v) for v in vertices(layout.room)])
+    pygame.draw.polygon(floor, WHITE, [view.to_pixels(edge.start) for edge in layout.room.edges])
     for obstacle in layout.obstacles:
-        pygame.draw.polygon(floor, CLEAR, [view.to_pixels(v) for v in vertices(obstacle)])
+        pygame.draw.polygon(floor, CLEAR, [view.to_pixels(edge.start) for edge in obstacle.edges])
     return floor
 
 

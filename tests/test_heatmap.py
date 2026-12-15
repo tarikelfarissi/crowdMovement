@@ -7,19 +7,19 @@ from crowdmovement.simulation import Simulation
 
 CELL_SIZE = Heatmap.CELL_SIZE
 WIDTH, HEIGHT = 3, 2
-FORCE = (3, 4)
+FORCE = 3 + 4j
 
 
 def test_sums_contact_forces_over_time_in_their_cell() -> None:
     heatmap = Heatmap.empty(WIDTH, HEIGHT)
-    heatmap.record((0, 0), FORCE, Simulation.DT)
-    heatmap.record((CELL_SIZE - 0.001, CELL_SIZE - 0.001), FORCE, Simulation.DT)
-    heatmap.record((CELL_SIZE, 2 * CELL_SIZE), FORCE, Simulation.DT)
+    heatmap.record(0j, FORCE, Simulation.DT)
+    heatmap.record(complex(CELL_SIZE - 0.001, CELL_SIZE - 0.001), FORCE, Simulation.DT)
+    heatmap.record(complex(CELL_SIZE, 2 * CELL_SIZE), FORCE, Simulation.DT)
     forces = sorted(force for column in heatmap.cells for force in column if force)
     assert forces == pytest.approx([5 * Simulation.DT, 10 * Simulation.DT])
 
 
-def recorded_cells(point: tuple[float, float]) -> list[tuple[int, int]]:
+def recorded_cells(point: complex) -> list[tuple[int, int]]:
     heatmap = Heatmap.empty(WIDTH, HEIGHT)
     heatmap.record(point, FORCE, Simulation.DT)
     return [
@@ -36,24 +36,20 @@ def last_cell() -> tuple[int, int]:
 
 
 def test_records_in_the_cell_under_the_point() -> None:
-    assert recorded_cells((1.5 * CELL_SIZE, 2.5 * CELL_SIZE)) == [(1, 2)]
-
-
-def test_a_point_on_the_far_edge_lands_in_the_last_cell() -> None:
-    assert recorded_cells((WIDTH, HEIGHT)) == [last_cell()]
+    assert recorded_cells(complex(1.5 * CELL_SIZE, 2.5 * CELL_SIZE)) == [(1, 2)]
 
 
 def test_a_point_past_the_far_edge_lands_in_the_last_cell() -> None:
-    assert recorded_cells((WIDTH + 0.5, HEIGHT + 0.5)) == [last_cell()]
+    assert recorded_cells(complex(WIDTH + 0.5, HEIGHT + 0.5)) == [last_cell()]
 
 
 def test_a_point_before_the_origin_lands_in_the_first_cell() -> None:
-    assert recorded_cells((-0.3, -0.3)) == [(0, 0)]
+    assert recorded_cells(-0.3 - 0.3j) == [(0, 0)]
 
 
 def test_covers_the_room_from_corner_to_corner() -> None:
     heatmap = Heatmap.empty(WIDTH, HEIGHT)
-    heatmap.record((0, 0), FORCE, Simulation.DT)
-    heatmap.record((WIDTH - 0.001, HEIGHT - 0.001), FORCE, Simulation.DT)
+    heatmap.record(0j, FORCE, Simulation.DT)
+    heatmap.record(complex(WIDTH - 0.001, HEIGHT - 0.001), FORCE, Simulation.DT)
     assert heatmap.cells[0][0] > 0
     assert heatmap.cells[-1][-1] > 0

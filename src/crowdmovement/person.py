@@ -2,8 +2,6 @@ from dataclasses import dataclass, field
 from random import Random
 from typing import ClassVar, Self
 
-from crowdmovement.geometry import Vec, add, norm, scale, sub
-
 
 @dataclass(eq=False)
 class Person:
@@ -17,13 +15,13 @@ class Person:
     STRESS_DECAY: ClassVar[float] = 0.5  # 1/s
     STRESS_PER_FORCE: ClassVar[float] = STRESS_GROWTH * RELAXATION_TIME / (MASS_MEAN * SPEED_MEAN)
 
-    position: Vec
+    position: complex
     radius: float = RADIUS_MEAN
-    velocity: Vec = (0.0, 0.0)
+    velocity: complex = 0j
     stress: float = 0.0
     desired_speed: float = SPEED_MEAN
     mass: float = field(init=False)
-    force: Vec = field(default=(0.0, 0.0), init=False)
+    force: complex = field(default=0j, init=False)
 
     def __post_init__(self) -> None:
         self.mass = ((self.radius / self.RADIUS_MEAN) ** 2) * self.MASS_MEAN
@@ -34,27 +32,23 @@ class Person:
         radius = rng.uniform(
             cls.RADIUS_MEAN - cls.RADIUS_SPREAD, cls.RADIUS_MEAN + cls.RADIUS_SPREAD
         )
-        position = (rng.uniform(0, width), rng.uniform(0, height))
+        position = complex(rng.uniform(0, width), rng.uniform(0, height))
         speed = rng.uniform(cls.SPEED_MEAN - cls.SPEED_SPREAD, cls.SPEED_MEAN + cls.SPEED_SPREAD)
         return cls(position, radius, desired_speed=speed)
 
-    def _add_force(self, force: Vec) -> None:
-        self.force = add(self.force, force)
-
-    def get_pushed(self, force: Vec, dt: float) -> None:
+    def get_pushed(self, force: complex, dt: float) -> None:
         """Get pushed by the force for this step and build up stress."""
-        self._add_force(force)
-        self.stress += self.STRESS_PER_FORCE * norm(force) * dt
+        self.force += force
+        self.stress += self.STRESS_PER_FORCE * abs(force) * dt
 
-    def walk_to_exit(self, direction: Vec) -> None:
+    def walk_to_exit(self, direction: complex) -> None:
         """Pull toward the desired speed in this direction, reached over the relaxation time."""
-        desired = scale(self.desired_speed, direction)
-        gap = sub(desired, self.velocity)
-        self._add_force(scale(self.mass / self.RELAXATION_TIME, gap))
+        gap = self.desired_speed * direction - self.velocity
+        self.force += self.mass / self.RELAXATION_TIME * gap
 
     def move(self, dt: float) -> None:
         """Accelerate by the forces of the step, then travel one step while stress fades."""
-        self.velocity = add(self.velocity, scale(dt / self.mass, self.force))
-        self.force = (0.0, 0.0)
-        self.position = add(self.position, scale(dt, self.velocity))
+        self.velocity += dt / self.mass * self.force
+        self.force = 0j
+        self.position += dt * self.velocity
         self.stress = max(0, min(self.stress - self.STRESS_DECAY * dt, 1))
