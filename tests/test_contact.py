@@ -1,5 +1,8 @@
 """Contacts push people apart and off walls; a wall turns the wish along it toward the door."""
 
+from itertools import combinations
+from random import Random
+
 import pytest
 
 from crowdmovement.contact import (
@@ -12,6 +15,7 @@ from crowdmovement.contact import (
     push_people,
 )
 from crowdmovement.geometry import TOLERANCE, Edge, convex_polygon
+from crowdmovement.layout import Layout
 from crowdmovement.person import Person
 from crowdmovement.presets import PRESETS
 from crowdmovement.simulation import Simulation
@@ -87,6 +91,29 @@ def test_a_contact_stresses_both_people() -> None:
     people = [Person(2 + 0j), Person(2.4 + 0j)]
     push_people(people, Simulation.DT, ignore)
     assert all(person.stress > 0 for person in people)
+
+
+@pytest.mark.parametrize("layout", PRESETS.values(), ids=PRESETS.keys())
+def test_every_contact_of_a_jammed_crowd_is_applied(layout: Layout) -> None:
+    simulation = Simulation.start(layout, 100, Random(0))
+    for _ in range(300):  # 3 s: the crowd jams at the doors
+        simulation.step()
+    people = simulation.people
+    expected = {person: 0j for person in people}
+    for person, other in combinations(people, 2):
+        if abs(person.position - other.position) < person.radius + other.radius:
+            push = force_between(person, other)
+            expected[person] -= push
+            expected[other] += push
+    push_people(people, Simulation.DT, ignore)
+    assert any(expected.values())
+    assert [person.force for person in people] == pytest.approx(list(expected.values()))
+
+
+def test_bodies_wider_than_drawn_ones_push_each_other() -> None:
+    people = [Person(0.54 + 1j, 0.3), Person(1.12 + 1j, 0.3)]
+    push_people(people, Simulation.DT, ignore)
+    assert people[0].force.real < 0 < people[1].force.real
 
 
 OVERLAP = 0.05  # m

@@ -1,6 +1,6 @@
-from collections.abc import Callable
-from itertools import combinations
-from math import sqrt
+from collections.abc import Callable, Iterator
+from itertools import combinations, product
+from math import floor, sqrt
 
 from crowdmovement.geometry import Edge, Polygon, closest_point, signed_distance
 from crowdmovement.person import Person
@@ -13,6 +13,7 @@ CONTACT_DAMPING = 2 * CONTACT_DAMPING_RATIO * sqrt(CONTACT_STIFFNESS * Person.MA
 # against a wall : a person alone deforms (not two)
 WALL_STIFFNESS = 2 * CONTACT_STIFFNESS
 WALL_DAMPING = 2 * CONTACT_DAMPING
+FORWARD_NEIGHBOURS = ((1, 0), (-1, 1), (0, 1), (1, 1))
 
 
 def is_inside(person: Person, room: Polygon) -> bool:
@@ -51,17 +52,41 @@ def force_between(person: Person, other: Person) -> complex:
 
 def push_people(people: list[Person], dt: float, record: Recorder) -> None:
     """Apply every contact of this step and record the force on each person."""
-    pairs = [
-        (person, other)
-        for person, other in combinations(people, 2)
-        if abs(person.position - other.position) < person.radius + other.radius
-    ]
+    pairs = _touching_pairs(people)
     pushes = [force_between(person, other) for person, other in pairs]
     for (person, other), push in zip(pairs, pushes, strict=True):
         person.get_pushed(-push, dt)
         other.get_pushed(push, dt)
         record(person.position, -push, dt)
         record(other.position, push, dt)
+
+
+def _touching_pairs(people: list[Person]) -> list[tuple[Person, Person]]:
+    """Every pair of people in contact, once.
+
+    The cells are as wide as the widest contact, so two people in contact
+    share a cell or sit in neighbouring ones.
+    """
+    if not people:
+        return []
+    size = 2 * max(person.radius for person in people)
+    cells: dict[tuple[int, int], list[Person]] = {}
+    for person in people:
+        cell = floor(person.position.real / size), floor(person.position.imag / size)
+        cells.setdefault(cell, []).append(person)
+    return [
+        (person, other)
+        for person, other in _neighbour_pairs(cells)
+        if abs(person.position - other.position) < person.radius + other.radius
+    ]
+
+
+def _neighbour_pairs(cells: dict[tuple[int, int], list[Person]]) -> Iterator[tuple[Person, Person]]:
+    """Every pair of people in the same cell or in neighbouring cells, once."""
+    for (column, row), here in cells.items():
+        yield from combinations(here, 2)
+        for d_column, d_row in FORWARD_NEIGHBOURS:
+            yield from product(here, cells.get((column + d_column, row + d_row), []))
 
 
 def along_wall(wish: complex, wall: Edge, target: complex) -> complex:
