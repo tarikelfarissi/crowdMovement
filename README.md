@@ -45,12 +45,12 @@ A single run depends on where people start.
 
 ```console
 $ uv run crowdmovement funnel --runs 20 --seed 0
-Seed 0: evacuated in 12.4 s
-Seed 1: evacuated in 12.9 s
+Seed 0: evacuated in 12.92 s
+Seed 1: evacuated in 12.98 s
 ...
-Seed 19: evacuated in 12.18 s
+Seed 19: evacuated in 12.23 s
 Evacuated: 20 of 20 runs
-Evacuation time: 12.52 ± 0.38 s
+Evacuation time: 12.73 ± 0.52 s
 ```
 
 The seeds count up from `--seed`, or from a random one.
