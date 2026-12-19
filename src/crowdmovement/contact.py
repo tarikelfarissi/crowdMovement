@@ -2,7 +2,7 @@ from collections.abc import Callable, Iterator
 from itertools import combinations, product
 from math import floor, sqrt
 
-from crowdmovement.geometry import Edge, Polygon, closest_point, signed_distance
+from crowdmovement.geometry import Edge, Polygon, closest_point, distance, signed_distance
 from crowdmovement.person import Person
 
 type Recorder = Callable[[complex, complex, float], None]
@@ -28,7 +28,7 @@ def overlaps(person: Person, obstacle: Polygon) -> bool:
     edges = obstacle.edges
     if all(signed_distance(position, edge) <= 0 for edge in edges):
         return True
-    return any(abs(position - closest_point(position, edge)) < person.radius for edge in edges)
+    return any(distance(position, edge) < person.radius for edge in edges)
 
 
 def spring_dashpot(

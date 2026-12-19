@@ -61,9 +61,15 @@ def closest_point(pt: complex, edge: Edge, inset: float = 0.0) -> complex:
     return edge.start + along * edge.direction
 
 
+def distance(pt: complex, edge: Edge) -> float:
+    """Distance to the closest point of the edge."""
+    local = (pt - edge.start) / edge.direction
+    return abs(local - min(edge.length, max(0.0, local.real)))
+
+
 def nearest_edge(pt: complex, edges: list[Edge]) -> Edge:
     """The edge with the closest point to pt."""
-    return min(edges, key=lambda edge: abs(pt - closest_point(pt, edge)))
+    return min(edges, key=lambda edge: distance(pt, edge))
 
 
 def convex_polygon(vertices: list[tuple[float, float]]) -> Polygon:
