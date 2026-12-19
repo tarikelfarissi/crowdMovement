@@ -1,8 +1,11 @@
 from collections.abc import Callable, Iterator
+from dataclasses import dataclass
 from itertools import combinations, product
-from math import floor, sqrt
+from math import ceil, floor, sqrt
+from typing import Self
 
 from crowdmovement.geometry import Edge, Polygon, closest_point, distance, signed_distance
+from crowdmovement.layout import Layout
 from crowdmovement.person import Person
 
 type Recorder = Callable[[complex, complex, float], None]
@@ -102,31 +105,28 @@ def along_wall(wish: complex, wall: Edge, target: complex) -> complex:
     return abs(wish) * heading
 
 
-def nearest_wall(person: Person, polygons: list[Polygon]) -> Edge | None:
-    """The nearest wall of the polygons the body touches from the front, if any."""
+def nearest_wall(person: Person, walls: list[Edge]) -> Edge | None:
+    """The nearest of the walls the body touches from the front, if any."""
     position = person.position
     nearest = None
     nearest_distance = person.radius
-    for polygon in polygons:
-        for wall in polygon.walls:
-            # The body as the wall sees it: real along the wall, imaginary to its left
-            seen = (position - wall.start) / wall.direction
-            line = -seen.imag
-            # The wall is never closer than its line
-            if line <= 0 or line >= nearest_distance:
-                continue
-            along = min(wall.length, max(0.0, seen.real))
-            dist = abs(seen - along)
-            if dist < nearest_distance:
-                nearest, nearest_distance = wall, dist
+    for wall in walls:
+        # The body as the wall sees it: real along the wall, imaginary to its left
+        seen = (position - wall.start) / wall.direction
+        line = -seen.imag
+        # The wall is never closer than its line
+        if line <= 0 or line >= nearest_distance:
+            continue
+        along = min(wall.length, max(0.0, seen.real))
+        dist = abs(seen - along)
+        if dist < nearest_distance:
+            nearest, nearest_distance = wall, dist
     return nearest
 
 
-def push_off_walls(
-    person: Person, polygons: list[Polygon], dt: float, record: Recorder
-) -> Edge | None:
+def push_off_walls(person: Person, walls: list[Edge], dt: float, record: Recorder) -> Edge | None:
     """Push the body away from the nearest wall it touches, and return that wall."""
-    wall = nearest_wall(person, polygons)
+    wall = nearest_wall(person, walls)
     if wall is None:
         return None
     away = person.position - closest_point(person.position, wall)
@@ -139,3 +139,35 @@ def push_off_walls(
     person.get_pushed(force, dt)
     record(person.position, force, dt)
     return wall
+
+
+@dataclass(frozen=True, slots=True)
+class WallGrid:
+    """The walls near each square of the room, so that a body checks only those."""
+
+    walls: list[Edge]
+    size: float  # m, side of a square: the widest drawn body
+    by_square: dict[tuple[int, int], list[Edge]]
+
+    @classmethod
+    def of(cls, layout: Layout) -> Self:
+        """For each square, the walls a body no wider than a drawn one could touch from it."""
+        widest_radius = Person.RADIUS_MEAN + Person.RADIUS_SPREAD
+        size = 2 * widest_radius
+        # Every point of a square lies within half a diagonal of its centre
+        reach = widest_radius + size / sqrt(2)
+        by_square: dict[tuple[int, int], list[Edge]] = {}
+        for column in range(ceil(layout.width / size)):
+            for row in range(ceil(layout.height / size)):
+                centre = complex(column + 0.5, row + 0.5) * size
+                # Kept in layout order: of two walls as near, the body leans on the first
+                by_square[column, row] = [
+                    wall for wall in layout.walls if distance(centre, wall) <= reach
+                ]
+        return cls(layout.walls, size, by_square)
+
+    def near(self, person: Person) -> list[Edge]:
+        """The walls the body could touch: all of them if it is out of the layout's bounding box."""
+        position = person.position
+        square = floor(position.real / self.size), floor(position.imag / self.size)
+        return self.by_square.get(square, self.walls)

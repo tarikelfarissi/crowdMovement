@@ -1,10 +1,11 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from math import pi, sqrt
 from random import Random
 from typing import ClassVar, Self
 
 from crowdmovement.contact import (
     Recorder,
+    WallGrid,
     along_wall,
     ignore,
     is_inside,
@@ -43,6 +44,10 @@ class Simulation:
     steps: int = 0
     stall_time: float = 10  # s
     last_exit: float = 0.0  # s
+    wall_grid: WallGrid = field(init=False, repr=False, compare=False)
+
+    def __post_init__(self) -> None:
+        self.wall_grid = WallGrid.of(self.layout)
 
     @classmethod
     def start(cls, layout: Layout, crowd_size: int, rng: Random) -> Self:
@@ -99,7 +104,7 @@ class Simulation:
         push_people(self.people, self.DT, record)
         for person in self.people:
             wish = exit_direction(person, self.layout)
-            wall = push_off_walls(person, self.layout.polygons, self.DT, record)
+            wall = push_off_walls(person, self.wall_grid.near(person), self.DT, record)
             if wall is not None:
                 wish = along_wall(wish, wall, exit_target(person, self.layout))
             person.walk_to_exit(wish)
