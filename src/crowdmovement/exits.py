@@ -27,8 +27,10 @@ def exit_direction(person: Person, layout: Layout) -> complex:
 def has_left(person: Person, layout: Layout) -> bool:
     """Whether the person has crossed a door, out of the room or into an obstacle."""
     position = person.position
-    out_of_room = any(signed_distance(position, door) <= 0 for door in layout.room.doors)
-    in_obstacle = any(
-        is_point_in_polygon(position, obstacle) for obstacle in layout.obstacles if obstacle.doors
-    )
-    return out_of_room or in_obstacle
+    for door in layout.room.doors:
+        if signed_distance(position, door) <= 0:
+            return True
+    for obstacle in layout.obstacles:
+        if obstacle.doors and is_point_in_polygon(position, obstacle):
+            return True
+    return False
