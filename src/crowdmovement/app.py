@@ -94,9 +94,12 @@ def watch(layout: Layout, crowd_size: int, seed: int) -> int:
         pygame.display.update()
         clock.tick(fps)
     print(f"Result: {outcome(simulation)}")
+    drawn_size: tuple[int, int] | None = None
     while simulation.is_over and not window_closed():
-        draw_frame(window, simulation)
-        draw_status(window, status(simulation, seed))
+        if window.get_size() != drawn_size:
+            draw_frame(window, simulation)
+            draw_status(window, status(simulation, seed))
+            drawn_size = window.get_size()
         pygame.display.update()
         clock.tick(fps)
     pygame.quit()
