@@ -84,9 +84,11 @@ def _touching_pairs(people: list[Person]) -> list[tuple[Person, Person]]:
 def _neighbour_pairs(cells: dict[tuple[int, int], list[Person]]) -> Iterator[tuple[Person, Person]]:
     """Every pair of people in the same cell or in neighbouring cells, once."""
     for (column, row), here in cells.items():
-        yield from combinations(here, 2)
+        if len(here) > 1:
+            yield from combinations(here, 2)
         for d_column, d_row in FORWARD_NEIGHBOURS:
-            yield from product(here, cells.get((column + d_column, row + d_row), []))
+            if there := cells.get((column + d_column, row + d_row)):
+                yield from product(here, there)
 
 
 def along_wall(wish: complex, wall: Edge, target: complex) -> complex:
