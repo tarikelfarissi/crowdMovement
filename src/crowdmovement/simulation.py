@@ -24,7 +24,7 @@ def check_fits(layout: Layout, crowd_size: int) -> None:
         )
 
 
-@dataclass
+@dataclass(slots=True)
 class Simulation:
     DT: ClassVar[float] = 0.01  # s
     SPAWN_INTERVAL: ClassVar[float] = 0.1  # s

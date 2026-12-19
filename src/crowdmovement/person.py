@@ -3,7 +3,7 @@ from random import Random
 from typing import ClassVar, Self
 
 
-@dataclass(eq=False)
+@dataclass(eq=False, slots=True)
 class Person:
     MASS_MEAN: ClassVar[float] = 70  # kg
     RADIUS_MEAN: ClassVar[float] = 0.25  # m

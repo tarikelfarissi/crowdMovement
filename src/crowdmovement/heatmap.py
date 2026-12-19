@@ -5,7 +5,7 @@ from typing import ClassVar, Self
 from crowdmovement.person import Person
 
 
-@dataclass
+@dataclass(slots=True)
 class Heatmap:
     """Contact forces summed over time, per cell of the room."""
 

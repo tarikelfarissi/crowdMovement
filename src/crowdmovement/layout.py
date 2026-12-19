@@ -6,7 +6,7 @@ from typing import Self
 from crowdmovement.geometry import Edge, Polygon, bounding_box, signed_area, translate
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class Layout:
     """A room and its obstacles, with their bounding box starting at the origin."""
 
