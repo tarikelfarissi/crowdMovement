@@ -6,10 +6,9 @@ TOLERANCE = 1e-9  # m
 
 @dataclass(frozen=True)
 class Edge:
-    """Oriented segment with its unit normal on the right: outward for a counter-clockwise ring.
+    """A side of a polygon: from start, length metres along direction.
 
-    A vector from start, divided by direction, has its distance along the edge as real part
-    and its distance to the left of the edge as imaginary part.
+    The normal points to the right of direction, toward the people.
     """
 
     start: complex
