@@ -4,6 +4,7 @@ from random import Random
 
 import pytest
 
+from crowdmovement.contact import ignore
 from crowdmovement.presets import PRESETS
 from crowdmovement.simulation import Simulation
 
@@ -23,7 +24,7 @@ TIME_LIMITS = {
 def run(name: str) -> Simulation:
     simulation = Simulation.start(PRESETS[name], CROWD_SIZE, Random(0))
     assert len(simulation.people) == CROWD_SIZE
-    simulation.run()
+    simulation.run(ignore)
     return simulation
 
 

@@ -6,6 +6,8 @@ from statistics import mean, stdev
 
 import pygame
 
+from crowdmovement.contact import ignore
+from crowdmovement.heatmap import Heatmap
 from crowdmovement.layout import Layout
 from crowdmovement.presets import PRESETS
 from crowdmovement.render import draw_frame, draw_status
@@ -82,22 +84,23 @@ def watch(layout: Layout, crowd_size: int, seed: int) -> int:
     """
     print(f"Seed: {seed}")
     simulation = Simulation.start(layout, crowd_size, Random(seed))
+    heatmap = Heatmap.empty(layout.width, layout.height)
     pygame.init()
     window = pygame.display.set_mode((0, 0), pygame.RESIZABLE)
     pygame.display.set_caption("crowdMovement")
     clock = pygame.time.Clock()
     fps = int(1 / Simulation.DT)
     while not simulation.is_over and not window_closed():
-        draw_frame(window, simulation)
+        draw_frame(window, simulation, heatmap)
         draw_status(window, status(simulation, seed))
-        simulation.step()
+        simulation.step(heatmap.record)
         pygame.display.update()
         clock.tick(fps)
     print(f"Result: {outcome(simulation)}")
     drawn_size: tuple[int, int] | None = None
     while simulation.is_over and not window_closed():
         if window.get_size() != drawn_size:
-            draw_frame(window, simulation)
+            draw_frame(window, simulation, heatmap)
             draw_status(window, status(simulation, seed))
             drawn_size = window.get_size()
         pygame.display.update()
@@ -109,7 +112,7 @@ def watch(layout: Layout, crowd_size: int, seed: int) -> int:
 def evacuate(layout: Layout, crowd_size: int, seed: int) -> Simulation:
     """The finished run of a seed."""
     simulation = Simulation.start(layout, crowd_size, Random(seed))
-    simulation.run()
+    simulation.run(ignore)
     return simulation
 
 

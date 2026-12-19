@@ -16,6 +16,10 @@ WALL_DAMPING = 2 * CONTACT_DAMPING
 FORWARD_NEIGHBOURS = ((1, 0), (-1, 1), (0, 1), (1, 1))
 
 
+def ignore(point: complex, force: complex, dt: float) -> None:
+    """Record nothing."""
+
+
 def is_inside(person: Person, room: Polygon) -> bool:
     """Whether the whole body stands inside the room."""
     position = person.position

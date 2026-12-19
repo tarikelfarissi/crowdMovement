@@ -3,10 +3,17 @@ from math import pi, sqrt
 from random import Random
 from typing import ClassVar, Self
 
-from crowdmovement.contact import along_wall, is_inside, overlaps, push_off_walls, push_people
+from crowdmovement.contact import (
+    Recorder,
+    along_wall,
+    ignore,
+    is_inside,
+    overlaps,
+    push_off_walls,
+    push_people,
+)
 from crowdmovement.exits import exit_direction, exit_target, has_left
 from crowdmovement.geometry import area
-from crowdmovement.heatmap import Heatmap
 from crowdmovement.layout import Layout, closed
 from crowdmovement.person import Person
 
@@ -33,7 +40,6 @@ class Simulation:
 
     layout: Layout
     people: list[Person]
-    heatmap: Heatmap
     steps: int = 0
     stall_time: float = 10  # s
     last_exit: float = 0.0  # s
@@ -42,11 +48,11 @@ class Simulation:
     def start(cls, layout: Layout, crowd_size: int, rng: Random) -> Self:
         """Spawn the crowd with the doors closed, then open them."""
         check_fits(layout, crowd_size)
-        filling = cls(closed(layout), [], Heatmap.empty(layout.width, layout.height))
+        filling = cls(closed(layout), [])
         filling._fill(crowd_size, rng)
         for person in filling.people:
             person.stress = 0.0
-        return cls(layout, filling.people, Heatmap.empty(layout.width, layout.height))
+        return cls(layout, filling.people)
 
     @property
     def elapsed(self) -> float:
@@ -64,9 +70,9 @@ class Simulation:
         """Everyone has left, or nobody left before the deadline."""
         return not self.people or self.elapsed >= self.deadline
 
-    def run(self) -> None:
+    def run(self, record: Recorder) -> None:
         while not self.is_over:
-            self.step()
+            self.step(record)
 
     def _fill(self, crowd_size: int, rng: Random) -> None:
         """Spawn people one by one, each pushing the others aside."""
@@ -86,11 +92,10 @@ class Simulation:
 
     def _settle(self, duration: float) -> None:
         for _ in range(round(duration / self.DT)):
-            self.step()
+            self.step(ignore)
 
-    def step(self) -> None:
-        """Advance one time step and record its contact forces in the heatmap."""
-        record = self.heatmap.record
+    def step(self, record: Recorder) -> None:
+        """Advance one time step and record its contact forces."""
         push_people(self.people, self.DT, record)
         for person in self.people:
             wish = exit_direction(person, self.layout)

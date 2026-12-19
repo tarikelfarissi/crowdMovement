@@ -10,6 +10,7 @@ from crowdmovement.contact import (
     WALL_STIFFNESS,
     along_wall,
     force_between,
+    ignore,
     overlaps,
     push_off_walls,
     push_people,
@@ -21,10 +22,6 @@ from crowdmovement.presets import PRESETS
 from crowdmovement.simulation import Simulation
 
 LAYOUT = PRESETS["central-obstacle"]
-
-
-def ignore(point: complex, force: complex, dt: float) -> None:
-    pass
 
 
 def momentum(people: list[Person]) -> complex:
@@ -97,7 +94,7 @@ def test_a_contact_stresses_both_people() -> None:
 def test_every_contact_of_a_jammed_crowd_is_applied(layout: Layout) -> None:
     simulation = Simulation.start(layout, 100, Random(0))
     for _ in range(300):  # 3 s: the crowd jams at the doors
-        simulation.step()
+        simulation.step(ignore)
     people = simulation.people
     expected = {person: 0j for person in people}
     for person, other in combinations(people, 2):
