@@ -5,7 +5,7 @@ from typing import ClassVar, Self
 from crowdmovement.person import Person
 
 
-@dataclass
+@dataclass(slots=True)
 class Heatmap:
     """Contact forces summed over time, per cell of the room."""
 
@@ -40,4 +40,9 @@ class Heatmap:
 
     def _cell_index(self, coordinate: float, cell_count: int) -> int:
         """The cell holding the coordinate, the edge one for a body pushed past a wall."""
-        return min(max(int(coordinate / self.CELL_SIZE), 0), cell_count - 1)
+        index = int(coordinate / self.CELL_SIZE)
+        if index < 0:
+            return 0
+        if index >= cell_count:
+            return cell_count - 1
+        return index

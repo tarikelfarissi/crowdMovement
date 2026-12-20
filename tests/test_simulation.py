@@ -2,6 +2,7 @@
 
 import pytest
 
+from crowdmovement.contact import ignore
 from crowdmovement.geometry import convex_polygon
 from crowdmovement.heatmap import Heatmap
 from crowdmovement.layout import Layout
@@ -13,13 +14,13 @@ LAYOUT = PRESETS["central-obstacle"]
 
 
 def simulation_of(people: list[Person], layout: Layout = LAYOUT) -> Simulation:
-    return Simulation(layout, people, Heatmap.empty(layout.width, layout.height))
+    return Simulation(layout, people)
 
 
 def test_people_crossing_a_door_leave_in_the_same_step() -> None:
     just_inside = complex(LAYOUT.width / 2, LAYOUT.height - 0.01)
     simulation = simulation_of([Person(just_inside, velocity=complex(0, 0.02 / Simulation.DT))])
-    simulation.step()
+    simulation.step(ignore)
     assert simulation.is_over
 
 
@@ -28,7 +29,7 @@ CLOSED = Layout.of(convex_polygon([(0, 0), (0, 6), (10, 6), (10, 0)]), [])
 
 def run_until_over(simulation: Simulation) -> Simulation:
     while not simulation.is_over:
-        simulation.step()
+        simulation.step(ignore)
     return simulation
 
 
@@ -42,12 +43,13 @@ def test_a_lone_walker_leaves_after_the_walk_and_the_time_to_get_going() -> None
     room = PRESETS["empty-room"]
     start_y = 2
     simulation = simulation_of([Person(complex(room.width / 2, start_y))], room)
-    simulation.run()
+    simulation.run(ignore)
     walk = (room.height - start_y) / Person.SPEED_MEAN
     assert simulation.last_exit == pytest.approx(walk + Person.RELAXATION_TIME, abs=0.05)
 
 
 def test_a_body_against_a_wall_heats_the_heatmap() -> None:
     simulation = simulation_of([Person(complex(Person.RADIUS_MEAN - 0.05, 3))])
-    simulation.step()
-    assert sum(map(sum, simulation.heatmap.cells)) > 0
+    heatmap = Heatmap.empty(LAYOUT.width, LAYOUT.height)
+    simulation.step(heatmap.record)
+    assert sum(map(sum, heatmap.cells)) > 0

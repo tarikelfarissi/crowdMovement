@@ -2,7 +2,7 @@ from dataclasses import dataclass
 from typing import ClassVar, Self
 
 
-@dataclass
+@dataclass(slots=True)
 class View:
     """Where the room lands on a surface."""
 

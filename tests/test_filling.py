@@ -71,7 +71,5 @@ def test_filling_leaves_nobody_pressed_into_another() -> None:
     assert deepest < 0.01  # m
 
 
-def test_filling_leaves_no_stress_and_no_heat() -> None:
-    simulation = started(0)
-    assert all(person.stress == 0 for person in simulation.people)
-    assert sum(map(sum, simulation.heatmap.cells)) == 0
+def test_filling_leaves_no_stress() -> None:
+    assert all(person.stress == 0 for person in started(0).people)

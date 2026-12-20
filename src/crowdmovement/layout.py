@@ -6,13 +6,14 @@ from typing import Self
 from crowdmovement.geometry import Edge, Polygon, bounding_box, signed_area, translate
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class Layout:
     """A room and its obstacles, with their bounding box starting at the origin."""
 
     room: Polygon
     obstacles: list[Polygon]
     polygons: list[Polygon]
+    walls: list[Edge]
     doors: list[Edge]
     width: float
     height: float
@@ -31,9 +32,10 @@ class Layout:
         shifted_room = translate(room, -min_corner)
         shifted_obstacles = [translate(obstacle, -min_corner) for obstacle in obstacles]
         polygons = [shifted_room, *shifted_obstacles]
+        walls = [wall for polygon in polygons for wall in polygon.walls]
         doors = [door for polygon in polygons for door in polygon.doors]
         size = max_corner - min_corner
-        return cls(shifted_room, shifted_obstacles, polygons, doors, size.real, size.imag)
+        return cls(shifted_room, shifted_obstacles, polygons, walls, doors, size.real, size.imag)
 
 
 def closed(layout: Layout) -> Layout:

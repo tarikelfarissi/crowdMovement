@@ -4,7 +4,7 @@ from typing import Self
 TOLERANCE = 1e-9  # m
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class Edge:
     """A side of a polygon: from start, length metres along direction.
 
@@ -25,7 +25,7 @@ class Edge:
         return cls(start, direction, length, -1j * direction, is_door)
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class Polygon:
     """Convex ring; an edge between two aligned vertices is a door, left open."""
 
@@ -68,6 +68,8 @@ def distance(pt: complex, edge: Edge) -> float:
 
 def nearest_edge(pt: complex, edges: list[Edge]) -> Edge:
     """The edge with the closest point to pt."""
+    if len(edges) == 1:
+        return edges[0]
     return min(edges, key=lambda edge: distance(pt, edge))
 
 

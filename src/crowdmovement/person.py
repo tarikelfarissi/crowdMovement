@@ -3,7 +3,7 @@ from random import Random
 from typing import ClassVar, Self
 
 
-@dataclass(eq=False)
+@dataclass(eq=False, slots=True)
 class Person:
     MASS_MEAN: ClassVar[float] = 70  # kg
     RADIUS_MEAN: ClassVar[float] = 0.25  # m
@@ -51,4 +51,8 @@ class Person:
         self.velocity += dt / self.mass * self.force
         self.force = 0j
         self.position += dt * self.velocity
-        self.stress = max(0, min(self.stress - self.STRESS_DECAY * dt, 1))
+        self.stress -= self.STRESS_DECAY * dt
+        if self.stress < 0:
+            self.stress = 0.0
+        elif self.stress > 1:
+            self.stress = 1.0

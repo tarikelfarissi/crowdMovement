@@ -34,7 +34,7 @@ def _blend(start: Color, end: Color, t: float) -> Color:
     return Color(*(a + int((b - a) * t) for a, b in zip(start, end, strict=True)))
 
 
-def draw_frame(surface: pygame.Surface, simulation: Simulation) -> View:
+def draw_frame(surface: pygame.Surface, simulation: Simulation, heatmap: Heatmap) -> View:
     """The people while the run lasts, then the heatmap they left, outlining whoever is still inside.
 
     Returns where the room landed on the surface.
@@ -43,7 +43,7 @@ def draw_frame(surface: pygame.Surface, simulation: Simulation) -> View:
     view = View.fit(surface.get_size(), (layout.width, layout.height))
     surface.fill(WHITE)
     if simulation.is_over:
-        draw_heatmap(surface, view, simulation.heatmap, layout)
+        draw_heatmap(surface, view, heatmap, layout)
         draw_outlines(surface, view, simulation.people)
     else:
         draw_people(surface, view, simulation.people)

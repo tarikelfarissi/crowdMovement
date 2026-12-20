@@ -10,6 +10,7 @@ from random import Random
 
 import pygame
 
+from crowdmovement.heatmap import Heatmap
 from crowdmovement.presets import PRESETS
 from crowdmovement.render import BLACK, WHITE, draw_frame, font
 from crowdmovement.simulation import Simulation, outcome
@@ -31,17 +32,17 @@ def halfway_through_stall(simulation: Simulation) -> float:
     return simulation.deadline - simulation.stall_time / 2
 
 
-def run_until_half_gone(simulation: Simulation) -> None:
+def run_until_half_gone(simulation: Simulation, heatmap: Heatmap) -> None:
     """Step until half the people inside have left, or the run is halfway through its stall."""
     half = len(simulation.people) / 2
     while len(simulation.people) > half and simulation.elapsed < halfway_through_stall(simulation):
-        simulation.step()
+        simulation.step(heatmap.record)
 
 
-def panel(simulation: Simulation, caption: str) -> pygame.Surface:
+def panel(simulation: Simulation, heatmap: Heatmap, caption: str) -> pygame.Surface:
     """The simulation as it stands, the caption just above the room, cropped."""
     surface = pygame.Surface(PANEL)
-    view = draw_frame(surface, simulation)
+    view = draw_frame(surface, simulation, heatmap)
     text = font(LABEL_PX).render(caption, True, BLACK)
     left = (surface.get_width() - text.get_width()) / 2
     surface.blit(text, (left, view.top - text.get_height() - PADDING))
@@ -71,11 +72,13 @@ def main() -> None:
     OUTPUT.mkdir(exist_ok=True)
     for name, layout in PRESETS.items():
         simulation = Simulation.start(layout, CROWD_SIZE, Random(SEED))
-        run_until_half_gone(simulation)
+        heatmap = Heatmap.empty(layout.width, layout.height)
+        run_until_half_gone(simulation, heatmap)
         inside = len(simulation.people)
-        crowd = panel(simulation, f"After {simulation.elapsed:.1f} s, {inside} still inside")
-        simulation.run()
-        heat = panel(simulation, outcome(simulation).capitalize())
+        caption = f"After {simulation.elapsed:.1f} s, {inside} still inside"
+        crowd = panel(simulation, heatmap, caption)
+        simulation.run(heatmap.record)
+        heat = panel(simulation, heatmap, outcome(simulation).capitalize())
         path = OUTPUT / f"{name}.png"
         pygame.image.save(side_by_side(crowd, heat), path)
         print(f"{path}: {outcome(simulation)}")

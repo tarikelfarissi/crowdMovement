@@ -8,6 +8,7 @@ import sys
 from random import Random
 from time import perf_counter
 
+from crowdmovement.heatmap import Heatmap
 from crowdmovement.presets import PRESETS
 from crowdmovement.simulation import Simulation
 
@@ -16,12 +17,14 @@ filling = evacuation = 0.0
 person_steps = 0
 for seed in range(100):
     start = perf_counter()
-    simulation = Simulation.start(PRESETS["central-obstacle"], 100, Random(seed))
+    layout = PRESETS["central-obstacle"]
+    simulation = Simulation.start(layout, 100, Random(seed))
     filled = perf_counter()
     if evacuate:
+        heatmap = Heatmap.empty(layout.width, layout.height)
         while not simulation.is_over:
             person_steps += len(simulation.people)
-            simulation.step()
+            simulation.step(heatmap.record)
     filling += filled - start
     evacuation += perf_counter() - filled
 
