@@ -9,6 +9,7 @@ from crowdmovement.geometry import (
     bounding_box,
     closest_point,
     convex_polygon,
+    distance,
     is_point_in_polygon,
     nearest_edge,
     signed_distance,
@@ -109,6 +110,13 @@ def test_closest_point_keeps_its_inset_from_the_vertices() -> None:
     assert closest_point(4 - 3j, bottom, 2) == 4 + 0j
     assert closest_point(-5 + 2j, bottom, 2) == 2 + 0j
     assert closest_point(12 + 2j, bottom, 2) == 8 + 0j
+
+
+def test_distance_is_measured_to_the_closest_point_of_the_edge() -> None:
+    bottom = Edge.between(0j, 10 + 0j)
+    assert distance(4 - 3j, bottom) == 3
+    assert distance(-3 + 4j, bottom) == 5
+    assert distance(13 + 4j, bottom) == 5
 
 
 @pytest.mark.parametrize("pt", [5 + 5j, 1 + 9j, 10 + 5j, 10 + 10j])
