@@ -33,16 +33,20 @@ class Heatmap:
         return max(map(max, self.cells))
 
     def record(self, point: complex, force: complex, dt: float) -> None:
-        """Add the force, over dt, to the cell holding the point."""
-        column = self._cell_index(point.real, self.columns)
-        row = self._cell_index(point.imag, self.rows)
-        self.cells[column][row] += abs(force) * dt
+        """Add the force, over dt, to the cell holding the point.
 
-    def _cell_index(self, coordinate: float, cell_count: int) -> int:
-        """The cell holding the coordinate, the edge one for a body pushed past a wall."""
-        index = int(coordinate / self.CELL_SIZE)
-        if index < 0:
-            return 0
-        if index >= cell_count:
-            return cell_count - 1
-        return index
+        A body pushed past a wall counts in the cell at the edge.
+        """
+        cells = self.cells
+        column = int(point.real / self.CELL_SIZE)
+        if column < 0:
+            column = 0
+        elif column >= len(cells):
+            column = len(cells) - 1
+        column_cells = cells[column]
+        row = int(point.imag / self.CELL_SIZE)
+        if row < 0:
+            row = 0
+        elif row >= len(column_cells):
+            row = len(column_cells) - 1
+        column_cells[row] += abs(force) * dt
