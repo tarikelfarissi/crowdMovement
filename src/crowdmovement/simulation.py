@@ -4,10 +4,13 @@ from random import Random
 from typing import ClassVar, Self
 
 from crowdmovement.contact import (
+    WIDEST_BODY,
+    PeopleGrid,
     Recorder,
     WallGrid,
     along_wall,
     ignore,
+    in_contact,
     is_inside,
     overlaps,
     push_off_walls,
@@ -35,9 +38,10 @@ def check_fits(layout: Layout, crowd_size: int) -> None:
 @dataclass(slots=True)
 class Simulation:
     DT: ClassVar[float] = 0.01  # s
-    SPAWN_INTERVAL: ClassVar[float] = 0.1  # s
+    SPAWN_INTERVAL: ClassVar[float] = 0.1  # s, to make room after a spawn on a taken spot
     SETTLE_TIME: ClassVar[float] = 1  # s
     MAX_SPAWN_DRAWS: ClassVar[int] = 1000
+    FREE_SPOT_DRAWS: ClassVar[int] = 5
 
     layout: Layout
     people: list[Person]
@@ -80,11 +84,26 @@ class Simulation:
             self.step(record)
 
     def _fill(self, crowd_size: int, rng: Random) -> None:
-        """Spawn people one by one, each pushing the others aside."""
+        """Spawn people one by one, then let the crowd settle."""
+        grid = PeopleGrid.of(self.people, WIDEST_BODY)
         while len(self.people) < crowd_size:
-            self.people.append(self._newcomer(rng))
-            self._settle(self.SPAWN_INTERVAL)
+            self._spawn(rng, grid)
         self._settle(self.SETTLE_TIME)
+
+    def _spawn(self, rng: Random, grid: PeopleGrid) -> None:
+        """Add a person on a free spot, or on a taken one if none turns up, pushing the others aside.
+
+        Keeps the grid in step with the crowd.
+        """
+        for _ in range(self.FREE_SPOT_DRAWS):
+            newcomer = self._newcomer(rng)
+            if not any(in_contact(newcomer, other) for other in grid.near(newcomer)):
+                self.people.append(newcomer)
+                grid.add(newcomer)
+                return
+        self.people.append(newcomer)
+        self._settle(self.SPAWN_INTERVAL)
+        grid.refill(self.people)
 
     def _newcomer(self, rng: Random) -> Person:
         """A random person standing clear of the walls and obstacles."""

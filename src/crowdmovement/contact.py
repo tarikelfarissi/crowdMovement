@@ -17,6 +17,7 @@ CONTACT_DAMPING = 2 * CONTACT_DAMPING_RATIO * sqrt(CONTACT_STIFFNESS * Person.MA
 WALL_STIFFNESS = 2 * CONTACT_STIFFNESS
 WALL_DAMPING = 2 * CONTACT_DAMPING
 FORWARD_NEIGHBOURS = ((1, 0), (-1, 1), (0, 1), (1, 1))
+WIDEST_BODY = 2 * (Person.RADIUS_MEAN + Person.RADIUS_SPREAD)  # m, across the widest drawn body
 
 
 def ignore(point: complex, force: complex, dt: float) -> None:
@@ -36,6 +37,11 @@ def overlaps(person: Person, obstacle: Polygon) -> bool:
     if all(signed_distance(position, edge) <= 0 for edge in edges):
         return True
     return any(distance(position, edge) < person.radius for edge in edges)
+
+
+def in_contact(person: Person, other: Person) -> bool:
+    """Whether the two bodies touch."""
+    return abs(person.position - other.position) < person.radius + other.radius
 
 
 def spring_dashpot(
@@ -69,33 +75,15 @@ def push_people(people: list[Person], dt: float, record: Recorder) -> None:
 
 
 def _touching_pairs(people: list[Person]) -> list[tuple[Person, Person]]:
-    """Every pair of people in contact, once.
-
-    The cells are as wide as the widest contact, so two people in contact
-    share a cell or sit in neighbouring ones.
-    """
+    """Every pair of people in contact, once."""
     if not people:
         return []
-    size = 2 * max(person.radius for person in people)
-    cells: dict[tuple[int, int], list[Person]] = {}
-    for person in people:
-        cell = floor(person.position.real / size), floor(person.position.imag / size)
-        cells.setdefault(cell, []).append(person)
+    grid = PeopleGrid.of(people, 2 * max(person.radius for person in people))
     return [
         (person, other)
-        for person, other in _neighbour_pairs(cells)
+        for person, other in grid.neighbour_pairs()
         if abs(person.position - other.position) < person.radius + other.radius
     ]
-
-
-def _neighbour_pairs(cells: dict[tuple[int, int], list[Person]]) -> Iterator[tuple[Person, Person]]:
-    """Every pair of people in the same cell or in neighbouring cells, once."""
-    for (column, row), here in cells.items():
-        if len(here) > 1:
-            yield from combinations(here, 2)
-        for d_column, d_row in FORWARD_NEIGHBOURS:
-            if there := cells.get((column + d_column, row + d_row)):
-                yield from product(here, there)
 
 
 def along_wall(wish: complex, wall: Edge, target: complex) -> complex:
@@ -141,6 +129,55 @@ def push_off_walls(person: Person, walls: list[Edge], dt: float, record: Recorde
     return wall
 
 
+@dataclass(slots=True)
+class PeopleGrid:
+    """People sorted into squares, so that a body checks only the people nearby.
+
+    The squares must be as wide as the widest contact: two people in contact
+    then share a square or stand in neighbouring ones.
+    """
+
+    size: float  # m, side of a square
+    by_square: dict[tuple[int, int], list[Person]]
+
+    @classmethod
+    def of(cls, people: list[Person], size: float) -> Self:
+        grid = cls(size, {})
+        grid.refill(people)
+        return grid
+
+    def refill(self, people: list[Person]) -> None:
+        """Empty the squares, then sort these people into them."""
+        size, by_square = self.size, self.by_square
+        by_square.clear()
+        for person in people:
+            position = person.position
+            square = floor(position.real / size), floor(position.imag / size)
+            by_square.setdefault(square, []).append(person)
+
+    def add(self, person: Person) -> None:
+        self.by_square.setdefault(self._square(person), []).append(person)
+
+    def near(self, person: Person) -> Iterator[Person]:
+        """The people of the body's square and of the eight around it, the body too if it is in the grid."""
+        column, row = self._square(person)
+        for d_column, d_row in product((-1, 0, 1), repeat=2):
+            yield from self.by_square.get((column + d_column, row + d_row), ())
+
+    def neighbour_pairs(self) -> Iterator[tuple[Person, Person]]:
+        """Every pair of people in the same square or in neighbouring squares, once."""
+        for (column, row), here in self.by_square.items():
+            if len(here) > 1:
+                yield from combinations(here, 2)
+            for d_column, d_row in FORWARD_NEIGHBOURS:
+                if there := self.by_square.get((column + d_column, row + d_row)):
+                    yield from product(here, there)
+
+    def _square(self, person: Person) -> tuple[int, int]:
+        position = person.position
+        return floor(position.real / self.size), floor(position.imag / self.size)
+
+
 @dataclass(frozen=True, slots=True)
 class WallGrid:
     """The walls near each square of the room, so that a body checks only those."""
@@ -152,10 +189,9 @@ class WallGrid:
     @classmethod
     def of(cls, layout: Layout) -> Self:
         """For each square, the walls a body no wider than a drawn one could touch from it."""
-        widest_radius = Person.RADIUS_MEAN + Person.RADIUS_SPREAD
-        size = 2 * widest_radius
+        size = WIDEST_BODY
         # Every point of a square lies within half a diagonal of its centre
-        reach = widest_radius + size / sqrt(2)
+        reach = WIDEST_BODY / 2 + size / sqrt(2)
         by_square: dict[tuple[int, int], list[Edge]] = {}
         for column in range(ceil(layout.width / size)):
             for row in range(ceil(layout.height / size)):

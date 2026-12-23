@@ -1,4 +1,4 @@
-"""The crowd spawns one by one, pushing its way in; checked with independent geometry."""
+"""The crowd spawns on free spots, or pushes its way in when none turns up; checked with independent geometry."""
 
 from itertools import combinations
 from random import Random

@@ -8,6 +8,7 @@ import pytest
 from crowdmovement.contact import (
     WALL_DAMPING,
     WALL_STIFFNESS,
+    PeopleGrid,
     along_wall,
     force_between,
     ignore,
@@ -111,6 +112,38 @@ def test_bodies_wider_than_drawn_ones_push_each_other() -> None:
     people = [Person(0.54 + 1j, 0.3), Person(1.12 + 1j, 0.3)]
     push_people(people, Simulation.DT, ignore)
     assert people[0].force.real < 0 < people[1].force.real
+
+
+SQUARE = 0.5  # m
+BODY = Person(2.25 + 2.25j)  # at the centre of its square
+
+
+@pytest.mark.parametrize("side", [1, 1 + 1j, 1j, -1 + 1j, -1, -1 - 1j, -1j, 1 - 1j])
+def test_the_grid_lists_whoever_stands_in_a_square_next_to_the_body(side: complex) -> None:
+    neighbour = Person(BODY.position + SQUARE * side)
+    grid = PeopleGrid.of([neighbour], SQUARE)
+    assert list(grid.near(BODY)) == [neighbour]
+
+
+def test_the_grid_lists_nobody_two_squares_away() -> None:
+    grid = PeopleGrid.of([Person(BODY.position + 2 * SQUARE)], SQUARE)
+    assert list(grid.near(BODY)) == []
+
+
+def test_someone_added_to_the_grid_is_listed() -> None:
+    grid = PeopleGrid.of([], SQUARE)
+    newcomer = Person(BODY.position + 0.1)
+    grid.add(newcomer)
+    assert list(grid.near(BODY)) == [newcomer]
+
+
+def test_a_refilled_grid_lists_people_where_they_now_stand() -> None:
+    walker = Person(BODY.position + 0.1)
+    grid = PeopleGrid.of([walker], SQUARE)
+    walker.position += 2 * SQUARE
+    grid.refill([walker])
+    assert list(grid.near(BODY)) == []
+    assert list(grid.near(walker)) == [walker]
 
 
 OVERLAP = 0.05  # m
