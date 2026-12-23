@@ -16,7 +16,7 @@ from crowdmovement.render import BLACK, WHITE, draw_frame, font
 from crowdmovement.simulation import Simulation, outcome
 
 CROWD_SIZE = 100
-SEED = 0
+SEED = 3  # bottleneck stalls on this one, as in 4 runs out of 10
 PANEL = (600, 400)  # px
 LABEL_PX = 30  # text height
 PADDING = 16  # px, kept around what is drawn
