@@ -1,8 +1,7 @@
 """Draw the picture of every layout shown in the readme, into docs/layouts/.
 
-Each picture puts side by side the crowd once half of it has left, or halfway through the stall,
-if it stalls, and the heatmap of the run. The hall shows a bigger crowd, after 10 s.
-It takes about 7 minutes, nearly all for the hall.
+Each picture puts side by side a full room once half the crowd has left, or halfway through the
+stall, if it stalls, and the heatmap of the run. The hall takes nearly all the time.
 Run with `uv run docs/layouts.py`; no window opens.
 """
 
@@ -11,15 +10,13 @@ from random import Random
 
 import pygame
 
+from crowdmovement.app import FULL_DENSITY, crowd_at
 from crowdmovement.heatmap import Heatmap
 from crowdmovement.presets import PRESETS
 from crowdmovement.render import BLACK, WHITE, draw_frame, font
 from crowdmovement.simulation import Simulation, outcome
 
-CROWD_SIZE = 100
-HALL_CROWD_SIZE = 10_000  # 100 people would hardly show in a room 106 m wide
-HALL_TIME = 10  # s, when the crowd forms a half-circle at the door
-SEED = 0
+SEED = 3  # bottleneck stalls on this one, as in 7 runs out of 10
 PANEL = (600, 400)  # px
 LABEL_PX = 30  # text height
 PADDING = 16  # px, kept around what is drawn
@@ -74,14 +71,10 @@ def main() -> None:
     pygame.font.init()
     OUTPUT.mkdir(exist_ok=True)
     for name, layout in PRESETS.items():
-        crowd_size = HALL_CROWD_SIZE if name == "hall" else CROWD_SIZE
+        crowd_size = crowd_at(layout, FULL_DENSITY)
         simulation = Simulation.start(layout, crowd_size, Random(SEED))
         heatmap = Heatmap.empty(layout.width, layout.height)
-        if name == "hall":
-            while simulation.elapsed < HALL_TIME:
-                simulation.step(heatmap.record)
-        else:
-            run_until_half_gone(simulation, heatmap)
+        run_until_half_gone(simulation, heatmap)
         inside = len(simulation.people)
         caption = f"After {simulation.elapsed:.1f} s, {inside} still inside"
         crowd = panel(simulation, heatmap, caption)
