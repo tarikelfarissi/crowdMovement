@@ -1,5 +1,4 @@
 from dataclasses import dataclass, field
-from math import pi, sqrt
 from random import Random
 from typing import ClassVar, Self
 
@@ -17,22 +16,8 @@ from crowdmovement.contact import (
     push_people,
 )
 from crowdmovement.exits import exit_direction, exit_target, has_left
-from crowdmovement.geometry import area
 from crowdmovement.layout import Layout, closed
 from crowdmovement.person import Person
-
-DISC_PACKING_LIMIT = pi / (2 * sqrt(3))  # densest disc packing
-
-
-def check_fits(layout: Layout, crowd_size: int) -> None:
-    """Raise ValueError if the crowd can't fit, even packed at best."""
-    floor = area(layout.room) - sum(area(obstacle) for obstacle in layout.obstacles)
-    needed = crowd_size * pi * Person.RADIUS_MEAN**2
-    available = DISC_PACKING_LIMIT * floor
-    if needed > available:
-        raise ValueError(
-            f"{crowd_size} people need {needed:.1f} m², the room fits {available:.1f} m² at most"
-        )
 
 
 @dataclass(slots=True)
@@ -56,7 +41,6 @@ class Simulation:
     @classmethod
     def start(cls, layout: Layout, crowd_size: int, rng: Random) -> Self:
         """Spawn the crowd with the doors closed, then open them."""
-        check_fits(layout, crowd_size)
         filling = cls(closed(layout), [])
         filling._fill(crowd_size, rng)
         for person in filling.people:

@@ -5,9 +5,9 @@ import pytest
 from crowdmovement.app import parse_args
 
 
-def test_defaults_to_a_hundred_people_around_a_central_obstacle() -> None:
+def test_defaults_to_a_full_room_around_a_central_obstacle() -> None:
     args = parse_args([])
-    assert (args.layout, args.crowd_size) == ("central-obstacle", 100)
+    assert (args.layout, args.crowd_size) == ("central-obstacle", 213)
 
 
 def test_takes_the_layout_and_crowd_size_given() -> None:
@@ -25,9 +25,9 @@ def test_rejects_a_crowd_of_nobody() -> None:
         parse_args(["--crowd-size", "0"])
 
 
-def test_rejects_a_crowd_too_large_for_the_layout() -> None:
-    with pytest.raises(SystemExit):
-        parse_args(["bottleneck", "--crowd-size", "10000"])
+def test_cuts_a_crowd_too_large_for_the_layout(capsys: pytest.CaptureFixture[str]) -> None:
+    assert parse_args(["bottleneck", "--crowd-size", "10000"]).crowd_size == 420
+    assert "420" in capsys.readouterr().out
 
 
 def test_rejects_a_negative_seed() -> None:

@@ -21,11 +21,13 @@ uv sync
 ## Run
 
 ```bash
-uv run crowdmovement                          # 100 people around a central obstacle
-uv run crowdmovement funnel --crowd-size 200  # another layout, another crowd
+uv run crowdmovement                          # central obstacle full
+uv run crowdmovement funnel --crowd-size 200  # funnel layout with 200 people
 uv run crowdmovement --seed 42                # replay the crowd of a seed
 uv run crowdmovement --help                   # every option
 ```
+
+A room is full at 4 people per m² of free floor. `--crowd-size` allows to go up to 7 people per m², a very dangerous density in real crowds.
 
 The window shows the run live.
 People turn from grey to red the longer and harder they are pressed.
@@ -45,12 +47,12 @@ A single run depends on where people start.
 
 ```console
 $ uv run crowdmovement funnel --runs 20 --seed 0
-Seed 0: evacuated in 12.92 s
-Seed 1: evacuated in 12.98 s
+Seed 0: evacuated in 21.05 s
+Seed 1: evacuated in 21.32 s
 ...
-Seed 19: evacuated in 12.23 s
+Seed 19: evacuated in 21.68 s
 Evacuated: 20 of 20 runs
-Evacuation time: 12.73 ± 0.52 s
+Evacuation time: 21.42 ± 0.34 s
 ```
 
 The seeds count up from `--seed`, or from a random one.
@@ -116,7 +118,7 @@ The forces, their values and their sources are in [docs/model.md](docs/model.md)
 
 Times are not calibrated on real crowds: compare layouts with each other, not with real evacuations.
 At a narrow door, people can form an arch pressed against both sides and block it for good.
-`bottleneck` stalls in about half its runs.
+A full `bottleneck` stalls in about 7 runs out of 10.
 
 ## Development
 

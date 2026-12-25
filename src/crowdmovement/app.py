@@ -7,11 +7,16 @@ from statistics import mean, stdev
 import pygame
 
 from crowdmovement.contact import ignore
+from crowdmovement.geometry import area
 from crowdmovement.heatmap import Heatmap
 from crowdmovement.layout import Layout
+from crowdmovement.person import Person
 from crowdmovement.presets import PRESETS
 from crowdmovement.render import draw_frame, draw_status
-from crowdmovement.simulation import Simulation, check_fits, outcome
+from crowdmovement.simulation import Simulation, outcome
+
+FULL_DENSITY = 1 / (2 * Person.RADIUS_MEAN) ** 2  # people/m², side by side in rows
+MAX_DENSITY = 7  # people/m², very dangerous in real crowds: people are compressed together
 
 
 def positive_int(text: str) -> int:
@@ -28,6 +33,12 @@ def non_negative_int(text: str) -> int:
     return value
 
 
+def crowd_at(layout: Layout, density: float) -> int:
+    """How many people the free floor holds at this density (people/m²)."""
+    floor = area(layout.room) - sum(area(obstacle) for obstacle in layout.obstacles)
+    return int(density * floor)
+
+
 def parse_args(argv: list[str] | None = None) -> Namespace:
     """The layout, crowd size, seed and number of runs asked on the command line."""
     parser = ArgumentParser(prog="crowdmovement", description="Watch a crowd evacuate a room.")
@@ -42,9 +53,8 @@ def parse_args(argv: list[str] | None = None) -> Namespace:
     parser.add_argument(
         "--crowd-size",
         type=positive_int,
-        default=100,
         metavar="N",
-        help="number of people (default: 100)",
+        help=f"number of people, cut to {MAX_DENSITY} per m² (default: {FULL_DENSITY:g} per m²)",
     )
     parser.add_argument(
         "--seed",
@@ -59,10 +69,13 @@ def parse_args(argv: list[str] | None = None) -> Namespace:
         help="run N seeds without a window, counting up from the seed, and print their results",
     )
     args = parser.parse_args(argv)
-    try:
-        check_fits(PRESETS[args.layout], args.crowd_size)
-    except ValueError as error:
-        parser.error(str(error))
+    layout = PRESETS[args.layout]
+    most = crowd_at(layout, MAX_DENSITY)
+    if args.crowd_size is None:
+        args.crowd_size = crowd_at(layout, FULL_DENSITY)
+    elif args.crowd_size > most:
+        print(f"{args.crowd_size} people don't fit in {args.layout}: cut to {most}")
+        args.crowd_size = most
     return args
 
 
@@ -121,7 +134,7 @@ def run_seeds(layout: Layout, crowd_size: int, seeds: range) -> int:
 
     Returns 0 if every run was evacuated, else 1.
     """
-    times = []
+    times: list[float] = []
     with ProcessPoolExecutor() as pool:
         runs = pool.map(partial(evacuate, layout, crowd_size), seeds)
         for seed, simulation in zip(seeds, runs, strict=True):

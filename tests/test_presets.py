@@ -1,4 +1,4 @@
-"""Every preset holds a full crowd and empties in time; only the bottleneck may jam."""
+"""Every preset holds 100 people and empties in time; only the bottleneck may jam."""
 
 from random import Random
 

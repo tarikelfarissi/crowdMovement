@@ -58,11 +58,6 @@ def test_a_crowd_too_dense_to_drop_in_still_pushes_its_way_in() -> None:
     assert len(Simulation.start(square(3), 30, Random(0)).people) == 30
 
 
-def test_a_crowd_larger_than_the_room_is_refused() -> None:
-    with pytest.raises(ValueError, match="3 people"):
-        Simulation.start(square(0.6), 3, Random(0))
-
-
 def test_filling_leaves_nobody_pressed_into_another() -> None:
     people = started(0).people
     deepest = max(
