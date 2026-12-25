@@ -241,6 +241,10 @@ def test_along_wall_ignores_where_the_wish_leans() -> None:
     assert along_wall(0.6 + 0.8j, WALL, 2 + 5j) == pytest.approx(-1 + 0j)
 
 
+def test_a_wish_away_from_a_wall_is_kept() -> None:
+    assert along_wall(0.6 - 0.8j, WALL, 2 - 5j) == 0.6 - 0.8j
+
+
 def test_along_wall_keeps_the_strength_of_the_wish() -> None:
     assert along_wall(0.5j, WALL, 8 + 5j) == 0.5 + 0j
 

@@ -25,7 +25,7 @@ Units are SI: m, kg and s.
 
 - Each person walks to the nearest point of their nearest door, kept one radius away from its posts.
 - Walls and obstacles are ignored until touched.
-  A person touching a wall walks along it, toward the end nearer their target.
+  A person touching a wall that is in their way walks along it, toward the end nearer their target.
 
 ## Start of a run
 

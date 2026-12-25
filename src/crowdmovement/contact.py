@@ -82,7 +82,9 @@ def _touching_pairs(people: list[Person]) -> list[tuple[Person, Person]]:
 
 
 def along_wall(wish: complex, wall: Edge, target: complex) -> complex:
-    """The wish turned along the wall, toward its end nearer the target."""
+    """The wish, turned toward the wall's end nearer the target if the wall is in the way."""
+    if (wish / wall.normal).real >= 0:
+        return wish
     along = ((target - wall.start) / wall.direction).real
     heading = wall.direction if along >= wall.length / 2 else -wall.direction
     return abs(wish) * heading
