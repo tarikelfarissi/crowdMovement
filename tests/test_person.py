@@ -65,6 +65,15 @@ def test_moves_one_step_at_its_velocity() -> None:
     assert person.position == pytest.approx(Simulation.DT * (1 - 0.5j))
 
 
+def test_a_speed_limit_slows_only_whoever_is_faster_without_turning_them() -> None:
+    fast, slow = Person(0j, velocity=3 + 4j), Person(0j, velocity=0.3 + 0.4j)
+    fast.move(Simulation.DT, speed_limit=1)
+    slow.move(Simulation.DT, speed_limit=1)
+    assert fast.velocity == pytest.approx(0.6 + 0.8j)
+    assert fast.position == pytest.approx(Simulation.DT * (0.6 + 0.8j))
+    assert slow.velocity == 0.3 + 0.4j
+
+
 def test_stress_fades_over_a_step() -> None:
     person = Person(0j, stress=0.5)
     person.move(Simulation.DT)

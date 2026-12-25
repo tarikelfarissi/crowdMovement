@@ -1,4 +1,5 @@
 from dataclasses import dataclass, field
+from math import inf
 from random import Random
 from typing import ClassVar, Self
 
@@ -46,9 +47,12 @@ class Person:
         gap = self.desired_speed * direction - self.velocity
         self.force += self.mass / self.RELAXATION_TIME * gap
 
-    def move(self, dt: float) -> None:
-        """Accelerate by the forces of the step, then travel one step while stress fades."""
+    def move(self, dt: float, speed_limit: float = inf) -> None:
+        """Accelerate by the forces of the step, up to the limit, then travel while stress fades."""
         self.velocity += dt / self.mass * self.force
+        speed = abs(self.velocity)
+        if speed > speed_limit:
+            self.velocity *= speed_limit / speed
         self.force = 0j
         self.position += dt * self.velocity
         self.stress -= self.STRESS_DECAY * dt

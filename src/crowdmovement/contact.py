@@ -39,11 +39,6 @@ def overlaps(person: Person, obstacle: Polygon) -> bool:
     return any(distance(position, edge) < person.radius for edge in edges)
 
 
-def in_contact(person: Person, other: Person) -> bool:
-    """Whether the two bodies touch."""
-    return abs(person.position - other.position) < person.radius + other.radius
-
-
 def spring_dashpot(
     overlap: float, approach_speed: float, stiffness: float, damping: float
 ) -> float:
@@ -142,27 +137,12 @@ class PeopleGrid:
 
     @classmethod
     def of(cls, people: list[Person], size: float) -> Self:
-        grid = cls(size, {})
-        grid.refill(people)
-        return grid
-
-    def refill(self, people: list[Person]) -> None:
-        """Empty the squares, then sort these people into them."""
-        size, by_square = self.size, self.by_square
-        by_square.clear()
+        by_square: dict[tuple[int, int], list[Person]] = {}
         for person in people:
             position = person.position
             square = floor(position.real / size), floor(position.imag / size)
             by_square.setdefault(square, []).append(person)
-
-    def add(self, person: Person) -> None:
-        self.by_square.setdefault(self._square(person), []).append(person)
-
-    def near(self, person: Person) -> Iterator[Person]:
-        """The people of the body's square and of the eight around it, the body too if it is in the grid."""
-        column, row = self._square(person)
-        for d_column, d_row in product((-1, 0, 1), repeat=2):
-            yield from self.by_square.get((column + d_column, row + d_row), ())
+        return cls(size, by_square)
 
     def neighbour_pairs(self) -> Iterator[tuple[Person, Person]]:
         """Every pair of people in the same square or in neighbouring squares, once."""
@@ -172,10 +152,6 @@ class PeopleGrid:
             for d_column, d_row in FORWARD_NEIGHBOURS:
                 if there := self.by_square.get((column + d_column, row + d_row)):
                     yield from product(here, there)
-
-    def _square(self, person: Person) -> tuple[int, int]:
-        position = person.position
-        return floor(position.real / self.size), floor(position.imag / self.size)
 
 
 @dataclass(frozen=True, slots=True)

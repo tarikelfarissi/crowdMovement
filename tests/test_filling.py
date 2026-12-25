@@ -1,4 +1,4 @@
-"""The crowd spawns on free spots, or pushes its way in when none turns up; checked with independent geometry."""
+"""The crowd spawns at random places, then spreads out; checked with independent geometry."""
 
 from itertools import combinations
 from random import Random
@@ -54,8 +54,12 @@ def test_the_whole_crowd_stands_in_the_room_and_out_of_its_obstacles(
     assert blocked == []
 
 
-def test_a_crowd_too_dense_to_drop_in_still_pushes_its_way_in() -> None:
-    assert len(Simulation.start(square(3), 30, Random(0)).people) == 30
+@pytest.mark.parametrize("seed", SEEDS)
+def test_nobody_in_a_packed_room_is_pushed_through_a_wall(seed: int) -> None:
+    layout = square(3)
+    people = Simulation.start(layout, 63, Random(seed)).people  # 7 per m²
+    assert len(people) == 63
+    assert [p.position for p in people if not inside(p.position, layout.room)] == []
 
 
 def test_filling_leaves_nobody_pressed_into_another() -> None:

@@ -27,6 +27,17 @@ Units are SI: m, kg and s.
 - Walls and obstacles are ignored until touched.
   A person touching a wall walks along it, toward the end nearer their target.
 
+## Start of a run
+
+- The doors stay closed while the room fills.
+- Everyone is placed in the room at the same time, so many people overlap.
+- They push each other apart for 1 s, moving at 1.8 m/s at most.
+  Without this limit, the strongest pushes would send people through the walls.
+- By default, a room gets 4 people per m² of free floor.
+  This is everyone side by side in rows, for bodies of radius 0.25 m.
+- `--crowd-size` can go up to 7 people per m².
+  People are then pressed together, which is very dangerous in real crowds.
+
 ## End of a run
 
 - A run is over once everyone has left. The time reported is the last exit.

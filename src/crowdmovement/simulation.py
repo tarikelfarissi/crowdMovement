@@ -1,15 +1,13 @@
 from dataclasses import dataclass, field
+from math import inf
 from random import Random
 from typing import ClassVar, Self
 
 from crowdmovement.contact import (
-    WIDEST_BODY,
-    PeopleGrid,
     Recorder,
     WallGrid,
     along_wall,
     ignore,
-    in_contact,
     is_inside,
     overlaps,
     push_off_walls,
@@ -23,10 +21,8 @@ from crowdmovement.person import Person
 @dataclass(slots=True)
 class Simulation:
     DT: ClassVar[float] = 0.01  # s
-    SPAWN_INTERVAL: ClassVar[float] = 0.1  # s, to make room after a spawn on a taken spot
     SETTLE_TIME: ClassVar[float] = 1  # s
     MAX_SPAWN_DRAWS: ClassVar[int] = 1000
-    FREE_SPOT_DRAWS: ClassVar[int] = 5
 
     layout: Layout
     people: list[Person]
@@ -68,42 +64,24 @@ class Simulation:
             self.step(record)
 
     def _fill(self, crowd_size: int, rng: Random) -> None:
-        """Spawn people one by one, then let the crowd settle."""
-        grid = PeopleGrid.of(self.people, WIDEST_BODY)
-        while len(self.people) < crowd_size:
-            self._spawn(rng, grid)
-        self._settle(self.SETTLE_TIME)
+        """Spawn everyone at random places, then let them push each other apart."""
+        self.people = [self._random_person(rng) for _ in range(crowd_size)]
+        # Without a limit, people who overlap a lot throw each other through the walls
+        fastest_walk = Person.SPEED_MEAN + Person.SPEED_SPREAD
+        for _ in range(round(self.SETTLE_TIME / self.DT)):
+            self.step(ignore, speed_limit=fastest_walk)
 
-    def _spawn(self, rng: Random, grid: PeopleGrid) -> None:
-        """Add a person on a free spot, or on a taken one if none turns up, pushing the others aside.
-
-        Keeps the grid in step with the crowd.
-        """
-        for _ in range(self.FREE_SPOT_DRAWS):
-            newcomer = self._newcomer(rng)
-            if not any(in_contact(newcomer, other) for other in grid.near(newcomer)):
-                self.people.append(newcomer)
-                grid.add(newcomer)
-                return
-        self.people.append(newcomer)
-        self._settle(self.SPAWN_INTERVAL)
-        grid.refill(self.people)
-
-    def _newcomer(self, rng: Random) -> Person:
+    def _random_person(self, rng: Random) -> Person:
         """A random person standing clear of the walls and obstacles."""
         for _ in range(self.MAX_SPAWN_DRAWS):
-            newcomer = Person.random(self.layout.width, self.layout.height, rng)
-            blocked = any(overlaps(newcomer, obstacle) for obstacle in self.layout.obstacles)
-            if is_inside(newcomer, self.layout.room) and not blocked:
-                return newcomer
+            person = Person.random(self.layout.width, self.layout.height, rng)
+            blocked = any(overlaps(person, obstacle) for obstacle in self.layout.obstacles)
+            if is_inside(person, self.layout.room) and not blocked:
+                return person
         raise ValueError(f"No free spot for a body in {self.MAX_SPAWN_DRAWS} draws")
 
-    def _settle(self, duration: float) -> None:
-        for _ in range(round(duration / self.DT)):
-            self.step(ignore)
-
-    def step(self, record: Recorder) -> None:
-        """Advance one time step and record its contact forces."""
+    def step(self, record: Recorder, speed_limit: float = inf) -> None:
+        """Advance one time step, nobody going over the limit, and record its contact forces."""
         push_people(self.people, self.DT, record)
         for person in self.people:
             wish = exit_direction(person, self.layout)
@@ -112,7 +90,7 @@ class Simulation:
                 wish = along_wall(wish, wall, exit_target(person, self.layout))
             person.walk_to_exit(wish)
         for person in self.people:
-            person.move(self.DT)
+            person.move(self.DT, speed_limit)
         inside = [person for person in self.people if not has_left(person, self.layout)]
         self.steps += 1
         if len(inside) < len(self.people):
