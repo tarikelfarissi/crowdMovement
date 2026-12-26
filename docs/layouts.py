@@ -1,7 +1,8 @@
 """Draw the picture of every layout shown in the readme, into docs/layouts/.
 
 Each picture puts side by side the crowd once half of it has left, or halfway through the stall,
-if it stalls, and the heatmap of the run.
+if it stalls, and the heatmap of the run. The hall shows a bigger crowd, after 10 s.
+It takes about 7 minutes, nearly all for the hall.
 Run with `uv run docs/layouts.py`; no window opens.
 """
 
@@ -16,6 +17,8 @@ from crowdmovement.render import BLACK, WHITE, draw_frame, font
 from crowdmovement.simulation import Simulation, outcome
 
 CROWD_SIZE = 100
+HALL_CROWD_SIZE = 10_000  # 100 people would hardly show in a room 106 m wide
+HALL_TIME = 10  # s, when the crowd forms a half-circle at the door
 SEED = 0
 PANEL = (600, 400)  # px
 LABEL_PX = 30  # text height
@@ -71,9 +74,14 @@ def main() -> None:
     pygame.font.init()
     OUTPUT.mkdir(exist_ok=True)
     for name, layout in PRESETS.items():
-        simulation = Simulation.start(layout, CROWD_SIZE, Random(SEED))
+        crowd_size = HALL_CROWD_SIZE if name == "hall" else CROWD_SIZE
+        simulation = Simulation.start(layout, crowd_size, Random(SEED))
         heatmap = Heatmap.empty(layout.width, layout.height)
-        run_until_half_gone(simulation, heatmap)
+        if name == "hall":
+            while simulation.elapsed < HALL_TIME:
+                simulation.step(heatmap.record)
+        else:
+            run_until_half_gone(simulation, heatmap)
         inside = len(simulation.people)
         caption = f"After {simulation.elapsed:.1f} s, {inside} still inside"
         crowd = panel(simulation, heatmap, caption)

@@ -18,6 +18,7 @@ TIME_LIMITS = {
     "funnel": 19,
     "stairwell": 44,
     "triangle-stairwell": 46,
+    "hall": 73,
 }
 
 

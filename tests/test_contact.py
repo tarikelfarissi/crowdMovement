@@ -90,7 +90,11 @@ def test_a_contact_stresses_both_people() -> None:
     assert all(person.stress > 0 for person in people)
 
 
-@pytest.mark.parametrize("layout", PRESETS.values(), ids=PRESETS.keys())
+# 100 people don't jam in the hall
+JAMMED = {name: layout for name, layout in PRESETS.items() if name != "hall"}
+
+
+@pytest.mark.parametrize("layout", JAMMED.values(), ids=JAMMED.keys())
 def test_every_contact_of_a_jammed_crowd_is_applied(layout: Layout) -> None:
     simulation = Simulation.start(layout, 100, Random(0))
     for _ in range(300):  # 3 s: the crowd jams at the doors

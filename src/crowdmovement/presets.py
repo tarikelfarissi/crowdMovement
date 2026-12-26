@@ -182,6 +182,23 @@ def _triangle_stairwell() -> Layout:
     return Layout.of(room, [stairwell])
 
 
+def _hall() -> Layout:
+    width = 106
+    height = 53
+    door_width = 4
+    room = convex_polygon(
+        [
+            (0, 0),
+            (0, height),
+            (width / 2 - door_width / 2, height),
+            (width / 2 + door_width / 2, height),
+            (width, height),
+            (width, 0),
+        ]
+    )
+    return Layout.of(room, [])
+
+
 PRESETS: dict[str, Layout] = {
     "central-obstacle": _central_obstacle(),
     "empty-room": _empty_room(),
@@ -191,4 +208,5 @@ PRESETS: dict[str, Layout] = {
     "funnel": _funnel(),
     "stairwell": _stairwell(),
     "triangle-stairwell": _triangle_stairwell(),
+    "hall": _hall(),
 }
