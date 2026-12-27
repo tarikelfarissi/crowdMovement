@@ -40,18 +40,18 @@ def test_the_walls_are_closed_except_at_the_exit() -> None:
     width, height = LAYOUT.width, LAYOUT.height
     door_x = LAYOUT.doors[0].start.real
 
-    assert pixel(surface, complex(width / 2, 0)) == render.BLACK
-    assert pixel(surface, complex(0, height / 2)) == render.BLACK
-    assert pixel(surface, complex(width, height / 2)) == render.BLACK
-    assert pixel(surface, complex(door_x / 2, height)) == render.BLACK
-    assert pixel(surface, complex(width / 2, height)) == render.WHITE
+    assert pixel(surface, complex(width / 2, 0)) == render.FOREGROUND
+    assert pixel(surface, complex(0, height / 2)) == render.FOREGROUND
+    assert pixel(surface, complex(width, height / 2)) == render.FOREGROUND
+    assert pixel(surface, complex(door_x / 2, height)) == render.FOREGROUND
+    assert pixel(surface, complex(width / 2, height)) == render.BACKGROUND
 
 
 def test_draws_the_walls_of_the_simulation_room() -> None:
     hall = Layout.of(convex_polygon([(0, 0), (0, 3), (4, 3), (4, 0)]), [])
     surface = frame(Simulation(hall, []), Heatmap.empty(hall.width, hall.height))
-    assert pixel(surface, 2 + 0j, hall) == render.BLACK
-    assert pixel(surface, 4 + 1.5j, hall) == render.BLACK
+    assert pixel(surface, 2 + 0j, hall) == render.FOREGROUND
+    assert pixel(surface, 4 + 1.5j, hall) == render.FOREGROUND
 
 
 def test_draws_a_person_at_their_position_and_size() -> None:
@@ -59,12 +59,12 @@ def test_draws_a_person_at_their_position_and_size() -> None:
     surface = frame(simulation_of([person]), empty_heatmap())
 
     position = person.position
-    assert pixel(surface, position) != render.WHITE
-    assert pixel(surface, position + 0.9 * person.radius) != render.WHITE
-    assert pixel(surface, position + 1.5 * person.radius) == render.WHITE
+    assert pixel(surface, position) != render.BACKGROUND
+    assert pixel(surface, position + 0.9 * person.radius) != render.BACKGROUND
+    assert pixel(surface, position + 1.5 * person.radius) == render.BACKGROUND
 
 
-def test_people_redden_with_stress_up_to_full_red() -> None:
+def test_people_get_brighter_with_stress_up_to_the_top_of_the_scale() -> None:
     calm, pressed, crushed = 2 + 3j, 4 + 3j, 6 + 3j
     people = [
         Person(calm),
@@ -72,19 +72,21 @@ def test_people_redden_with_stress_up_to_full_red() -> None:
         Person(crushed, stress=render.FULL_STRESS * 2),
     ]
     surface = frame(simulation_of(people), empty_heatmap())
-    assert pixel(surface, calm) == render.GREY
-    assert render.GREY.red < pixel(surface, pressed).red < render.DARK_RED.red
-    assert pixel(surface, crushed) == render.DARK_RED
+    assert pixel(surface, calm) == render.HEAT[0][1]
+    assert sum(pixel(surface, calm)) < sum(pixel(surface, pressed)) < sum(pixel(surface, crushed))
+    assert pixel(surface, crushed) == render.HEAT[-1][1]
 
 
-def test_full_red_takes_twice_the_stress_in_a_crowd_four_times_bigger() -> None:
-    person = Person(4 + 3j, stress=render.FULL_STRESS)
-    surface = frame(simulation_of([person]), empty_heatmap(), crowd_size=400)
-    halfway = Color(150, 50, 50)
-    assert pixel(surface, person.position) == halfway
+def test_a_crowd_four_times_bigger_takes_twice_the_stress_for_the_same_color() -> None:
+    position = 4 + 3j
+    people = simulation_of([Person(position, stress=render.FULL_STRESS / 2)])
+    pressed_twice_as_hard = simulation_of([Person(position, stress=render.FULL_STRESS)])
+    hundred = frame(people, empty_heatmap(), crowd_size=100)
+    bigger = frame(pressed_twice_as_hard, empty_heatmap(), crowd_size=400)
+    assert pixel(bigger, position) == pixel(hundred, position)
 
 
-def test_a_small_crowd_reddens_like_100_people() -> None:
+def test_a_small_crowd_is_colored_like_100_people() -> None:
     person = Person(4 + 3j, stress=render.FULL_STRESS / 2)
     simulation = simulation_of([person])
     small = frame(simulation, empty_heatmap(), crowd_size=10)
@@ -102,19 +104,19 @@ def two_hot_cells() -> Heatmap:
     return heatmap
 
 
-def test_the_hottest_cell_is_fully_red() -> None:
+def test_the_hottest_cell_tops_the_scale() -> None:
     surface = frame(simulation_of([]), two_hot_cells())
-    assert pixel(surface, HOTTEST) == Color(255, 0, 0)
+    assert pixel(surface, HOTTEST) == render.HEAT[-1][1]
 
 
-def test_a_weaker_cell_is_lighter() -> None:
+def test_a_weaker_cell_is_darker() -> None:
     surface = frame(simulation_of([]), two_hot_cells())
-    assert pixel(surface, HOTTEST).green < pixel(surface, WEAKER).green < 255
+    assert sum(render.BACKGROUND) < sum(pixel(surface, WEAKER)) < sum(pixel(surface, HOTTEST))
 
 
-def test_an_empty_cell_leaves_the_room_white() -> None:
+def test_an_empty_cell_leaves_the_floor_bare() -> None:
     surface = frame(simulation_of([]), two_hot_cells())
-    assert pixel(surface, EMPTY) == render.WHITE
+    assert pixel(surface, EMPTY) == render.BACKGROUND
 
 
 def test_the_heatmap_stays_inside_the_room() -> None:
@@ -123,17 +125,17 @@ def test_the_heatmap_stays_inside_the_room() -> None:
     heatmap = Heatmap.empty(hall.width, hall.height)
     heatmap.record(complex(3, hall.height - 0.02), 100 + 0j, Simulation.DT)
     surface = frame(Simulation(hall, []), heatmap)
-    assert pixel(surface, complex(3.05, hall.height - 0.05), hall) == Color(255, 0, 0)
+    assert pixel(surface, complex(3.05, hall.height - 0.05), hall) == render.HEAT[-1][1]
     below_the_wall = complex(3.05, hall.height + 2 * render.WALL_THICKNESS)
-    assert pixel(surface, below_the_wall, hall) == render.WHITE
+    assert pixel(surface, below_the_wall, hall) == render.BACKGROUND
 
 
 def test_the_heatmap_is_hidden_while_anyone_is_inside() -> None:
     surface = frame(simulation_of([Person(7 + 4j)]), two_hot_cells())
-    assert pixel(surface, HOTTEST) == render.WHITE
+    assert pixel(surface, HOTTEST) == render.BACKGROUND
 
 
 def test_the_walls_stay_over_the_heatmap() -> None:
     hot_everywhere = Heatmap([[1.0] * len(column) for column in empty_heatmap().cells])
     surface = frame(simulation_of([]), hot_everywhere)
-    assert pixel(surface, complex(LAYOUT.width / 2, 0)) == render.BLACK
+    assert pixel(surface, complex(LAYOUT.width / 2, 0)) == render.FOREGROUND

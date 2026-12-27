@@ -33,11 +33,11 @@ uv run crowdmovement --help                   # every option
 
 A room is full at 4 people per m² of free floor. `--crowd-size` goes up to 7 people per m², a very dangerous density in real crowds.
 
-The window shows the run live. People turn from grey to red the harder they are pressed.
+The window shows the run live. People turn from blue to red, then yellow and white, the harder they are pressed.
 The line on top gives the seed, the time and how many people are still inside.
 
 A run is over once everyone has left, or stalled once nobody has left for 10 s.
-The window then shows the contact forces people felt: the redder a cell, the harder people were pressed there.
+The window then shows the contact forces people felt: the brighter a cell, the harder people were pressed there.
 People still inside after a stall are outlined.
 
 The command exits with 0 when everyone got out, with 1 otherwise.

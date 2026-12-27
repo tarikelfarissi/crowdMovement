@@ -1,4 +1,5 @@
 from functools import cache
+from itertools import pairwise
 from math import sqrt
 from typing import NamedTuple
 
@@ -18,21 +19,37 @@ class Color(NamedTuple):
     blue: int
 
 
-WHITE = Color(255, 255, 255)
-BLACK = Color(0, 0, 0)
-GREY = Color(100, 100, 100)
-RED = Color(255, 0, 0)
-DARK_RED = Color(200, 0, 0)
+BACKGROUND = Color(12, 14, 25)
+FOREGROUND = Color(204, 212, 230)  # walls and text
+# Blue, purple, red, orange, yellow, nearly white, from calm to the most pressed
+HEAT = [
+    (0.0, Color(78, 98, 148)),
+    (0.1, Color(112, 76, 146)),
+    (0.33, Color(206, 58, 94)),
+    (0.6, Color(249, 128, 52)),
+    (0.84, Color(255, 204, 88)),
+    (1.0, Color(255, 247, 212)),
+]
+FLOOR_HEAT = [(0.0, BACKGROUND), *HEAT[1:]]
+OPAQUE = pygame.Color(255, 255, 255)
 CLEAR = pygame.Color(0, 0, 0, 0)
 WALL_THICKNESS = 0.1  # m
 OUTLINE_WIDTH = 2  # px
 TEXT_SIZE = 1 / 30  # of the surface height
-FULL_STRESS = 3000  # N, turns a person fully red in a crowd of 100
+FULL_STRESS = 3000  # N, gives a person the brightest color in a crowd of 100
 
 
 def _blend(start: Color, end: Color, t: float) -> Color:
     """start at t = 0, end at t = 1."""
     return Color(*(a + int((b - a) * t) for a, b in zip(start, end, strict=True)))
+
+
+def _heat_color(heat: float, scale: list[tuple[float, Color]]) -> Color:
+    """The color of a heat between the two nearest steps of the scale, the last one above 1."""
+    for (low, start), (high, end) in pairwise(scale):
+        if heat <= high:
+            return _blend(start, end, (heat - low) / (high - low))
+    return scale[-1][1]
 
 
 def draw_frame(
@@ -44,7 +61,7 @@ def draw_frame(
     """
     layout = simulation.layout
     view = View.fit(surface.get_size(), (layout.width, layout.height))
-    surface.fill(WHITE)
+    surface.fill(BACKGROUND)
     if simulation.is_over:
         draw_heatmap(surface, view, heatmap, layout)
         draw_outlines(surface, view, simulation.people)
@@ -58,7 +75,7 @@ def draw_status(surface: pygame.Surface, lines: list[str]) -> None:
     """The lines centered in the top margin, which the room never takes."""
     width, height = surface.get_size()
     lettering = font(round(height * TEXT_SIZE))
-    texts = [lettering.render(line, True, BLACK) for line in lines]
+    texts = [lettering.render(line, True, FOREGROUND) for line in lines]
     margin = height * (1 - View.FILL) / 2
     top = (margin - sum(text.get_height() for text in texts)) / 2
     for text in texts:
@@ -76,7 +93,7 @@ def draw_room(surface: pygame.Surface, view: View, layout: Layout) -> None:
     """Every wall as a band behind it, away from the people, so a body pressed into it looks flush."""
     for polygon in layout.polygons:
         for band in _wall_bands(polygon):
-            pygame.draw.polygon(surface, BLACK, [view.to_pixels(corner) for corner in band])
+            pygame.draw.polygon(surface, FOREGROUND, [view.to_pixels(corner) for corner in band])
 
 
 def _wall_bands(polygon: Polygon) -> list[list[complex]]:
@@ -104,21 +121,22 @@ def _behind(corner: complex, before: Edge, after: Edge) -> complex:
 
 def draw_people(surface: pygame.Surface, view: View, people: list[Person], crowd_size: int) -> None:
     # A crowd 100 times bigger is 10 times deeper at the door, so it pushes 10 times harder
-    full_red = FULL_STRESS * max(1, sqrt(crowd_size / 100))
+    full_stress = FULL_STRESS * max(1, sqrt(crowd_size / 100))
     for person in people:
         pygame.draw.circle(
             surface,
-            _blend(GREY, DARK_RED, min(person.stress / full_red, 1)),
+            _heat_color(person.stress / full_stress, HEAT),
             view.to_pixels(person.position),
             person.radius * view.scale,
         )
 
 
 def draw_outlines(surface: pygame.Surface, view: View, people: list[Person]) -> None:
+    """Everyone as a dark ring, to stand out on the bright cells where a crowd jams."""
     for person in people:
         pygame.draw.circle(
             surface,
-            BLACK,
+            BACKGROUND,
             view.to_pixels(person.position),
             person.radius * view.scale,
             OUTLINE_WIDTH,
@@ -136,9 +154,9 @@ def draw_heatmap(surface: pygame.Surface, view: View, heatmap: Heatmap, layout: 
 
 
 def _floor(size: tuple[int, int], view: View, layout: Layout) -> pygame.Surface:
-    """Opaque white inside the room and out of the obstacles, transparent elsewhere."""
+    """Opaque inside the room and out of the obstacles, transparent elsewhere."""
     floor = pygame.Surface(size, pygame.SRCALPHA)
-    pygame.draw.polygon(floor, WHITE, [view.to_pixels(edge.start) for edge in layout.room.edges])
+    pygame.draw.polygon(floor, OPAQUE, [view.to_pixels(edge.start) for edge in layout.room.edges])
     for obstacle in layout.obstacles:
         pygame.draw.polygon(floor, CLEAR, [view.to_pixels(edge.start) for edge in obstacle.edges])
     return floor
@@ -151,5 +169,5 @@ def _heat_grid(heatmap: Heatmap) -> pygame.Surface:
     for column, forces in enumerate(heatmap.cells):
         for row, force in enumerate(forces):
             if force > 0:
-                grid.set_at((column, row), _blend(WHITE, RED, sqrt(force / hottest)))
+                grid.set_at((column, row), _heat_color(sqrt(force / hottest), FLOOR_HEAT))
     return grid

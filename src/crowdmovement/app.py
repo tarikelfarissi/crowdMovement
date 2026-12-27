@@ -82,7 +82,10 @@ def parse_args(argv: list[str] | None = None) -> Namespace:
 def status(simulation: Simulation, seed: int) -> list[str]:
     """What the window says about the run, line by line."""
     if simulation.is_over:
-        return [f"Seed {seed} · {outcome(simulation)}", "Red: where people were pressed the most"]
+        return [
+            f"Seed {seed} · {outcome(simulation)}",
+            "The brighter, the more people were pressed",
+        ]
     return [f"Seed {seed} · {simulation.elapsed:.1f} s · {len(simulation.people)} inside"]
 
 
