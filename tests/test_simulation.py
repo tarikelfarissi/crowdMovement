@@ -42,7 +42,7 @@ def test_a_run_where_nobody_leaves_ends_with_them_inside() -> None:
 
 
 def test_a_lone_walker_leaves_after_the_walk_and_the_time_to_get_going() -> None:
-    room = PRESETS["empty-room"]
+    room = PRESETS["square"]
     start_y = 2
     simulation = simulation_of([Person(complex(room.width / 2, start_y))], room)
     simulation.run(ignore)

@@ -102,11 +102,11 @@ A wide room with a block between the crowd and the door.
 
 ![the crowd splitting around a block in front of the door](docs/layouts/central-obstacle.png)
 
-### `empty-room`
+### `square`
 
 A square room with one door and nothing in the way.
 
-![the crowd packed in a half-circle at a single door](docs/layouts/empty-room.png)
+![the crowd packed in a half-circle at a single door](docs/layouts/square.png)
 
 ### `bottleneck`
 

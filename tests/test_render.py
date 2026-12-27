@@ -63,7 +63,7 @@ def top_wall_pixels(layout: Layout) -> int:
 
 
 def test_walls_look_as_thick_in_a_small_room_as_in_the_hall() -> None:
-    small_room = top_wall_pixels(PRESETS["empty-room"])
+    small_room = top_wall_pixels(PRESETS["square"])
     assert top_wall_pixels(PRESETS["hall"]) == pytest.approx(small_room, abs=1)
 
 
