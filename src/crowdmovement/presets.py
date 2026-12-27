@@ -86,8 +86,7 @@ def _exit_pillar() -> Layout:
     )
     pillar_side = 0.6
     gap_to_door = 1
-    off_centre = 0.4
-    pillar_x = side / 2 - pillar_side / 2 + off_centre
+    pillar_x = side / 2 - pillar_side / 2
     pillar_y = side - gap_to_door - pillar_side
     pillar = convex_polygon(
         [
