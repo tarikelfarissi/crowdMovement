@@ -139,7 +139,7 @@ def test_the_heatmap_stays_inside_the_room() -> None:
     heatmap.record(complex(3, hall.height - 0.02), 100 + 0j, Simulation.DT)
     surface = frame(Simulation(hall, []), heatmap)
     assert pixel(surface, complex(3.05, hall.height - 0.05), hall) == render.HEAT[-1][1]
-    below_the_wall = complex(3.05, hall.height + 0.2)
+    below_the_wall = complex(3.05, hall.height + 0.1)
     assert pixel(surface, below_the_wall, hall) == render.BACKGROUND
 
 

@@ -149,7 +149,7 @@ def draw_heatmap(surface: pygame.Surface, view: View, heatmap: Heatmap, layout: 
     cell_pixels = heatmap.CELL_SIZE * view.scale
     size = (round(heatmap.columns * cell_pixels), round(heatmap.rows * cell_pixels))
     heat = pygame.Surface(surface.get_size(), pygame.SRCALPHA)
-    heat.blit(pygame.transform.scale(_heat_grid(heatmap), size), view.to_pixels(0j))
+    heat.blit(pygame.transform.scale(_heat_grid(heatmap.blurred()), size), view.to_pixels(0j))
     heat.blit(_floor(surface.get_size(), view, layout), (0, 0), special_flags=pygame.BLEND_RGBA_MIN)
     surface.blit(heat, (0, 0))
 

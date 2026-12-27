@@ -60,7 +60,7 @@ Units are SI: m, kg and s.
   Each person draws their own desired speed uniformly within ± 0.3 m/s, the spread [3] gives adults.
 - No force before contact, so the model suits dense crowds [4].
 - Stress and heatmap are our own. Stress is only displayed.
-  The heatmap sums the contact forces over time, in N·s per cell of 0.375 m,
+  The heatmap sums the contact forces over time, in N·s per cell of 0.25 m, slightly blurred,
   and is coloured relative to the hottest cell of the run.
 
 ## Limits
