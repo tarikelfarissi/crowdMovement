@@ -77,6 +77,14 @@ def test_draws_a_person_at_their_position_and_size() -> None:
     assert pixel(surface, position + 1.5 * person.radius) == render.BACKGROUND
 
 
+def test_draws_the_people_who_just_left() -> None:
+    outside = Person(complex(LAYOUT.width / 2, LAYOUT.height + 0.5))
+    surface = pygame.Surface((1920, 1080))
+    crowd = simulation_of([Person(5 + 3j)])
+    render.draw_frame(surface, crowd, empty_heatmap(), crowd_size=100, leaving=[outside])
+    assert pixel(surface, outside.position) == render.HEAT[0][1]
+
+
 def test_people_get_brighter_with_stress_up_to_the_top_of_the_scale() -> None:
     calm, pressed, crushed = 2 + 3j, 4 + 3j, 6 + 3j
     people = [

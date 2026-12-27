@@ -80,8 +80,11 @@ class Simulation:
                 return person
         raise ValueError(f"No free spot for a body in {self.MAX_SPAWN_DRAWS} draws")
 
-    def step(self, record: Recorder, speed_limit: float = inf) -> None:
-        """Advance one time step, nobody going over the limit, and record its contact forces."""
+    def step(self, record: Recorder, speed_limit: float = inf) -> list[Person]:
+        """Advance one time step, nobody going over the limit, and record its contact forces.
+
+        Returns the people who left during this step.
+        """
         push_people(self.people, self.DT, record)
         for person in self.people:
             wish = exit_direction(person, self.layout)
@@ -91,11 +94,12 @@ class Simulation:
             person.walk_to_exit(wish)
         for person in self.people:
             person.move(self.DT, speed_limit)
-        inside = [person for person in self.people if not has_left(person, self.layout)]
+        left = [person for person in self.people if has_left(person, self.layout)]
         self.steps += 1
-        if len(inside) < len(self.people):
+        if left:
             self.last_exit = self.elapsed
-        self.people = inside
+            self.people = [person for person in self.people if person not in left]
+        return left
 
 
 def outcome(simulation: Simulation) -> str:

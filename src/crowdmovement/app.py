@@ -17,6 +17,7 @@ from crowdmovement.simulation import Simulation, outcome
 
 FULL_DENSITY = 1 / (2 * Person.RADIUS_MEAN) ** 2  # people/m², side by side in rows
 MAX_DENSITY = 7  # people/m², very dangerous in real crowds: people are compressed together
+VANISH_TIME = 0.5  # s, for a person who left to disappear
 
 
 def positive_int(text: str) -> int:
@@ -93,6 +94,14 @@ def window_closed() -> bool:
     return any(event.type == pygame.QUIT for event in pygame.event.get())
 
 
+def walk_away(leaving: list[Person]) -> list[Person]:
+    """Move and shrink the people who left, and return those still visible."""
+    for person in leaving:
+        person.move(Simulation.DT)
+        person.radius -= Person.RADIUS_MEAN * Simulation.DT / VANISH_TIME
+    return [person for person in leaving if person.radius > 0]
+
+
 def watch(layout: Layout, crowd_size: int, seed: int) -> int:
     """Show one run in a window, then its heatmap; 0 once everyone has left, else 1.
 
@@ -106,10 +115,12 @@ def watch(layout: Layout, crowd_size: int, seed: int) -> int:
     pygame.display.set_caption("crowdMovement")
     clock = pygame.time.Clock()
     fps = int(1 / Simulation.DT)
+    leaving: list[Person] = []
     while not simulation.is_over and not window_closed():
-        draw_frame(window, simulation, heatmap, crowd_size)
+        draw_frame(window, simulation, heatmap, crowd_size, leaving)
         draw_status(window, status(simulation, seed))
-        simulation.step(heatmap.record)
+        just_left = simulation.step(heatmap.record)
+        leaving = walk_away(leaving) + just_left
         pygame.display.update()
         clock.tick(fps)
     print(f"Result: {outcome(simulation)}")

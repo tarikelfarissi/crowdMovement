@@ -1,3 +1,4 @@
+from collections.abc import Sequence
 from functools import cache
 from itertools import pairwise
 from math import sqrt
@@ -53,7 +54,11 @@ def _heat_color(heat: float, scale: list[tuple[float, Color]]) -> Color:
 
 
 def draw_frame(
-    surface: pygame.Surface, simulation: Simulation, heatmap: Heatmap, crowd_size: int
+    surface: pygame.Surface,
+    simulation: Simulation,
+    heatmap: Heatmap,
+    crowd_size: int,
+    leaving: Sequence[Person] = (),
 ) -> View:
     """The people while the run lasts, then the heatmap they left, outlining whoever is still inside.
 
@@ -66,7 +71,7 @@ def draw_frame(
         draw_heatmap(surface, view, heatmap, layout)
         draw_outlines(surface, view, simulation.people)
     else:
-        draw_people(surface, view, simulation.people, crowd_size)
+        draw_people(surface, view, [*simulation.people, *leaving], crowd_size)
     draw_room(surface, view, layout)
     return view
 
