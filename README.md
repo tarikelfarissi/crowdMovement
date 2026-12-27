@@ -1,6 +1,6 @@
 # crowdMovement
 
-![100 people leaving a room around a central obstacle, then the heatmap of where they were pressed](docs/run.gif)
+![10,000 people leaving a hall by one door, then the heatmap of where they were pressed](docs/run.gif)
 
 A crowd evacuating a room, simulated in Python.
 Each person is a disc that walks to the nearest door and gets pushed by the people and walls it touches.
