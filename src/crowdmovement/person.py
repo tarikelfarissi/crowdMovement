@@ -12,14 +12,12 @@ class Person:
     SPEED_MEAN: ClassVar[float] = 1.5  # m/s
     SPEED_SPREAD: ClassVar[float] = 0.3  # m/s
     RELAXATION_TIME: ClassVar[float] = 0.5  # s
-    STRESS_GROWTH: ClassVar[float] = 0.1  # 1/s
-    STRESS_DECAY: ClassVar[float] = 0.5  # 1/s
-    STRESS_PER_FORCE: ClassVar[float] = STRESS_GROWTH * RELAXATION_TIME / (MASS_MEAN * SPEED_MEAN)
+    STRESS_TIME: ClassVar[float] = 0.5  # s
 
     position: complex
     radius: float = RADIUS_MEAN
     velocity: complex = 0j
-    stress: float = 0.0
+    stress: float = 0.0  # N, sum of the pushes averaged over the stress time
     desired_speed: float = SPEED_MEAN
     mass: float = field(init=False)
     force: complex = field(default=0j, init=False)
@@ -40,7 +38,7 @@ class Person:
     def get_pushed(self, force: complex, dt: float) -> None:
         """Get pushed by the force for this step and build up stress."""
         self.force += force
-        self.stress += self.STRESS_PER_FORCE * abs(force) * dt
+        self.stress += abs(force) * dt / self.STRESS_TIME
 
     def walk_to_exit(self, direction: complex) -> None:
         """Pull toward the desired speed in this direction, reached over the relaxation time."""
@@ -55,8 +53,4 @@ class Person:
             self.velocity *= speed_limit / speed
         self.force = 0j
         self.position += dt * self.velocity
-        self.stress -= self.STRESS_DECAY * dt
-        if self.stress < 0:
-            self.stress = 0.0
-        elif self.stress > 1:
-            self.stress = 1.0
+        self.stress -= self.stress * dt / self.STRESS_TIME

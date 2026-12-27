@@ -39,10 +39,12 @@ def run_until_half_gone(simulation: Simulation, heatmap: Heatmap) -> None:
         simulation.step(heatmap.record)
 
 
-def panel(simulation: Simulation, heatmap: Heatmap, caption: str) -> pygame.Surface:
+def panel(
+    simulation: Simulation, heatmap: Heatmap, crowd_size: int, caption: str
+) -> pygame.Surface:
     """The simulation as it stands, the caption just above the room, cropped."""
     surface = pygame.Surface(PANEL)
-    view = draw_frame(surface, simulation, heatmap)
+    view = draw_frame(surface, simulation, heatmap, crowd_size)
     text = font(LABEL_PX).render(caption, True, BLACK)
     left = (surface.get_width() - text.get_width()) / 2
     surface.blit(text, (left, view.top - text.get_height() - PADDING))
@@ -77,9 +79,9 @@ def main() -> None:
         run_until_half_gone(simulation, heatmap)
         inside = len(simulation.people)
         caption = f"After {simulation.elapsed:.1f} s, {inside} still inside"
-        crowd = panel(simulation, heatmap, caption)
+        crowd = panel(simulation, heatmap, crowd_size, caption)
         simulation.run(heatmap.record)
-        heat = panel(simulation, heatmap, outcome(simulation).capitalize())
+        heat = panel(simulation, heatmap, crowd_size, outcome(simulation).capitalize())
         path = OUTPUT / f"{name}.png"
         pygame.image.save(side_by_side(crowd, heat), path)
         print(f"{path}: {outcome(simulation)}")

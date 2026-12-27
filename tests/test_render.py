@@ -29,9 +29,9 @@ def pixel(surface: pygame.Surface, point: complex, layout: Layout = LAYOUT) -> C
     return Color(found.r, found.g, found.b)
 
 
-def frame(simulation: Simulation, heatmap: Heatmap) -> pygame.Surface:
+def frame(simulation: Simulation, heatmap: Heatmap, crowd_size: int = 100) -> pygame.Surface:
     surface = pygame.Surface((1920, 1080))
-    render.draw_frame(surface, simulation, heatmap)
+    render.draw_frame(surface, simulation, heatmap, crowd_size)
     return surface
 
 
@@ -62,6 +62,34 @@ def test_draws_a_person_at_their_position_and_size() -> None:
     assert pixel(surface, position) != render.WHITE
     assert pixel(surface, position + 0.9 * person.radius) != render.WHITE
     assert pixel(surface, position + 1.5 * person.radius) == render.WHITE
+
+
+def test_people_redden_with_stress_up_to_full_red() -> None:
+    calm, pressed, crushed = 2 + 3j, 4 + 3j, 6 + 3j
+    people = [
+        Person(calm),
+        Person(pressed, stress=render.FULL_STRESS / 2),
+        Person(crushed, stress=render.FULL_STRESS * 2),
+    ]
+    surface = frame(simulation_of(people), empty_heatmap())
+    assert pixel(surface, calm) == render.GREY
+    assert render.GREY.red < pixel(surface, pressed).red < render.DARK_RED.red
+    assert pixel(surface, crushed) == render.DARK_RED
+
+
+def test_full_red_takes_twice_the_stress_in_a_crowd_four_times_bigger() -> None:
+    person = Person(4 + 3j, stress=render.FULL_STRESS)
+    surface = frame(simulation_of([person]), empty_heatmap(), crowd_size=400)
+    halfway = Color(150, 50, 50)
+    assert pixel(surface, person.position) == halfway
+
+
+def test_a_small_crowd_reddens_like_100_people() -> None:
+    person = Person(4 + 3j, stress=render.FULL_STRESS / 2)
+    simulation = simulation_of([person])
+    small = frame(simulation, empty_heatmap(), crowd_size=10)
+    hundred = frame(simulation, empty_heatmap(), crowd_size=100)
+    assert pixel(small, person.position) == pixel(hundred, person.position)
 
 
 HOTTEST, WEAKER, EMPTY = 1.62 + 1.12j, 3.12 + 1.12j, 2.37 + 1.12j

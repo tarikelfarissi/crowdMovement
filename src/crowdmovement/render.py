@@ -27,6 +27,7 @@ CLEAR = pygame.Color(0, 0, 0, 0)
 WALL_THICKNESS = 0.1  # m
 OUTLINE_WIDTH = 2  # px
 TEXT_SIZE = 1 / 30  # of the surface height
+FULL_STRESS = 3000  # N, turns a person fully red in a crowd of 100
 
 
 def _blend(start: Color, end: Color, t: float) -> Color:
@@ -34,7 +35,9 @@ def _blend(start: Color, end: Color, t: float) -> Color:
     return Color(*(a + int((b - a) * t) for a, b in zip(start, end, strict=True)))
 
 
-def draw_frame(surface: pygame.Surface, simulation: Simulation, heatmap: Heatmap) -> View:
+def draw_frame(
+    surface: pygame.Surface, simulation: Simulation, heatmap: Heatmap, crowd_size: int
+) -> View:
     """The people while the run lasts, then the heatmap they left, outlining whoever is still inside.
 
     Returns where the room landed on the surface.
@@ -46,7 +49,7 @@ def draw_frame(surface: pygame.Surface, simulation: Simulation, heatmap: Heatmap
         draw_heatmap(surface, view, heatmap, layout)
         draw_outlines(surface, view, simulation.people)
     else:
-        draw_people(surface, view, simulation.people)
+        draw_people(surface, view, simulation.people, crowd_size)
     draw_room(surface, view, layout)
     return view
 
@@ -99,11 +102,13 @@ def _behind(corner: complex, before: Edge, after: Edge) -> complex:
     return corner - shift * (before.normal + after.normal)
 
 
-def draw_people(surface: pygame.Surface, view: View, people: list[Person]) -> None:
+def draw_people(surface: pygame.Surface, view: View, people: list[Person], crowd_size: int) -> None:
+    # A crowd 100 times bigger is 10 times deeper at the door, so it pushes 10 times harder
+    full_red = FULL_STRESS * max(1, sqrt(crowd_size / 100))
     for person in people:
         pygame.draw.circle(
             surface,
-            _blend(GREY, DARK_RED, min(person.stress, 1)),
+            _blend(GREY, DARK_RED, min(person.stress / full_red, 1)),
             view.to_pixels(person.position),
             person.radius * view.scale,
         )

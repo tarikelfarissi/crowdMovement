@@ -104,7 +104,7 @@ def watch(layout: Layout, crowd_size: int, seed: int) -> int:
     clock = pygame.time.Clock()
     fps = int(1 / Simulation.DT)
     while not simulation.is_over and not window_closed():
-        draw_frame(window, simulation, heatmap)
+        draw_frame(window, simulation, heatmap, crowd_size)
         draw_status(window, status(simulation, seed))
         simulation.step(heatmap.record)
         pygame.display.update()
@@ -113,7 +113,7 @@ def watch(layout: Layout, crowd_size: int, seed: int) -> int:
     drawn_size: tuple[int, int] | None = None
     while simulation.is_over and not window_closed():
         if window.get_size() != drawn_size:
-            draw_frame(window, simulation, heatmap)
+            draw_frame(window, simulation, heatmap, crowd_size)
             draw_status(window, status(simulation, seed))
             drawn_size = window.get_size()
         pygame.display.update()
