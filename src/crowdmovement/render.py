@@ -33,7 +33,7 @@ HEAT = [
 FLOOR_HEAT = [(0.0, BACKGROUND), *HEAT[1:]]
 OPAQUE = pygame.Color(255, 255, 255)
 CLEAR = pygame.Color(0, 0, 0, 0)
-WALL_THICKNESS = 0.1  # m
+WALL_THICKNESS = 1 / 100  # of the surface height
 OUTLINE_WIDTH = 2  # px
 TEXT_SIZE = 1 / 30  # of the surface height
 FULL_STRESS = 3000  # N, gives a person the brightest color in a crowd of 100
@@ -91,12 +91,13 @@ def font(size: int) -> pygame.font.Font:
 
 def draw_room(surface: pygame.Surface, view: View, layout: Layout) -> None:
     """Every wall as a band behind it, away from the people, so a body pressed into it looks flush."""
+    thickness = surface.get_height() * WALL_THICKNESS / view.scale  # m
     for polygon in layout.polygons:
-        for band in _wall_bands(polygon):
+        for band in _wall_bands(polygon, thickness):
             pygame.draw.polygon(surface, FOREGROUND, [view.to_pixels(corner) for corner in band])
 
 
-def _wall_bands(polygon: Polygon) -> list[list[complex]]:
+def _wall_bands(polygon: Polygon, thickness: float) -> list[list[complex]]:
     """The corners of each wall thickened behind it, joined to the edges on either side."""
     edges = polygon.edges
     neighbours = zip(edges[-1:] + edges[:-1], edges, edges[1:] + edges[:1], strict=True)
@@ -104,18 +105,18 @@ def _wall_bands(polygon: Polygon) -> list[list[complex]]:
         [
             wall.start,
             after.start,
-            _behind(after.start, wall, after),
-            _behind(wall.start, before, wall),
+            _behind(after.start, wall, after, thickness),
+            _behind(wall.start, before, wall, thickness),
         ]
         for before, wall, after in neighbours
         if not wall.is_door
     ]
 
 
-def _behind(corner: complex, before: Edge, after: Edge) -> complex:
-    """Where the lines of both edges cross once moved WALL_THICKNESS away from the people."""
+def _behind(corner: complex, before: Edge, after: Edge, thickness: float) -> complex:
+    """Where the lines of both edges cross once moved by the thickness away from the people."""
     turn = after.direction / before.direction
-    shift = WALL_THICKNESS / (1 + turn.real)
+    shift = thickness / (1 + turn.real)
     return corner - shift * (before.normal + after.normal)
 
 

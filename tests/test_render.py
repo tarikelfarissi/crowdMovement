@@ -1,6 +1,7 @@
 """Drawing works on any surface, without opening a window."""
 
 import pygame
+import pytest
 
 import crowdmovement.render as render
 from crowdmovement.geometry import convex_polygon
@@ -52,6 +53,18 @@ def test_draws_the_walls_of_the_simulation_room() -> None:
     surface = frame(Simulation(hall, []), Heatmap.empty(hall.width, hall.height))
     assert pixel(surface, 2 + 0j, hall) == render.FOREGROUND
     assert pixel(surface, 4 + 1.5j, hall) == render.FOREGROUND
+
+
+def top_wall_pixels(layout: Layout) -> int:
+    surface = frame(Simulation(layout, []), Heatmap.empty(layout.width, layout.height))
+    middle = surface.get_width() // 2
+    top_half = range(surface.get_height() // 2)
+    return sum(surface.get_at((middle, y))[:3] == render.FOREGROUND for y in top_half)
+
+
+def test_walls_look_as_thick_in_a_small_room_as_in_the_hall() -> None:
+    small_room = top_wall_pixels(PRESETS["empty-room"])
+    assert top_wall_pixels(PRESETS["hall"]) == pytest.approx(small_room, abs=1)
 
 
 def test_draws_a_person_at_their_position_and_size() -> None:
@@ -126,7 +139,7 @@ def test_the_heatmap_stays_inside_the_room() -> None:
     heatmap.record(complex(3, hall.height - 0.02), 100 + 0j, Simulation.DT)
     surface = frame(Simulation(hall, []), heatmap)
     assert pixel(surface, complex(3.05, hall.height - 0.05), hall) == render.HEAT[-1][1]
-    below_the_wall = complex(3.05, hall.height + 2 * render.WALL_THICKNESS)
+    below_the_wall = complex(3.05, hall.height + 0.2)
     assert pixel(surface, below_the_wall, hall) == render.BACKGROUND
 
 

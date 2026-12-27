@@ -10,7 +10,7 @@ It started in 2020 as my TIPE, a solo research project in French preparatory cla
 
 - **1,000 times faster with 10,000 people, 36 times with 100**, still in pure Python.
 - **Contacts found through neighbour grids**, people are checked against people and walls nearby, not against everyone.
-- **184 tests, type-checked, one dependency**: pygame, for the window.
+- **185 tests, type-checked, one dependency**: pygame, for the window.
 
 ## Install
 
