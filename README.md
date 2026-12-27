@@ -123,12 +123,12 @@ A full `bottleneck` stalls in about 7 runs out of 10.
 ## Development
 
 ```bash
-uv run pytest               # tests
-uv run ruff format --check  # formatting (drop --check to apply)
-uv run ruff check           # lint (add --fix for safe autofixes)
-uv run mypy                 # type check
-./benchmarks/run.sh         # time and CPU instructions of 100 runs (Linux, needs perf)
-uv run docs/layouts.py      # redraw the layout pictures of this readme
+uv run pytest                   # tests
+uv run ruff format --check      # formatting (drop --check to apply)
+uv run ruff check               # lint (add --fix for safe autofixes)
+uv run mypy                     # type check
+uv run benchmarks/benchmark.py  # time and CPU instructions of an evacuation
+uv run docs/layouts.py          # redraw the layout pictures of this readme
 ```
 
 The closest-point computations follow Christer Ericson,
