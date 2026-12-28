@@ -5,13 +5,15 @@ stall, if it stalls, and the heatmap of the run. The hall takes nearly all the t
 Run with `uv run docs/layouts.py`; no window opens.
 """
 
+from collections.abc import Sequence
 from pathlib import Path
 from random import Random
 
 import pygame
 
-from crowdmovement.app import FULL_DENSITY, crowd_at
+from crowdmovement.app import FULL_DENSITY, crowd_at, walk_away
 from crowdmovement.heatmap import Heatmap
+from crowdmovement.person import Person
 from crowdmovement.presets import PRESETS
 from crowdmovement.render import BACKGROUND, FOREGROUND, draw_frame, font
 from crowdmovement.simulation import Simulation, outcome
@@ -32,19 +34,29 @@ def halfway_through_stall(simulation: Simulation) -> float:
     return simulation.deadline - simulation.stall_time / 2
 
 
-def run_until_half_gone(simulation: Simulation, heatmap: Heatmap) -> None:
-    """Step until half the people inside have left, or the run is halfway through its stall."""
+def run_until_half_gone(simulation: Simulation, heatmap: Heatmap) -> list[Person]:
+    """Step until half the people inside have left, or the run is halfway through its stall.
+
+    Returns the people who left and are still visible.
+    """
     half = len(simulation.people) / 2
+    leaving: list[Person] = []
     while len(simulation.people) > half and simulation.elapsed < halfway_through_stall(simulation):
-        simulation.step(heatmap.record)
+        just_left = simulation.step(heatmap.record)
+        leaving = walk_away(leaving) + just_left
+    return leaving
 
 
 def panel(
-    simulation: Simulation, heatmap: Heatmap, crowd_size: int, caption: str
+    simulation: Simulation,
+    heatmap: Heatmap,
+    crowd_size: int,
+    caption: str,
+    leaving: Sequence[Person] = (),
 ) -> pygame.Surface:
     """The simulation as it stands, the caption just above the room, cropped."""
     surface = pygame.Surface(PANEL)
-    view = draw_frame(surface, simulation, heatmap, crowd_size)
+    view = draw_frame(surface, simulation, heatmap, crowd_size, leaving)
     text = font(LABEL_PX).render(caption, True, FOREGROUND)
     left = (surface.get_width() - text.get_width()) / 2
     surface.blit(text, (left, view.top - text.get_height() - PADDING))
@@ -76,10 +88,10 @@ def main() -> None:
         crowd_size = crowd_at(layout, FULL_DENSITY)
         simulation = Simulation.start(layout, crowd_size, Random(SEED))
         heatmap = Heatmap.empty(layout.width, layout.height)
-        run_until_half_gone(simulation, heatmap)
+        leaving = run_until_half_gone(simulation, heatmap)
         inside = len(simulation.people)
         caption = f"After {simulation.elapsed:.1f} s, {inside} still inside"
-        crowd = panel(simulation, heatmap, crowd_size, caption)
+        crowd = panel(simulation, heatmap, crowd_size, caption, leaving)
         simulation.run(heatmap.record)
         heat = panel(simulation, heatmap, crowd_size, outcome(simulation).capitalize())
         path = OUTPUT / f"{name}.png"
