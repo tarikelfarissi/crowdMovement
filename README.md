@@ -64,12 +64,12 @@ The time is the mean and standard deviation over the runs where everyone got out
 
 Time to compute a whole evacuation, on one core (Filling the room is not counted, because v0.1.1 does not always place everyone).
 
-| People | v0.1.1, the school script | v0.3.0 | Gain |
+| People | v0.1.1, the school script | v1.0.0 | Gain |
 |---|---|---|---|
 | 100, in `central-obstacle` | 4.9 s | 0.135 s | 36 times |
 | 10,000, in `hall` | 117 h | 7 min | 1,000 times |
 
-The bigger the crowd, the bigger the gain: v0.1.1 checks every pair of people, v0.3.0 only neighbours.
+The bigger the crowd, the bigger the gain: v0.1.1 checks every pair of people, v1.0.0 only neighbours.
 
 The [releases](https://github.com/tarikelfarissi/crowdMovement/releases) give the method
 and what each change gained or cost.
