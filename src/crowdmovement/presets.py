@@ -33,7 +33,7 @@ def _central_obstacle() -> Layout:
     return Layout.of(room, [obstacle])
 
 
-def _empty_room() -> Layout:
+def _square() -> Layout:
     side = 8
     door_width = 2
     room = convex_polygon(
@@ -86,8 +86,7 @@ def _exit_pillar() -> Layout:
     )
     pillar_side = 0.6
     gap_to_door = 1
-    off_centre = 0.4
-    pillar_x = side / 2 - pillar_side / 2 + off_centre
+    pillar_x = side / 2 - pillar_side / 2
     pillar_y = side - gap_to_door - pillar_side
     pillar = convex_polygon(
         [
@@ -201,7 +200,7 @@ def _hall() -> Layout:
 
 PRESETS: dict[str, Layout] = {
     "central-obstacle": _central_obstacle(),
-    "empty-room": _empty_room(),
+    "square": _square(),
     "bottleneck": _bottleneck(),
     "exit-pillar": _exit_pillar(),
     "two-doors": _two_doors(),

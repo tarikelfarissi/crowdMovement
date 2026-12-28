@@ -53,3 +53,13 @@ def test_covers_the_room_from_corner_to_corner() -> None:
     heatmap.record(complex(WIDTH - 0.001, HEIGHT - 0.001), FORCE, Simulation.DT)
     assert heatmap.cells[0][0] > 0
     assert heatmap.cells[-1][-1] > 0
+
+
+def test_blurring_shares_the_force_of_a_cell_with_its_neighbours() -> None:
+    heatmap = Heatmap([[0, 0, 0], [0, 16, 0], [0, 0, 0]])
+    assert heatmap.blurred().cells == [[1, 2, 1], [2, 4, 2], [1, 2, 1]]
+
+
+def test_blurring_loses_no_force_at_the_edges() -> None:
+    heatmap = Heatmap([[16, 0], [0, 0]])
+    assert heatmap.blurred().cells == [[9, 3], [3, 1]]

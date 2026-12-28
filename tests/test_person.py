@@ -38,7 +38,7 @@ def test_a_move_spends_the_force() -> None:
 def test_a_force_stresses_by_its_magnitude() -> None:
     person = Person(0j, stress=1)
     person.get_pushed(3 - 4j, Simulation.DT)
-    assert person.stress == pytest.approx(1 + Person.STRESS_PER_FORCE * 5 * Simulation.DT)
+    assert person.stress == pytest.approx(1 + 5 * Simulation.DT / Person.STRESS_TIME)
 
 
 def test_closes_the_gap_to_the_desired_velocity_over_the_relaxation_time() -> None:
@@ -77,13 +77,16 @@ def test_a_speed_limit_slows_only_whoever_is_faster_without_turning_them() -> No
 def test_stress_fades_over_a_step() -> None:
     person = Person(0j, stress=0.5)
     person.move(Simulation.DT)
-    assert person.stress == pytest.approx(0.5 - Person.STRESS_DECAY * Simulation.DT)
+    assert person.stress == pytest.approx(0.5 * (1 - Simulation.DT / Person.STRESS_TIME))
 
 
-def test_stress_saturates_at_one() -> None:
-    person = Person(0j, stress=5.0)
-    person.move(Simulation.DT)
-    assert person.stress == 1.0
+def test_under_steady_pushes_stress_settles_at_their_sum() -> None:
+    person = Person(0j)
+    for _ in range(500):
+        person.get_pushed(300 + 0j, Simulation.DT)
+        person.get_pushed(-200j, Simulation.DT)
+        person.move(Simulation.DT)
+    assert person.stress == pytest.approx(500, rel=0.05)
 
 
 def test_a_random_person_starts_at_rest() -> None:

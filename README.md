@@ -1,6 +1,6 @@
 # crowdMovement
 
-![100 people leaving a room around a central obstacle, then the heatmap of where they were pressed](docs/run.gif)
+![10,000 people leaving a hall by one door, then the heatmap of where they were pressed](docs/run.gif)
 
 A crowd evacuating a room, simulated in Python.
 Each person is a disc that walks to the nearest door and gets pushed by the people and walls it touches.
@@ -10,7 +10,7 @@ It started in 2020 as my TIPE, a solo research project in French preparatory cla
 
 - **1,000 times faster with 10,000 people, 36 times with 100**, still in pure Python.
 - **Contacts found through neighbour grids**, people are checked against people and walls nearby, not against everyone.
-- **181 tests, type-checked, one dependency**: pygame, for the window.
+- **189 tests, type-checked, one dependency**: pygame, for the window.
 
 ## Install
 
@@ -33,11 +33,11 @@ uv run crowdmovement --help                   # every option
 
 A room is full at 4 people per m² of free floor. `--crowd-size` goes up to 7 people per m², a very dangerous density in real crowds.
 
-The window shows the run live. People turn from grey to red the harder they are pressed.
+The window shows the run live. People turn from blue to red, then yellow and white, the harder they are pressed.
 The line on top gives the seed, the time and how many people are still inside.
 
 A run is over once everyone has left, or stalled once nobody has left for 10 s.
-The window then shows the contact forces people felt: the redder a cell, the harder people were pressed there.
+The window then shows the contact forces people felt: the brighter a cell, the harder people were pressed there.
 People still inside after a stall are outlined.
 
 The command exits with 0 when everyone got out, with 1 otherwise.
@@ -64,12 +64,12 @@ The time is the mean and standard deviation over the runs where everyone got out
 
 Time to compute a whole evacuation, on one core (Filling the room is not counted, because v0.1.1 does not always place everyone).
 
-| People | v0.1.1, the school script | v0.3.0 | Gain |
+| People | v0.1.1, the school script | v1.0.0 | Gain |
 |---|---|---|---|
 | 100, in `central-obstacle` | 4.9 s | 0.135 s | 36 times |
 | 10,000, in `hall` | 117 h | 7 min | 1,000 times |
 
-The bigger the crowd, the bigger the gain: v0.1.1 checks every pair of people, v0.3.0 only neighbours.
+The bigger the crowd, the bigger the gain: v0.1.1 checks every pair of people, v1.0.0 only neighbours.
 
 The [releases](https://github.com/tarikelfarissi/crowdMovement/releases) give the method
 and what each change gained or cost.
@@ -102,11 +102,11 @@ A wide room with a block between the crowd and the door.
 
 ![the crowd splitting around a block in front of the door](docs/layouts/central-obstacle.png)
 
-### `empty-room`
+### `square`
 
 A square room with one door and nothing in the way.
 
-![the crowd packed in a half-circle at a single door](docs/layouts/empty-room.png)
+![the crowd packed in a half-circle at a single door](docs/layouts/square.png)
 
 ### `bottleneck`
 

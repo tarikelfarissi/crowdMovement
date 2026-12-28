@@ -12,7 +12,7 @@ CROWD_SIZE = 100
 # s, about 1.5 times what the crowd takes
 TIME_LIMITS = {
     "central-obstacle": 14,
-    "empty-room": 20,
+    "square": 20,
     "exit-pillar": 23,
     "two-doors": 12,
     "funnel": 19,

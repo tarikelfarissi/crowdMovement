@@ -17,11 +17,13 @@ def simulation_of(people: list[Person], layout: Layout = LAYOUT) -> Simulation:
     return Simulation(layout, people)
 
 
-def test_people_crossing_a_door_leave_in_the_same_step() -> None:
+def test_a_step_returns_the_people_who_crossed_a_door_and_keeps_the_others() -> None:
     just_inside = complex(LAYOUT.width / 2, LAYOUT.height - 0.01)
-    simulation = simulation_of([Person(just_inside, velocity=complex(0, 0.02 / Simulation.DT))])
-    simulation.step(ignore)
-    assert simulation.is_over
+    crossing = Person(just_inside, velocity=complex(0, 0.02 / Simulation.DT))
+    far_away = Person(1 + 1j)
+    simulation = simulation_of([crossing, far_away])
+    assert simulation.step(ignore) == [crossing]
+    assert simulation.people == [far_away]
 
 
 CLOSED = Layout.of(convex_polygon([(0, 0), (0, 6), (10, 6), (10, 0)]), [])
@@ -40,7 +42,7 @@ def test_a_run_where_nobody_leaves_ends_with_them_inside() -> None:
 
 
 def test_a_lone_walker_leaves_after_the_walk_and_the_time_to_get_going() -> None:
-    room = PRESETS["empty-room"]
+    room = PRESETS["square"]
     start_y = 2
     simulation = simulation_of([Person(complex(room.width / 2, start_y))], room)
     simulation.run(ignore)

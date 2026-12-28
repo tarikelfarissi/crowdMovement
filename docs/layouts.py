@@ -13,7 +13,7 @@ import pygame
 from crowdmovement.app import FULL_DENSITY, crowd_at
 from crowdmovement.heatmap import Heatmap
 from crowdmovement.presets import PRESETS
-from crowdmovement.render import BLACK, WHITE, draw_frame, font
+from crowdmovement.render import BACKGROUND, FOREGROUND, draw_frame, font
 from crowdmovement.simulation import Simulation, outcome
 
 SEED = 3  # bottleneck stalls on this one, as in 7 runs out of 10
@@ -39,11 +39,13 @@ def run_until_half_gone(simulation: Simulation, heatmap: Heatmap) -> None:
         simulation.step(heatmap.record)
 
 
-def panel(simulation: Simulation, heatmap: Heatmap, caption: str) -> pygame.Surface:
+def panel(
+    simulation: Simulation, heatmap: Heatmap, crowd_size: int, caption: str
+) -> pygame.Surface:
     """The simulation as it stands, the caption just above the room, cropped."""
     surface = pygame.Surface(PANEL)
-    view = draw_frame(surface, simulation, heatmap)
-    text = font(LABEL_PX).render(caption, True, BLACK)
+    view = draw_frame(surface, simulation, heatmap, crowd_size)
+    text = font(LABEL_PX).render(caption, True, FOREGROUND)
     left = (surface.get_width() - text.get_width()) / 2
     surface.blit(text, (left, view.top - text.get_height() - PADDING))
     return cropped(surface)
@@ -51,17 +53,17 @@ def panel(simulation: Simulation, heatmap: Heatmap, caption: str) -> pygame.Surf
 
 def cropped(surface: pygame.Surface) -> pygame.Surface:
     """The surface cut down to what is drawn on it, with PADDING around."""
-    surface.set_colorkey(WHITE)
+    surface.set_colorkey(BACKGROUND)
     drawn = surface.get_bounding_rect().inflate(2 * PADDING, 2 * PADDING)
     surface.set_colorkey(None)
     return surface.subsurface(drawn.clip(surface.get_rect())).copy()
 
 
 def side_by_side(left: pygame.Surface, right: pygame.Surface) -> pygame.Surface:
-    """Both surfaces in a row, GAP apart, top-aligned on white."""
+    """Both surfaces in a row, GAP apart, top-aligned."""
     width = left.get_width() + GAP + right.get_width()
     both = pygame.Surface((width, max(left.get_height(), right.get_height())))
-    both.fill(WHITE)
+    both.fill(BACKGROUND)
     both.blit(left, (0, 0))
     both.blit(right, (left.get_width() + GAP, 0))
     return both
@@ -77,9 +79,9 @@ def main() -> None:
         run_until_half_gone(simulation, heatmap)
         inside = len(simulation.people)
         caption = f"After {simulation.elapsed:.1f} s, {inside} still inside"
-        crowd = panel(simulation, heatmap, caption)
+        crowd = panel(simulation, heatmap, crowd_size, caption)
         simulation.run(heatmap.record)
-        heat = panel(simulation, heatmap, outcome(simulation).capitalize())
+        heat = panel(simulation, heatmap, crowd_size, outcome(simulation).capitalize())
         path = OUTPUT / f"{name}.png"
         pygame.image.save(side_by_side(crowd, heat), path)
         print(f"{path}: {outcome(simulation)}")
